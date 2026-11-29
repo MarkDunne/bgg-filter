@@ -129,7 +129,7 @@ export function ScatterPlot({
               className="w-2.5 h-2.5 rounded-full inline-block"
               style={{ backgroundColor: getRankColor(maxRank + 1, maxRank) }}
             />
-            Higher weight for rating
+            Further from Goldilocks
           </span>
         </div>
       </div>
@@ -170,7 +170,7 @@ export function ScatterPlot({
               allowDataOverflow
               tickFormatter={(v) => v.toFixed(1)}
               label={{
-                value: "Complexity (lower is lighter)",
+                value: "Complexity (lower is simpler)",
                 angle: -90,
                 position: "insideLeft",
                 offset: 12,
