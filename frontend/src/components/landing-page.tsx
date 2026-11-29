@@ -42,7 +42,13 @@ export function ExplorerPageLayout({
     ...createDefaultFilters(RATING_BOUNDS),
     ...initialFilters,
   };
-  const topGames = filterGames(ALL_GAMES, mergedDefaults, MAX_GOLDILOCKS_RANK).slice(0, 15);
+  const topGames = filterGames(
+    ALL_GAMES,
+    mergedDefaults,
+    MAX_GOLDILOCKS_RANK,
+    undefined,
+    Boolean(initialFilters)
+  ).slice(0, 15);
 
   const itemListSchema = {
     "@context": "https://schema.org",

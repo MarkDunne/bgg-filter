@@ -38,6 +38,8 @@ export interface Filters {
   complexityRange: [number, number];
   ratingRange: [number, number];
   playerCount: number | null;
+  bestPlayersOnly: boolean;
+  maxPlayTime: number | null;
   categories: string[];
   mechanics: string[];
   sortBy: SortBy;

@@ -3,7 +3,7 @@
 import { Game } from "@/types/game";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { GameMetadata, PlayerRecommendations } from "./game-metadata";
-import { ExternalLink, ChevronDown, ChevronUp, Pin } from "lucide-react";
+import { ExternalLink, ChevronDown, ChevronUp, Pin, Bookmark, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import posthog from "posthog-js";
 
@@ -14,9 +14,12 @@ interface GameTableProps {
   highlightedGame: number | null;
   pinnedGame: number | null;
   mobileSelectedGame: number | null;
+  shortlistSet: Set<number>;
   onHover: (id: number | null) => void;
   onPin: (id: number) => void;
   onMobileClick: (id: number) => void;
+  onToggleShortlist: (id: number) => void;
+  onMatchWeight: (game: Game) => void;
   setRowRef: (id: number, el: HTMLTableRowElement | null) => void;
 }
 
@@ -48,22 +51,28 @@ const truncate = (text: string, max: number) =>
 function MobileGameCard({
   game,
   isExpanded,
+  isShortlisted,
   onClick,
+  onToggleShortlist,
+  onMatchWeight,
 }: {
   game: Game;
   isExpanded: boolean;
+  isShortlisted: boolean;
   onClick: () => void;
+  onToggleShortlist: () => void;
+  onMatchWeight: () => void;
 }) {
   const ChevronIcon = isExpanded ? ChevronUp : ChevronDown;
 
   return (
     <div className="rounded-xl border bg-card shadow-2xs overflow-hidden">
-      <button
-        type="button"
-        onClick={onClick}
-        className="w-full p-3.5 text-left hover:bg-accent/40 transition-colors"
-      >
-        <div className="flex gap-3 items-start">
+      <div className="flex items-start p-3.5 gap-2">
+        <button
+          type="button"
+          onClick={onClick}
+          className="flex-1 min-w-0 text-left flex gap-3 items-start"
+        >
           {game.thumbnail && (
             <img
               src={game.thumbnail}
@@ -103,8 +112,17 @@ function MobileGameCard({
               {game.bestwith.length > 0 && <span>Best: {game.bestwith.join(", ")}p</span>}
             </div>
           </div>
-        </div>
-      </button>
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleShortlist}
+          aria-label={isShortlisted ? `Remove ${game.name} from shortlist` : `Add ${game.name} to shortlist`}
+          className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-accent/50 shrink-0"
+        >
+          <Bookmark className={cn("h-4 w-4", isShortlisted && "fill-primary text-primary")} />
+        </button>
+      </div>
 
       {isExpanded && (
         <div className="px-3.5 pb-4 pt-3 border-t bg-muted/25 space-y-3">
@@ -114,23 +132,33 @@ function MobileGameCard({
             </p>
           )}
           <GameMetadata game={game} showPlayersTime={false} />
-          <a
-            href={game.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-            onClick={(e) => {
-              e.stopPropagation();
-              posthog.capture("external_link_clicked", {
-                game_id: game.id,
-                game_name: game.name,
-                link_location: "mobile_card",
-              });
-            }}
-          >
-            View on BoardGameGeek
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            <a
+              href={game.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+              onClick={(e) => {
+                e.stopPropagation();
+                posthog.capture("external_link_clicked", {
+                  game_id: game.id,
+                  game_name: game.name,
+                  link_location: "mobile_card",
+                });
+              }}
+            >
+              View on BoardGameGeek
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+            <button
+              type="button"
+              onClick={onMatchWeight}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Similar weight (±0.4)
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -142,9 +170,12 @@ export function GameTable({
   highlightedGame,
   pinnedGame,
   mobileSelectedGame,
+  shortlistSet,
   onHover,
   onPin,
   onMobileClick,
+  onToggleShortlist,
+  onMatchWeight,
   setRowRef,
 }: GameTableProps) {
   if (games.length === 0) {
@@ -152,7 +183,7 @@ export function GameTable({
       <div className="rounded-xl border bg-card p-10 text-center space-y-1.5">
         <p className="font-medium text-foreground">No board games match these filters</p>
         <p className="text-sm text-muted-foreground">
-          Try widening the complexity or rating range, or switching Goldilocks Tier to &ldquo;All games&rdquo;.
+          Try widening the complexity or rating range, or switching Goldilocks Tier to &ldquo;All matching&rdquo;.
         </p>
       </div>
     );
@@ -167,7 +198,10 @@ export function GameTable({
             key={game.id}
             game={game}
             isExpanded={game.id === mobileSelectedGame}
+            isShortlisted={shortlistSet.has(game.id)}
             onClick={() => onMobileClick(game.id)}
+            onToggleShortlist={() => onToggleShortlist(game.id)}
+            onMatchWeight={() => onMatchWeight(game)}
           />
         ))}
       </div>
@@ -178,24 +212,26 @@ export function GameTable({
           <Table className="w-full table-fixed">
             <TableHeader className="sticky top-0 bg-card/95 backdrop-blur-xs z-10 border-b">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[44%]">Game</TableHead>
-                <TableHead className="w-[12%] text-right">Rating</TableHead>
-                <TableHead className="w-[12%] text-right">Weight</TableHead>
+                <TableHead className="w-[41%]">Game</TableHead>
+                <TableHead className="w-[11%] text-right">Rating</TableHead>
+                <TableHead className="w-[11%] text-right">Weight</TableHead>
                 <TableHead className="w-[11%] text-center">Score</TableHead>
                 <TableHead className="w-[13%]">Players</TableHead>
                 <TableHead className="w-[8%] text-right">Time</TableHead>
+                <TableHead className="w-[5%] text-center" aria-label="Shortlist" />
               </TableRow>
             </TableHeader>
             <TableBody>
               {games.map((game) => {
                 const isHighlighted = game.id === highlightedGame;
                 const isPinned = game.id === pinnedGame;
+                const isShortlisted = shortlistSet.has(game.id);
                 return (
                   <TableRow
                     key={game.id}
                     ref={(el) => setRowRef(game.id, el)}
                     className={cn(
-                      "cursor-pointer transition-colors",
+                      "cursor-pointer transition-colors group",
                       isHighlighted && "bg-accent/70",
                       isPinned && "bg-accent/90"
                     )}
@@ -256,6 +292,29 @@ export function GameTable({
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground text-xs tabular-nums">
                       {game.playing_time}m
+                    </TableCell>
+                    <TableCell className="text-center px-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleShortlist(game.id);
+                        }}
+                        aria-label={
+                          isShortlisted
+                            ? `Remove ${game.name} from shortlist`
+                            : `Add ${game.name} to shortlist`
+                        }
+                        title={isShortlisted ? "Remove from shortlist" : "Add to game night shortlist"}
+                        className={cn(
+                          "p-1 rounded-md transition-opacity cursor-pointer",
+                          isShortlisted
+                            ? "text-primary opacity-100"
+                            : "text-muted-foreground opacity-35 group-hover:opacity-100 hover:text-primary"
+                        )}
+                      >
+                        <Bookmark className={cn("h-3.5 w-3.5", isShortlisted && "fill-primary")} />
+                      </button>
                     </TableCell>
                   </TableRow>
                 );

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Filters, ParetoFilter, SortBy, SortOrder } from "@/types/game";
+import { Game, Filters, ParetoFilter, SortBy, SortOrder } from "@/types/game";
+import { VALID_PLAY_TIMES } from "@/lib/filter-games";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MultiSelect } from "@/components/ui/multi-select";
-import { Search, RotateCcw, X } from "lucide-react";
+import { GameAnchorPicker } from "./game-anchor-picker";
+import { Search, RotateCcw, X, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import posthog from "posthog-js";
 
@@ -33,9 +35,15 @@ const PRESETS: FilterPreset[] = [
   },
   {
     id: "two-player",
-    label: "2-Player Gems",
-    patch: { playerCount: 2, paretoFilter: "pareto-and-near" },
-    isActive: (f) => f.playerCount === 2,
+    label: "Best at 2P",
+    patch: { playerCount: 2, bestPlayersOnly: true, paretoFilter: "pareto-and-near" },
+    isActive: (f) => f.playerCount === 2 && f.bestPlayersOnly,
+  },
+  {
+    id: "quick",
+    label: "Under 60m",
+    patch: { maxPlayTime: 60, paretoFilter: "pareto-and-near" },
+    isActive: (f) => f.maxPlayTime === 60,
   },
   {
     id: "light",
@@ -45,7 +53,7 @@ const PRESETS: FilterPreset[] = [
   },
   {
     id: "heavy",
-    label: "Heavy Strategy (3.5+)",
+    label: "Heavy (3.5+)",
     patch: { complexityRange: [3.5, 5], paretoFilter: "all" },
     isActive: (f) => f.complexityRange[0] >= 3.5 && f.complexityRange[1] === 5,
   },
@@ -58,11 +66,16 @@ const PRESETS: FilterPreset[] = [
 ];
 
 interface FilterControlsProps {
+  games: Game[];
   filters: Filters;
   defaults: Filters;
+  anchorGame: Game | null;
+  onAnchorSelect: (game: Game) => void;
+  onAnchorClear: () => void;
   onChange: (filters: Filters) => void;
   onReset: () => void;
   hasActive: boolean;
+  isRecalculated: boolean;
   categories: string[];
   mechanics: string[];
   ratingBounds: [number, number];
@@ -71,11 +84,16 @@ interface FilterControlsProps {
 }
 
 export function FilterControls({
+  games,
   filters,
   defaults,
+  anchorGame,
+  onAnchorSelect,
+  onAnchorClear,
   onChange,
   onReset,
   hasActive,
+  isRecalculated,
   categories,
   mechanics,
   ratingBounds,
@@ -119,7 +137,16 @@ export function FilterControls({
           })}
         </div>
 
-        <div className="flex items-center gap-2 ml-auto">
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
+          {isRecalculated && (
+            <span
+              className="inline-flex items-center gap-1 text-[11px] text-primary/90 bg-primary/8 px-2 py-0.5 rounded-full"
+              title="Goldilocks Scores are dynamically recalculated for your active filters"
+            >
+              <Sparkles className="h-3 w-3" />
+              Scores tailored to filter
+            </span>
+          )}
           <span
             className="text-xs font-medium text-muted-foreground tabular-nums bg-muted/60 px-2.5 py-1 rounded-full"
             role="status"
@@ -143,7 +170,7 @@ export function FilterControls({
       </div>
 
       {/* Row 2: Main controls */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-3 items-end">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-9 gap-3 items-end">
         {/* Search */}
         <div className="xl:col-span-2 space-y-1">
           <label htmlFor="game-search" className="text-xs font-medium text-muted-foreground">
@@ -193,21 +220,55 @@ export function FilterControls({
             <SelectContent>
               <SelectItem value="pareto-only">Goldilocks #1 only</SelectItem>
               <SelectItem value="pareto-and-near">Goldilocks & Near</SelectItem>
-              <SelectItem value="all">All {totalCount} games</SelectItem>
+              <SelectItem value="all">All matching</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
-        {/* Player count */}
+        {/* Player count + Best-only inline toggle */}
         <div className="space-y-1">
-          <label id="players-label" className="text-xs font-medium text-muted-foreground">
-            Recommended For
-          </label>
+          <div className="flex items-center justify-between gap-1">
+            <label id="players-label" className="text-xs font-medium text-muted-foreground">
+              Players
+            </label>
+            {filters.playerCount !== null && (
+              <div className="inline-flex rounded-md border border-border bg-muted/50 p-0.5 text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...filters, bestPlayersOnly: false })}
+                  className={cn(
+                    "px-1.5 py-0.2 rounded-xs transition-colors cursor-pointer",
+                    !filters.bestPlayersOnly
+                      ? "bg-card text-foreground font-medium shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Rec
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...filters, bestPlayersOnly: true })}
+                  className={cn(
+                    "px-1.5 py-0.2 rounded-xs transition-colors cursor-pointer",
+                    filters.bestPlayersOnly
+                      ? "bg-primary text-primary-foreground font-medium shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Best
+                </button>
+              </div>
+            )}
+          </div>
           <Select
             value={filters.playerCount?.toString() ?? "any"}
             onValueChange={(value) => {
               const playerCount = value === "any" ? null : parseInt(value, 10);
-              onChange({ ...filters, playerCount });
+              onChange({
+                ...filters,
+                playerCount,
+                bestPlayersOnly: playerCount === null ? false : filters.bestPlayersOnly,
+              });
               posthog.capture("player_count_filtered", { player_count: playerCount });
             }}
           >
@@ -219,6 +280,36 @@ export function FilterControls({
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <SelectItem key={n} value={n.toString()}>
                   {n === 1 ? "1 player (Solo)" : `${n} players`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Max Play Time */}
+        <div className="space-y-1">
+          <label id="time-label" className="text-xs font-medium text-muted-foreground">
+            Max Time
+          </label>
+          <Select
+            value={filters.maxPlayTime?.toString() ?? "any"}
+            onValueChange={(value) => {
+              const maxPlayTime = value === "any" ? null : parseInt(value, 10);
+              onChange({ ...filters, maxPlayTime });
+              posthog.capture("filter_applied", {
+                filter_type: "max_play_time",
+                max_minutes: maxPlayTime,
+              });
+            }}
+          >
+            <SelectTrigger className="w-full h-9 bg-background/60" aria-labelledby="time-label">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">Any length</SelectItem>
+              {VALID_PLAY_TIMES.map((mins) => (
+                <SelectItem key={mins} value={mins.toString()}>
+                  ≤ {mins} min
                 </SelectItem>
               ))}
             </SelectContent>
@@ -282,9 +373,9 @@ export function FilterControls({
         </div>
       </div>
 
-      {/* Row 3: Range Sliders */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-        <div className="flex items-center gap-3">
+      {/* Row 3: Range Sliders + Game Weight Calibrator */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
           <label
             id="complexity-label"
             className="text-xs font-medium text-muted-foreground whitespace-nowrap w-20"
@@ -307,13 +398,19 @@ export function FilterControls({
             min={1}
             max={5}
             step={0.1}
-            className="flex-1 touch-pan-x"
+            className="flex-1 min-w-[120px] touch-pan-x"
             aria-labelledby="complexity-label"
             aria-valuetext={`${displayedComplexity[0].toFixed(1)} to ${displayedComplexity[1].toFixed(1)}`}
           />
-          <span className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right">
+          <span className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
             {displayedComplexity[0].toFixed(1)} – {displayedComplexity[1].toFixed(1)}
           </span>
+          <GameAnchorPicker
+            games={games}
+            anchorGame={anchorGame}
+            onSelect={onAnchorSelect}
+            onClear={onAnchorClear}
+          />
         </div>
 
         <div className="flex items-center gap-3">
@@ -343,7 +440,7 @@ export function FilterControls({
             aria-labelledby="rating-label"
             aria-valuetext={`${displayedRating[0].toFixed(1)} to ${displayedRating[1].toFixed(1)}`}
           />
-          <span className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right">
+          <span className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
             {displayedRating[0].toFixed(1)} – {displayedRating[1].toFixed(1)}
           </span>
         </div>

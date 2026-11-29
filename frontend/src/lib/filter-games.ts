@@ -4,6 +4,7 @@ import { Game, Filters, ParetoFilter, SortBy, SortOrder } from "@/types/game";
 const VALID_PARETO = new Set<ParetoFilter>(["all", "pareto-and-near", "pareto-only"]);
 const VALID_SORT_BY = new Set<SortBy>(["pareto", "bayesaverage", "complexity"]);
 const VALID_SORT_ORDER = new Set<SortOrder>(["asc", "desc"]);
+export const VALID_PLAY_TIMES = [30, 60, 90, 120, 180] as const;
 
 export function createDefaultFilters(ratingRange: [number, number]): Filters {
   return {
@@ -12,6 +13,8 @@ export function createDefaultFilters(ratingRange: [number, number]): Filters {
     complexityRange: [1, 5],
     ratingRange,
     playerCount: null,
+    bestPlayersOnly: false,
+    maxPlayTime: null,
     categories: [],
     mechanics: [],
     sortBy: "pareto",
@@ -27,24 +30,80 @@ export function createGameSearchIndex(games: Game[]): Fuse<Game> {
   });
 }
 
+/**
+ * Compute iterative 2D Pareto frontier ranks (Goldilocks scores) maximizing
+ * bayesaverage and minimizing complexity. Runs in O(n log n + k*n).
+ */
+export function computeGoldilocksScores(games: Game[], maxRank: number = 7): Game[] {
+  if (games.length === 0) return [];
+
+  // Sort once by complexity ascending, then rating descending
+  const sorted = [...games].sort((a, b) =>
+    a.complexity !== b.complexity
+      ? a.complexity - b.complexity
+      : b.bayesaverage - a.bayesaverage
+  );
+
+  const scores = new Map<number, number>();
+  let remaining = sorted;
+
+  for (let rank = 1; rank <= maxRank && remaining.length > 0; rank++) {
+    const nextRemaining: Game[] = [];
+    let bestRating = -Infinity;
+    let bestComplexity = -Infinity;
+
+    for (const game of remaining) {
+      const isOptimal =
+        game.bayesaverage > bestRating ||
+        (game.bayesaverage === bestRating && game.complexity === bestComplexity);
+
+      if (isOptimal) {
+        scores.set(game.id, rank);
+        bestRating = game.bayesaverage;
+        bestComplexity = game.complexity;
+      } else {
+        nextRemaining.push(game);
+      }
+    }
+
+    remaining = nextRemaining;
+  }
+
+  const unranked = maxRank + 1;
+  return games.map((game) => {
+    const score = scores.get(game.id) ?? unranked;
+    return score === game.goldilocks_score ? game : { ...game, goldilocks_score: score };
+  });
+}
+
+export function hasAttributeFilters(filters: Filters, ratingBounds: [number, number]): boolean {
+  return (
+    filters.complexityRange[0] > 1 ||
+    filters.complexityRange[1] < 5 ||
+    filters.ratingRange[0] > ratingBounds[0] ||
+    filters.ratingRange[1] < ratingBounds[1] ||
+    filters.playerCount !== null ||
+    filters.maxPlayTime !== null ||
+    filters.categories.length > 0 ||
+    filters.mechanics.length > 0
+  );
+}
+
+export function getComplexityBandForGame(complexity: number, delta = 0.4): [number, number] {
+  const min = Math.max(1, Math.round((complexity - delta) * 10) / 10);
+  const max = Math.min(5, Math.round((complexity + delta) * 10) / 10);
+  return [min, max];
+}
+
 export function filterGames(
   games: Game[],
   filters: Filters,
   maxRank: number = 7,
-  fuseIndex?: Fuse<Game>
+  fuseIndex?: Fuse<Game>,
+  recomputeScores: boolean = false
 ): Game[] {
-  const query = filters.search.trim();
-  const candidates = query
-    ? (fuseIndex ?? createGameSearchIndex(games)).search(query).map((r) => r.item)
-    : games;
-
-  const filtered = candidates.filter((game) => {
-    if (filters.paretoFilter === "pareto-only" && game.goldilocks_score !== 1) {
-      return false;
-    }
-    if (filters.paretoFilter === "pareto-and-near" && game.goldilocks_score > maxRank) {
-      return false;
-    }
+  // 1. Apply attribute filters first
+  let subset = games.filter((game) => {
     if (
       game.complexity < filters.complexityRange[0] ||
       game.complexity > filters.complexityRange[1]
@@ -57,7 +116,11 @@ export function filterGames(
     ) {
       return false;
     }
-    if (filters.playerCount !== null && !game.recommendedwith.includes(filters.playerCount)) {
+    if (filters.playerCount !== null) {
+      const list = filters.bestPlayersOnly ? game.bestwith : game.recommendedwith;
+      if (!list.includes(filters.playerCount)) return false;
+    }
+    if (filters.maxPlayTime !== null && game.playing_time > filters.maxPlayTime) {
       return false;
     }
     if (
@@ -75,9 +138,31 @@ export function filterGames(
     return true;
   });
 
-  if (query) return filtered;
+  // 2. Dynamically recompute Goldilocks scores on the filtered subset
+  if (recomputeScores) {
+    subset = computeGoldilocksScores(subset, maxRank);
+  }
 
-  return filtered.sort((a, b) => {
+  // 3. Apply Goldilocks tier filter
+  let tiered = subset.filter((game) => {
+    if (filters.paretoFilter === "pareto-only") return game.goldilocks_score === 1;
+    if (filters.paretoFilter === "pareto-and-near") return game.goldilocks_score <= maxRank;
+    return true;
+  });
+
+  // 4. Apply title search without recomputing scores
+  const query = filters.search.trim();
+  if (query) {
+    const allowedById = new Map(tiered.map((g) => [g.id, g]));
+    const index = fuseIndex ?? createGameSearchIndex(games);
+    return index
+      .search(query)
+      .map((r) => allowedById.get(r.item.id))
+      .filter((g): g is Game => g !== undefined);
+  }
+
+  // 5. Sort
+  tiered = [...tiered].sort((a, b) => {
     if (filters.sortBy === "pareto") {
       if (a.goldilocks_score !== b.goldilocks_score) {
         return filters.sortOrder === "desc"
@@ -92,6 +177,8 @@ export function filterGames(
     const diff = a[filters.sortBy] - b[filters.sortBy];
     return filters.sortOrder === "asc" ? diff : -diff;
   });
+
+  return tiered;
 }
 
 export function hasActiveFilters(filters: Filters, defaults: Filters): boolean {
@@ -103,6 +190,8 @@ export function hasActiveFilters(filters: Filters, defaults: Filters): boolean {
     filters.ratingRange[0] !== defaults.ratingRange[0] ||
     filters.ratingRange[1] !== defaults.ratingRange[1] ||
     filters.playerCount !== defaults.playerCount ||
+    filters.bestPlayersOnly !== defaults.bestPlayersOnly ||
+    filters.maxPlayTime !== defaults.maxPlayTime ||
     filters.categories.join(",") !== defaults.categories.join(",") ||
     filters.mechanics.join(",") !== defaults.mechanics.join(",") ||
     filters.sortBy !== defaults.sortBy ||
@@ -110,10 +199,7 @@ export function hasActiveFilters(filters: Filters, defaults: Filters): boolean {
   );
 }
 
-export function filtersFromSearchParams(
-  params: URLSearchParams,
-  defaults: Filters
-): Filters {
+export function filtersFromSearchParams(params: URLSearchParams, defaults: Filters): Filters {
   const next: Filters = { ...defaults };
 
   const search = params.get("search");
@@ -126,6 +212,14 @@ export function filtersFromSearchParams(
   if (players) {
     const parsed = Number.parseInt(players, 10);
     if (parsed >= 1 && parsed <= 6) next.playerCount = parsed;
+  }
+
+  if (params.get("best") === "1") next.bestPlayersOnly = true;
+
+  const time = params.get("time");
+  if (time) {
+    const parsed = Number.parseInt(time, 10);
+    if (parsed > 0 && parsed <= 600) next.maxPlayTime = parsed;
   }
 
   const cMin = Number.parseFloat(params.get("cmin") ?? "");
@@ -159,6 +253,12 @@ export function filtersToSearchParams(filters: Filters, defaults: Filters): URLS
   if (filters.playerCount !== defaults.playerCount && filters.playerCount !== null) {
     params.set("players", String(filters.playerCount));
   }
+  if (filters.playerCount !== null && filters.bestPlayersOnly !== defaults.bestPlayersOnly) {
+    params.set("best", filters.bestPlayersOnly ? "1" : "0");
+  }
+  if (filters.maxPlayTime !== defaults.maxPlayTime && filters.maxPlayTime !== null) {
+    params.set("time", String(filters.maxPlayTime));
+  }
   if (
     filters.complexityRange[0] !== defaults.complexityRange[0] ||
     filters.complexityRange[1] !== defaults.complexityRange[1]
@@ -171,4 +271,17 @@ export function filtersToSearchParams(filters: Filters, defaults: Filters): URLS
   if (filters.sortBy !== defaults.sortBy) params.set("sort", filters.sortBy);
   if (filters.sortOrder !== defaults.sortOrder) params.set("order", filters.sortOrder);
   return params;
+}
+
+export function parseShortlistParam(params: URLSearchParams): number[] {
+  const raw = params.get("shortlist");
+  if (!raw) return [];
+  return Array.from(
+    new Set(
+      raw
+        .split(",")
+        .map((s) => Number.parseInt(s, 10))
+        .filter((n) => Number.isInteger(n) && n > 0)
+    )
+  );
 }
