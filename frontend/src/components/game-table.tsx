@@ -2,80 +2,123 @@
 
 import { Game } from "@/types/game";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { GameMetadata, PlayerRecommendations } from "./game-metadata";
-import { ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
+import { ExternalLink, ChevronDown, ChevronUp, Pin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import posthog from "posthog-js";
 
-const MAX_DESCRIPTION_LENGTH = 500;
+const MAX_DESCRIPTION_LENGTH = 420;
 
 interface GameTableProps {
   games: Game[];
   highlightedGame: number | null;
+  pinnedGame: number | null;
   mobileSelectedGame: number | null;
   onHover: (id: number | null) => void;
+  onPin: (id: number) => void;
   onMobileClick: (id: number) => void;
-  highlightedRef: React.RefObject<Map<number, HTMLTableRowElement>>;
+  setRowRef: (id: number, el: HTMLTableRowElement | null) => void;
 }
 
-const truncateDescription = (text: string, maxLength: number) =>
-  text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
+function GoldilocksBadge({ score }: { score: number }) {
+  if (score === 1) {
+    return (
+      <span className="inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-semibold px-2 py-0.5 tabular-nums">
+        #1
+      </span>
+    );
+  }
+  if (score <= 3) {
+    return (
+      <span className="inline-flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[11px] font-semibold px-2 py-0.5 tabular-nums">
+        #{score}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center justify-center rounded-full bg-muted text-muted-foreground text-[11px] font-medium px-2 py-0.5 tabular-nums">
+      {score}
+    </span>
+  );
+}
 
-interface MobileGameCardProps {
+const truncate = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
+
+function MobileGameCard({
+  game,
+  isExpanded,
+  onClick,
+}: {
   game: Game;
   isExpanded: boolean;
   onClick: () => void;
-}
-
-function MobileGameCard({ game, isExpanded, onClick }: MobileGameCardProps) {
+}) {
   const ChevronIcon = isExpanded ? ChevronUp : ChevronDown;
 
   return (
-    <div className="rounded-lg border bg-card overflow-hidden">
-      <button onClick={onClick} className="w-full p-4 text-left hover:bg-accent/50 transition-colors">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            <h3 className="font-semibold text-base leading-tight break-words">{game.name}</h3>
-            {game.goldilocks_score === 1 && <Badge variant="default" className="text-[10px] px-1.5 py-0 shrink-0">Goldilocks</Badge>}
-          </div>
-          <ChevronIcon className="h-5 w-5 text-muted-foreground shrink-0" />
-        </div>
-
-        <div className="flex gap-3">
+    <div className="rounded-xl border bg-card shadow-2xs overflow-hidden">
+      <button
+        type="button"
+        onClick={onClick}
+        className="w-full p-3.5 text-left hover:bg-accent/40 transition-colors"
+      >
+        <div className="flex gap-3 items-start">
           {game.thumbnail && (
-            <img src={game.thumbnail} alt={game.name} className="w-16 h-16 rounded object-cover shrink-0" />
+            <img
+              src={game.thumbnail}
+              alt={game.name}
+              loading="lazy"
+              className="w-14 h-14 rounded-lg object-cover shrink-0 bg-muted"
+            />
           )}
           <div className="flex-1 min-w-0">
-            <p className="text-xs text-muted-foreground mb-2">{game.yearpublished}</p>
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-              <span className="text-muted-foreground">Rating: <span className="font-mono font-medium">{game.bayesaverage.toFixed(2)}</span></span>
-              <span className="text-muted-foreground">Complexity: <span className="font-mono font-medium">{game.complexity.toFixed(2)}</span></span>
-              <span className="text-muted-foreground">Goldilocks Score: <span className="font-medium">{game.goldilocks_score}</span></span>
-              <span className="text-muted-foreground">Time: <span className="font-medium">{game.playing_time}m</span></span>
-              {game.bestwith.length > 0 && (
-                <span className="text-muted-foreground">Best with: <span className="font-medium">{game.bestwith.join(", ")}</span></span>
-              )}
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="font-semibold text-sm leading-snug text-foreground break-words">
+                  {game.name}
+                </h3>
+                <p className="text-xs text-muted-foreground">{game.yearpublished}</p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <GoldilocksBadge score={game.goldilocks_score} />
+                <ChevronIcon className="h-4 w-4 text-muted-foreground" />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs mt-2 text-muted-foreground">
+              <span>
+                Rating{" "}
+                <strong className="font-mono text-foreground tabular-nums">
+                  {game.bayesaverage.toFixed(2)}
+                </strong>
+              </span>
+              <span>
+                Weight{" "}
+                <strong className="font-mono text-foreground tabular-nums">
+                  {game.complexity.toFixed(2)}
+                </strong>
+              </span>
+              <span>{game.playing_time}m</span>
+              {game.bestwith.length > 0 && <span>Best: {game.bestwith.join(", ")}p</span>}
             </div>
           </div>
         </div>
       </button>
 
       {isExpanded && (
-        <div className="px-4 pb-4 pt-2 border-t bg-muted/30">
+        <div className="px-3.5 pb-4 pt-3 border-t bg-muted/25 space-y-3">
           {game.description && (
-            <p className="text-sm text-muted-foreground mb-4 leading-relaxed whitespace-pre-wrap break-words">
-              {truncateDescription(game.description, MAX_DESCRIPTION_LENGTH)}
+            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+              {truncate(game.description, MAX_DESCRIPTION_LENGTH)}
             </p>
           )}
-          <div className="mb-4">
-            <GameMetadata game={game} showPlayersTime={false} />
-          </div>
+          <GameMetadata game={game} showPlayersTime={false} />
           <a
             href={game.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
             onClick={(e) => {
               e.stopPropagation();
               posthog.capture("external_link_clicked", {
@@ -94,59 +137,31 @@ function MobileGameCard({ game, isExpanded, onClick }: MobileGameCardProps) {
   );
 }
 
-interface DesktopTableRowProps {
-  game: Game;
-  isHighlighted: boolean;
-  onHover: (id: number | null) => void;
-  highlightedRef: React.RefObject<Map<number, HTMLTableRowElement>>;
-}
+export function GameTable({
+  games,
+  highlightedGame,
+  pinnedGame,
+  mobileSelectedGame,
+  onHover,
+  onPin,
+  onMobileClick,
+  setRowRef,
+}: GameTableProps) {
+  if (games.length === 0) {
+    return (
+      <div className="rounded-xl border bg-card p-10 text-center space-y-1.5">
+        <p className="font-medium text-foreground">No board games match these filters</p>
+        <p className="text-sm text-muted-foreground">
+          Try widening the complexity or rating range, or switching Goldilocks Tier to &ldquo;All games&rdquo;.
+        </p>
+      </div>
+    );
+  }
 
-function DesktopTableRow({ game, isHighlighted, onHover, highlightedRef }: DesktopTableRowProps) {
-  return (
-    <TableRow
-      ref={(el) => {
-        if (el) highlightedRef.current?.set(game.id, el);
-      }}
-      className={cn("cursor-pointer transition-colors", isHighlighted && "bg-accent")}
-      onMouseEnter={() => onHover(game.id)}
-      onMouseLeave={() => onHover(null)}
-    >
-      <TableCell className="max-w-[350px] overflow-hidden">
-        <div className="flex items-center gap-2 min-w-0">
-          <a
-            href={game.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => {
-              e.stopPropagation();
-              posthog.capture("external_link_clicked", {
-                game_id: game.id,
-                game_name: game.name,
-                link_location: "desktop_table",
-              });
-            }}
-            className="font-medium truncate hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 rounded block min-w-0"
-            aria-label={`${game.name} - opens BoardGameGeek page in new tab`}
-          >
-            {game.name}
-          </a>
-          {game.goldilocks_score === 1 && <Badge variant="default" className="text-[10px] px-1.5 py-0 shrink-0">Goldilocks</Badge>}
-        </div>
-        <div className="text-xs text-muted-foreground truncate">{game.yearpublished}</div>
-      </TableCell>
-      <TableCell className="text-right font-mono">{game.bayesaverage.toFixed(2)}</TableCell>
-      <TableCell className="text-right font-mono">{game.complexity.toFixed(2)}</TableCell>
-      <TableCell className="text-right font-medium">{game.goldilocks_score}</TableCell>
-      <TableCell><PlayerRecommendations game={game} /></TableCell>
-      <TableCell className="text-right text-muted-foreground">{game.playing_time}m</TableCell>
-    </TableRow>
-  );
-}
-
-export function GameTable({ games, highlightedGame, mobileSelectedGame, onHover, onMobileClick, highlightedRef }: GameTableProps) {
   return (
     <>
-      <div className="sm:hidden space-y-3 max-h-[400px] overflow-y-auto">
+      {/* Mobile list */}
+      <div className="sm:hidden space-y-2.5">
         {games.map((game) => (
           <MobileGameCard
             key={game.id}
@@ -157,29 +172,94 @@ export function GameTable({ games, highlightedGame, mobileSelectedGame, onHover,
         ))}
       </div>
 
-      <div className="hidden sm:block rounded-lg border bg-card overflow-hidden">
-        <div className="max-h-[800px] overflow-y-auto overflow-x-hidden">
+      {/* Desktop table */}
+      <div className="hidden sm:block rounded-xl border bg-card shadow-xs overflow-hidden">
+        <div className="max-h-[760px] overflow-y-auto overflow-x-hidden">
           <Table className="w-full table-fixed">
-            <TableHeader className="sticky top-0 bg-card z-10">
-              <TableRow>
-                <TableHead className="max-w-[350px]">Name</TableHead>
-                <TableHead className="w-[70px] text-right">Rating</TableHead>
-                <TableHead className="w-[80px] text-right">Complexity</TableHead>
-                <TableHead className="w-[90px] text-right">Goldilocks</TableHead>
-                <TableHead className="w-[100px] max-w-[130px]">Recommended</TableHead>
-                <TableHead className="w-[50px] text-right">Time</TableHead>
+            <TableHeader className="sticky top-0 bg-card/95 backdrop-blur-xs z-10 border-b">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-[44%]">Game</TableHead>
+                <TableHead className="w-[12%] text-right">Rating</TableHead>
+                <TableHead className="w-[12%] text-right">Weight</TableHead>
+                <TableHead className="w-[11%] text-center">Score</TableHead>
+                <TableHead className="w-[13%]">Players</TableHead>
+                <TableHead className="w-[8%] text-right">Time</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {games.map((game) => (
-                <DesktopTableRow
-                  key={game.id}
-                  game={game}
-                  isHighlighted={game.id === highlightedGame}
-                  onHover={onHover}
-                  highlightedRef={highlightedRef}
-                />
-              ))}
+              {games.map((game) => {
+                const isHighlighted = game.id === highlightedGame;
+                const isPinned = game.id === pinnedGame;
+                return (
+                  <TableRow
+                    key={game.id}
+                    ref={(el) => setRowRef(game.id, el)}
+                    className={cn(
+                      "cursor-pointer transition-colors",
+                      isHighlighted && "bg-accent/70",
+                      isPinned && "bg-accent/90"
+                    )}
+                    onMouseEnter={() => onHover(game.id)}
+                    onMouseLeave={() => onHover(null)}
+                    onClick={() => onPin(game.id)}
+                  >
+                    <TableCell className="py-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {game.thumbnail && (
+                          <img
+                            src={game.thumbnail}
+                            alt=""
+                            loading="lazy"
+                            className="w-9 h-9 rounded-md object-cover shrink-0 bg-muted"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <a
+                              href={game.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                posthog.capture("external_link_clicked", {
+                                  game_id: game.id,
+                                  game_name: game.name,
+                                  link_location: "desktop_table",
+                                });
+                              }}
+                              className="font-medium text-foreground truncate hover:text-primary transition-colors block min-w-0"
+                              aria-label={`${game.name} — opens BoardGameGeek in new tab`}
+                            >
+                              {game.name}
+                            </a>
+                            {isPinned && (
+                              <Pin className="h-3 w-3 text-primary shrink-0" aria-label="Pinned" />
+                            )}
+                          </div>
+                          <div className="text-xs text-muted-foreground tabular-nums">
+                            {game.yearpublished}
+                          </div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-sm">
+                      {game.bayesaverage.toFixed(2)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums text-sm">
+                      {game.complexity.toFixed(2)}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <GoldilocksBadge score={game.goldilocks_score} />
+                    </TableCell>
+                    <TableCell className="truncate">
+                      <PlayerRecommendations game={game} />
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground text-xs tabular-nums">
+                      {game.playing_time}m
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>

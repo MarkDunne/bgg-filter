@@ -1,73 +1,71 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { SITE_URL, SITE_NAME, SITE_TAGLINE, SITE_DESCRIPTION } from "@/lib/site";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const fraunces = Fraunces({
+  variable: "--font-display-serif",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-sans-body",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const siteUrl = "https://findmeaboardgame.com";
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono-code",
+  subsets: ["latin"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Find Me a Boardgame - Board Game Finder",
-    template: "%s | Find Me a Boardgame",
+    default: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    template: `%s | ${SITE_NAME}`,
   },
-  description: "Find the perfect board game for your group! Use our Goldilocks score to discover the best-rated board games at your preferred complexity level. Filter by player count, categories, mechanics, and more.",
+  description: SITE_DESCRIPTION,
   keywords: [
-    "find board game",
+    "find a board game",
     "board game finder",
     "best board games by complexity",
     "pareto optimal board games",
     "goldilocks board game score",
-    "board game complexity rating",
-    "find board games by player count",
+    "boardgamegeek complexity rating",
+    "board games by player count",
     "best rated board games",
-    "board games by complexity",
     "board game recommendations",
   ],
-  authors: [{ name: "Find Me a Boardgame" }],
-  creator: "Find Me a Boardgame",
-  publisher: "Find Me a Boardgame",
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   formatDetection: {
     email: false,
     address: false,
     telephone: false,
   },
   icons: {
-    icon: "/favicon.png",
-    shortcut: "/favicon.png",
+    icon: [
+      { url: "/favicon.png", type: "image/png" },
+      { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
+    ],
     apple: "/apple-touch-icon.png",
   },
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: siteUrl,
-    siteName: "Find Me a Boardgame",
-    title: "Find Me a Boardgame - Board Game Finder",
-    description: "Find the perfect board game for your group! Use our Goldilocks score to discover the best-rated board games at your preferred complexity level.",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Find Me a Boardgame - Board Game Finder",
-      },
-    ],
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Find Me a Boardgame - Board Game Finder",
-    description: "Find the perfect board game for your group! Use our Goldilocks score to discover the best-rated board games at your preferred complexity level.",
-    images: ["/og-image.png"],
-    creator: "@findmeaboardgame",
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
   },
   robots: {
     index: true,
@@ -81,11 +79,7 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: siteUrl,
-  },
-  verification: {
-    // Add Google Search Console verification when available
-    // google: "your-verification-code",
+    canonical: SITE_URL,
   },
 };
 
@@ -97,9 +91,9 @@ export default function RootLayout({
   const webAppSchema = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    name: "Find Me a Boardgame",
-    description: "Find the perfect board game for your group using our Goldilocks score that balances rating and complexity",
-    url: siteUrl,
+    name: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
     applicationCategory: "EntertainmentApplication",
     operatingSystem: "Web",
     offers: {
@@ -112,13 +106,13 @@ export default function RootLayout({
   const websiteSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: "Find Me a Boardgame",
-    url: siteUrl,
+    name: SITE_NAME,
+    url: SITE_URL,
     potentialAction: {
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: `${siteUrl}?search={search_term_string}`,
+        urlTemplate: `${SITE_URL}/?search={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },
@@ -127,19 +121,15 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${fraunces.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} font-sans antialiased`}
       >
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(webAppSchema),
-          }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(websiteSchema),
-          }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
         {children}
       </body>

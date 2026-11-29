@@ -1,15 +1,23 @@
 import { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
+import { DATASET_META } from "@/lib/games";
+import { ALL_LANDING_PAGES } from "@/lib/seo-pages";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-    const baseUrl = "https://findmeaboardgame.com";
+  const lastModified = new Date(DATASET_META.updatedAt);
 
-    return [
-        {
-            url: baseUrl,
-            lastModified: new Date(),
-            changeFrequency: "weekly",
-            priority: 1,
-        },
-    ];
+  return [
+    {
+      url: SITE_URL,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 1.0,
+    },
+    ...ALL_LANDING_PAGES.map((page) => ({
+      url: `${SITE_URL}${page.path}`,
+      lastModified,
+      changeFrequency: "weekly" as const,
+      priority: page.group === "players" || page.group === "complexity" ? 0.85 : 0.75,
+    })),
+  ];
 }
-

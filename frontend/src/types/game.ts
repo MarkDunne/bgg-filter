@@ -20,7 +20,17 @@ export interface Game {
   goldilocks_score: number;
 }
 
+export interface DatasetMeta {
+  updatedAt: string;
+  sourceDate: string;
+  gameCount: number;
+  maxGoldilocksRank: number;
+  optimalCount: number;
+}
+
 export type ParetoFilter = "all" | "pareto-and-near" | "pareto-only";
+export type SortBy = "pareto" | "bayesaverage" | "complexity";
+export type SortOrder = "asc" | "desc";
 
 export interface Filters {
   search: string;
@@ -30,6 +40,6 @@ export interface Filters {
   playerCount: number | null;
   categories: string[];
   mechanics: string[];
-  sortBy: "pareto" | "bayesaverage" | "complexity";
-  sortOrder: "asc" | "desc";
+  sortBy: SortBy;
+  sortOrder: SortOrder;
 }

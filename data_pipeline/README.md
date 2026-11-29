@@ -1,4 +1,18 @@
-## Sources
+# BGG Data Pipeline
 
-- CSV file from https://boardgamegeek.com/data_dumps/bg_ranks
-- Application tokens in https://boardgamegeek.com/applications
+Fetches the latest daily BoardGameGeek rankings from [`beefsack/bgg-ranking-historicals`](https://github.com/beefsack/bgg-ranking-historicals), enriches the top 1,000 games via the BGG XML API2, computes iterative Pareto Goldilocks Scores, and writes `frontend/src/data/games.json` and `frontend/src/data/meta.json`.
+
+## Setup
+
+1. Generate an application token at https://boardgamegeek.com/applications
+2. Add `BGG_BEARER_TOKEN=...` to `data_pipeline/.env` (locally) and to the repository's GitHub Actions secrets (`BGG_BEARER_TOKEN`) for automated weekly refreshes.
+
+## Commands
+
+```bash
+# Run unit tests
+just test
+
+# Refresh top 1,000 games
+just refresh
+```
