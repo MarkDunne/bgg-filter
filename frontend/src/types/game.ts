@@ -29,8 +29,17 @@ export interface DatasetMeta {
 }
 
 export type ParetoFilter = "all" | "pareto-and-near" | "pareto-only";
-export type SortBy = "pareto" | "bayesaverage" | "complexity";
+export type SortBy = "pareto" | "bayesaverage" | "complexity" | "yearpublished";
 export type SortOrder = "asc" | "desc";
+export type YearFilter =
+  | "any"
+  | "2024+"
+  | "2022+"
+  | "2020+"
+  | "2015+"
+  | "2010-2019"
+  | "2000-2009"
+  | "pre-2000";
 
 export interface Filters {
   search: string;
@@ -40,6 +49,7 @@ export interface Filters {
   playerCount: number | null;
   bestPlayersOnly: boolean;
   maxPlayTime: number | null;
+  yearFilter: YearFilter;
   categories: string[];
   mechanics: string[];
   sortBy: SortBy;

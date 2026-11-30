@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Game, Filters, ParetoFilter, SortBy, SortOrder } from "@/types/game";
-import { VALID_PLAY_TIMES } from "@/lib/filter-games";
+import { Game, Filters, ParetoFilter, SortBy, SortOrder, YearFilter } from "@/types/game";
+import { VALID_PLAY_TIMES, YEAR_FILTER_OPTIONS } from "@/lib/filter-games";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
@@ -170,7 +170,7 @@ export function FilterControls({
       </div>
 
       {/* Row 2: Main controls */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-9 gap-3 items-end">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-10 gap-3 items-end">
         {/* Search */}
         <div className="xl:col-span-2 space-y-1">
           <label htmlFor="game-search" className="text-xs font-medium text-muted-foreground">
@@ -316,6 +316,34 @@ export function FilterControls({
           </Select>
         </div>
 
+        {/* Release Year */}
+        <div className="space-y-1">
+          <label id="year-label" className="text-xs font-medium text-muted-foreground">
+            Released
+          </label>
+          <Select
+            value={filters.yearFilter}
+            onValueChange={(value: YearFilter) => {
+              onChange({ ...filters, yearFilter: value });
+              posthog.capture("filter_applied", {
+                filter_type: "year",
+                filter_value: value,
+              });
+            }}
+          >
+            <SelectTrigger className="w-full h-9 bg-background/60" aria-labelledby="year-label">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {YEAR_FILTER_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
         {/* Categories */}
         <div className="space-y-1">
           <label className="text-xs font-medium text-muted-foreground">Category</label>
@@ -368,6 +396,7 @@ export function FilterControls({
               <SelectItem value="bayesaverage-asc">Rating (low → high)</SelectItem>
               <SelectItem value="complexity-asc">Complexity (light → heavy)</SelectItem>
               <SelectItem value="complexity-desc">Complexity (heavy → light)</SelectItem>
+              <SelectItem value="yearpublished-desc">Newest first</SelectItem>
             </SelectContent>
           </Select>
         </div>

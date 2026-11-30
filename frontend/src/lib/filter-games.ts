@@ -1,10 +1,44 @@
 import Fuse from "fuse.js";
-import { Game, Filters, ParetoFilter, SortBy, SortOrder } from "@/types/game";
+import { Game, Filters, ParetoFilter, SortBy, SortOrder, YearFilter } from "@/types/game";
 
 const VALID_PARETO = new Set<ParetoFilter>(["all", "pareto-and-near", "pareto-only"]);
-const VALID_SORT_BY = new Set<SortBy>(["pareto", "bayesaverage", "complexity"]);
+const VALID_SORT_BY = new Set<SortBy>(["pareto", "bayesaverage", "complexity", "yearpublished"]);
 const VALID_SORT_ORDER = new Set<SortOrder>(["asc", "desc"]);
 export const VALID_PLAY_TIMES = [30, 60, 90, 120, 180] as const;
+
+export const YEAR_FILTER_OPTIONS: Array<{ value: YearFilter; label: string }> = [
+  { value: "any", label: "Any year" },
+  { value: "2024+", label: "2024 – present" },
+  { value: "2022+", label: "2022 – present" },
+  { value: "2020+", label: "2020s (2020+)" },
+  { value: "2015+", label: "Modern (2015+)" },
+  { value: "2010-2019", label: "2010 – 2019" },
+  { value: "2000-2009", label: "2000 – 2009" },
+  { value: "pre-2000", label: "Classics (pre-2000)" },
+];
+
+const VALID_YEAR_FILTERS = new Set<YearFilter>(YEAR_FILTER_OPTIONS.map((o) => o.value));
+
+function matchesYearFilter(year: number, filter: YearFilter): boolean {
+  switch (filter) {
+    case "any":
+      return true;
+    case "2024+":
+      return year >= 2024;
+    case "2022+":
+      return year >= 2022;
+    case "2020+":
+      return year >= 2020;
+    case "2015+":
+      return year >= 2015;
+    case "2010-2019":
+      return year >= 2010 && year <= 2019;
+    case "2000-2009":
+      return year >= 2000 && year <= 2009;
+    case "pre-2000":
+      return year < 2000;
+  }
+}
 
 export function createDefaultFilters(ratingRange: [number, number]): Filters {
   return {
@@ -15,6 +49,7 @@ export function createDefaultFilters(ratingRange: [number, number]): Filters {
     playerCount: null,
     bestPlayersOnly: false,
     maxPlayTime: null,
+    yearFilter: "any",
     categories: [],
     mechanics: [],
     sortBy: "pareto",
@@ -84,6 +119,7 @@ export function hasAttributeFilters(filters: Filters, ratingBounds: [number, num
     filters.ratingRange[1] < ratingBounds[1] ||
     filters.playerCount !== null ||
     filters.maxPlayTime !== null ||
+    filters.yearFilter !== "any" ||
     filters.categories.length > 0 ||
     filters.mechanics.length > 0
   );
@@ -121,6 +157,9 @@ export function filterGames(
       if (!list.includes(filters.playerCount)) return false;
     }
     if (filters.maxPlayTime !== null && game.playing_time > filters.maxPlayTime) {
+      return false;
+    }
+    if (!matchesYearFilter(game.yearpublished, filters.yearFilter)) {
       return false;
     }
     if (
@@ -192,6 +231,7 @@ export function hasActiveFilters(filters: Filters, defaults: Filters): boolean {
     filters.playerCount !== defaults.playerCount ||
     filters.bestPlayersOnly !== defaults.bestPlayersOnly ||
     filters.maxPlayTime !== defaults.maxPlayTime ||
+    filters.yearFilter !== defaults.yearFilter ||
     filters.categories.join(",") !== defaults.categories.join(",") ||
     filters.mechanics.join(",") !== defaults.mechanics.join(",") ||
     filters.sortBy !== defaults.sortBy ||
@@ -221,6 +261,9 @@ export function filtersFromSearchParams(params: URLSearchParams, defaults: Filte
     const parsed = Number.parseInt(time, 10);
     if (parsed > 0 && parsed <= 600) next.maxPlayTime = parsed;
   }
+
+  const year = params.get("year") as YearFilter | null;
+  if (year && VALID_YEAR_FILTERS.has(year)) next.yearFilter = year;
 
   const cMin = Number.parseFloat(params.get("cmin") ?? "");
   const cMax = Number.parseFloat(params.get("cmax") ?? "");
@@ -258,6 +301,9 @@ export function filtersToSearchParams(filters: Filters, defaults: Filters): URLS
   }
   if (filters.maxPlayTime !== defaults.maxPlayTime && filters.maxPlayTime !== null) {
     params.set("time", String(filters.maxPlayTime));
+  }
+  if (filters.yearFilter !== defaults.yearFilter) {
+    params.set("year", filters.yearFilter);
   }
   if (
     filters.complexityRange[0] !== defaults.complexityRange[0] ||

@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { GameMetadata, PlayerRecommendations } from "./game-metadata";
 import { ExternalLink, ChevronDown, ChevronUp, Pin, Bookmark, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatYear } from "@/lib/games";
 import posthog from "posthog-js";
 
 const MAX_DESCRIPTION_LENGTH = 420;
@@ -87,7 +88,7 @@ function MobileGameCard({
                 <h3 className="font-semibold text-sm leading-snug text-foreground break-words">
                   {game.name}
                 </h3>
-                <p className="text-xs text-muted-foreground">{game.yearpublished}</p>
+                <p className="text-xs text-muted-foreground">{formatYear(game.yearpublished)}</p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <GoldilocksBadge score={game.goldilocks_score} />
@@ -273,7 +274,7 @@ export function GameTable({
                             )}
                           </div>
                           <div className="text-xs text-muted-foreground tabular-nums">
-                            {game.yearpublished}
+                            {formatYear(game.yearpublished)}
                           </div>
                         </div>
                       </div>

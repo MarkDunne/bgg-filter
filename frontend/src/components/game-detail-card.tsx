@@ -4,6 +4,7 @@ import { Game } from "@/types/game";
 import { Bookmark, ExternalLink, Pin, SlidersHorizontal } from "lucide-react";
 import { GameMetadata, formatPlayers } from "./game-metadata";
 import { cn } from "@/lib/utils";
+import { formatYear } from "@/lib/games";
 import posthog from "posthog-js";
 
 interface GameDetailCardProps {
@@ -51,7 +52,7 @@ export function GameDetailCard({
                 {game.name}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-                {game.yearpublished} · {game.usersrated.toLocaleString()} ratings
+                {formatYear(game.yearpublished)} · {game.usersrated.toLocaleString()} ratings
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">

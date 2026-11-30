@@ -111,6 +111,7 @@ def parse_game(item: ET.Element) -> dict:
     return {
         "id": game_id,
         "link": f"https://boardgamegeek.com/boardgame/{game_id}",
+        "yearpublished": int(val("yearpublished")),
         "description": description,
         "thumbnail": thumbnail,
         "complexity": float(val("statistics/ratings/averageweight")),
@@ -239,7 +240,7 @@ def main(
 
     session = BGGSession(use_cache=not no_cache)
     details = fetch_games(list(df.index), session=session)
-    df = df.join(details, how="inner")
+    df = df.drop(columns=["yearpublished"]).join(details, how="inner")
     df["name"] = df["name"].astype(str).map(html.unescape)
     df = add_goldilocks_scores(df, max_rank=max_rank)
 
