@@ -3,8 +3,6 @@ import Link from "next/link";
 import { Filters } from "@/types/game";
 import {
   ALL_GAMES,
-  ALL_CATEGORIES,
-  ALL_MECHANICS,
   RATING_BOUNDS,
   MAX_GOLDILOCKS_RANK,
   DATASET_META,
@@ -111,11 +109,6 @@ export function ExplorerPageLayout({
         <main role="main">
           <Suspense fallback={null}>
             <GameExplorer
-              games={ALL_GAMES}
-              categories={ALL_CATEGORIES}
-              mechanics={ALL_MECHANICS}
-              ratingBounds={RATING_BOUNDS}
-              maxRank={MAX_GOLDILOCKS_RANK}
               initialFilters={initialFilters}
               syncUrl={syncUrl}
               pageName={pageName}

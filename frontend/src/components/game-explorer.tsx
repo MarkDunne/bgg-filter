@@ -4,6 +4,13 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { Game, Filters } from "@/types/game";
 import {
+  ALL_GAMES,
+  ALL_CATEGORIES,
+  ALL_MECHANICS,
+  RATING_BOUNDS,
+  MAX_GOLDILOCKS_RANK,
+} from "@/lib/games";
+import {
   createDefaultFilters,
   createGameSearchIndex,
   filterGames,
@@ -25,26 +32,21 @@ import posthog from "posthog-js";
 const SHORTLIST_STORAGE_KEY = "fmab_shortlist_v1";
 
 interface GameExplorerProps {
-  games: Game[];
-  categories: string[];
-  mechanics: string[];
-  ratingBounds: [number, number];
-  maxRank: number;
   initialFilters?: Partial<Filters>;
   syncUrl?: boolean;
   pageName?: string;
 }
 
 export function GameExplorer({
-  games,
-  categories,
-  mechanics,
-  ratingBounds,
-  maxRank,
   initialFilters,
   syncUrl = false,
   pageName = "home",
 }: GameExplorerProps) {
+  const games = ALL_GAMES;
+  const categories = ALL_CATEGORIES;
+  const mechanics = ALL_MECHANICS;
+  const ratingBounds = RATING_BOUNDS;
+  const maxRank = MAX_GOLDILOCKS_RANK;
   const searchParams = useSearchParams();
   const urlShortlist = useMemo(
     () => parseShortlistParam(new URLSearchParams(searchParams.toString())),

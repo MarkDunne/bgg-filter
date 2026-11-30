@@ -66,7 +66,7 @@ export function SeoFooter({ includeFaqSchema = false }: { includeFaqSchema?: boo
           <ul className="space-y-1.5 text-sm">
             {PLAYER_PAGES.map((p) => (
               <li key={p.path}>
-                <Link href={p.path} className="text-foreground/80 hover:text-primary transition-colors">
+                <Link href={p.path} prefetch={false} className="text-foreground/80 hover:text-primary transition-colors">
                   Best {p.label} Board Games
                 </Link>
               </li>
@@ -81,7 +81,7 @@ export function SeoFooter({ includeFaqSchema = false }: { includeFaqSchema?: boo
           <ul className="space-y-1.5 text-sm">
             {COMPLEXITY_PAGES.map((p) => (
               <li key={p.path}>
-                <Link href={p.path} className="text-foreground/80 hover:text-primary transition-colors">
+                <Link href={p.path} prefetch={false} className="text-foreground/80 hover:text-primary transition-colors">
                   {p.label}
                 </Link>
               </li>
@@ -96,7 +96,7 @@ export function SeoFooter({ includeFaqSchema = false }: { includeFaqSchema?: boo
           <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm">
             {CATEGORY_PAGES.slice(0, 14).map((p) => (
               <li key={p.path}>
-                <Link href={p.path} className="text-foreground/80 hover:text-primary transition-colors">
+                <Link href={p.path} prefetch={false} className="text-foreground/80 hover:text-primary transition-colors">
                   {p.label}
                 </Link>
               </li>
@@ -111,7 +111,7 @@ export function SeoFooter({ includeFaqSchema = false }: { includeFaqSchema?: boo
           <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm">
             {MECHANIC_PAGES.slice(0, 14).map((p) => (
               <li key={p.path}>
-                <Link href={p.path} className="text-foreground/80 hover:text-primary transition-colors">
+                <Link href={p.path} prefetch={false} className="text-foreground/80 hover:text-primary transition-colors">
                   {p.label}
                 </Link>
               </li>
