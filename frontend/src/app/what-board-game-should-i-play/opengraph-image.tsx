@@ -46,7 +46,7 @@ export default function OpenGraphImage() {
                 background: "#c8553d",
                 borderRadius: 20,
                 padding: "34px 32px",
-                fontSize: 34,
+                fontSize: 31,
                 color: "#ffffff",
               }}
             >
