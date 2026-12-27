@@ -98,7 +98,7 @@ export const COMPLEXITY_PAGES: LandingPageConfig[] = [
 function buildFacetPages(
   field: "categories" | "mechanics",
   group: "category" | "mechanic",
-  topN: number
+  publishedNames: string[]
 ): LandingPageConfig[] {
   const counts = new Map<string, number>();
   for (const game of ALL_GAMES) {
@@ -107,10 +107,18 @@ function buildFacetPages(
     }
   }
 
-  return Array.from(counts.entries())
-    .filter(([, count]) => count >= 15)
+  // Stop the build rather than publish an empty page: the live site then stays as it was.
+  const missing = publishedNames.filter((name) => !counts.has(name));
+  if (missing.length > 0) {
+    throw new Error(
+      `No games in these published ${field}: ${missing.join(", ")}. If BoardGameGeek renamed one, ` +
+        `map its new name back to the old one in games.ts, so that the page keeps its address.`
+    );
+  }
+
+  return publishedNames
+    .map((name) => [name, counts.get(name) ?? 0] as const)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, topN)
     .map(([name, count]) => {
       const slug = slugify(name);
       const kind = group === "category" ? "category" : "mechanic";
@@ -131,8 +139,69 @@ function buildFacetPages(
     });
 }
 
-export const CATEGORY_PAGES: LandingPageConfig[] = buildFacetPages("categories", "category", 20);
-export const MECHANIC_PAGES: LandingPageConfig[] = buildFacetPages("mechanics", "mechanic", 20);
+/**
+ * The categories and mechanics that have a page, by BoardGameGeek's name for them.
+ * The address comes from the name, and search engines and ChatGPT link to it, so
+ * never remove or rename an entry, even when few games are left. To publish a new
+ * page, add its name; about 15 games is enough for a useful one. The order doesn't
+ * matter, since pages are sorted by their current number of games.
+ */
+const PUBLISHED_CATEGORIES = [
+  "Card Game",
+  "Fantasy",
+  "Economic",
+  "Fighting",
+  "Science Fiction",
+  "Adventure",
+  "Exploration",
+  "Animals",
+  "City Building",
+  "Medieval",
+  "Dice",
+  "Wargame",
+  "Territory Building",
+  "Deduction",
+  "Miniatures",
+  "Ancient",
+  "Novel-based",
+  "Industry / Manufacturing",
+  "Civilization",
+  "Horror",
+];
+
+const PUBLISHED_MECHANICS = [
+  "Hand Management",
+  "Variable Player Powers",
+  "Solo / Solitaire Game",
+  "Dice Rolling",
+  "Open Drafting",
+  "Set Collection",
+  "Variable Set-up",
+  "End Game Bonuses",
+  "Area Majority / Influence",
+  "Modular Board",
+  "Cooperative Game",
+  "Tile Placement",
+  "Worker Placement",
+  "Action Points",
+  "Scenario / Mission / Campaign Game",
+  "Grid Movement",
+  "Income",
+  "Deck, Bag, and Pool Building",
+  "Contracts",
+  "Take That",
+];
+
+export const CATEGORY_PAGES: LandingPageConfig[] = buildFacetPages(
+  "categories",
+  "category",
+  PUBLISHED_CATEGORIES
+);
+export const MECHANIC_PAGES: LandingPageConfig[] = buildFacetPages(
+  "mechanics",
+  "mechanic",
+  PUBLISHED_MECHANICS
+);
 
 export const ALL_LANDING_PAGES: LandingPageConfig[] = [
   ...PLAYER_PAGES,
