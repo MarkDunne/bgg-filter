@@ -170,7 +170,7 @@ export default function FinderPage() {
             </p>
             <p>
               <strong className="font-semibold">Descriptions</strong> were written by the AI from the
-              publisher&apos;s page or the rulebook. The{" "}
+              publisher&apos;s page, the rulebook or what it already knew of the game. The{" "}
               <strong className="font-semibold">kind of evening</strong> is the AI&apos;s judgement,
               so your table may see it differently.
             </p>
