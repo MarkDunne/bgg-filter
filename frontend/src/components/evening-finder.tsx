@@ -1,7 +1,6 @@
 "use client";
 
 import { ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import posthog from "posthog-js";
 import {
   Blocks,
   ChevronDown,
@@ -16,6 +15,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import FINDER_GAMES from "@/data/finder-games.json";
+import { ClickType, onFollow, SEND_NOW, track } from "@/lib/analytics";
 import {
   ageText,
   Answers,
@@ -101,37 +101,37 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
     formRef.current?.querySelector("input")?.focus();
   };
 
-  const track = (event: string, properties: Record<string, unknown>) =>
-    posthog.capture(event, {
-      finder_location: location,
-      page_path: window.location.pathname,
-      ...properties,
-    });
-
   const handleAnswer = (question: QuestionId, answer: string) => {
     const next = { ...answers, [question]: answer };
     update(next);
     if (!hasStarted.current) {
       hasStarted.current = true;
-      track("finder_started", { first_question: question });
+      track("finder_started", { finder_location: location, first_question: question });
     }
-    track("finder_answered", { question, answer, ...describe(next) });
+    track("finder_answered", { finder_location: location, question, answer, ...describe(next) });
   };
 
   const handleOpen = (match: Match, method: "finder_pick" | "finder_list", position: number) =>
     track("game_opened", {
+      finder_location: location,
       game_name: match.game.name,
       method,
       list_position: position,
       ...describe(answers),
     });
 
-  const handleSource = (game: FinderGame, url: string) =>
-    track("external_link_clicked", {
-      game_name: game.name,
-      link_location: "finder",
-      link_host: new URL(url).hostname,
-    });
+  const handleSource = (game: FinderGame, url: string, clickType: ClickType) =>
+    track(
+      "external_link_clicked",
+      {
+        finder_location: location,
+        game_name: game.name,
+        link_location: "finder",
+        link_host: new URL(url).hostname,
+        click_type: clickType,
+      },
+      SEND_NOW
+    );
 
   // Counts results once someone has really had them in view, and not while they are still choosing.
   useEffect(() => {
@@ -144,9 +144,8 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
         if (!entry.isIntersecting) return;
         timer = window.setTimeout(() => {
           observer.disconnect();
-          posthog.capture("finder_results_shown", {
+          track("finder_results_shown", {
             finder_location: location,
-            page_path: window.location.pathname,
             picks: results.picks.map((m) => m.game.name),
             results_count: results.fitCount,
             ...describe(answers),
@@ -405,7 +404,7 @@ function Caveats({ match }: { match: Match }) {
 interface PickCardProps {
   match: Match;
   onOpen: () => void;
-  onSource: (game: FinderGame, url: string) => void;
+  onSource: (game: FinderGame, url: string, clickType: ClickType) => void;
 }
 
 function PickCard({ match, onOpen, onSource }: PickCardProps) {
@@ -483,7 +482,7 @@ function Opener({ label, name, onOpen, className, children }: OpenerProps) {
 
 interface GameFactsProps {
   game: FinderGame;
-  onSource: (game: FinderGame, url: string) => void;
+  onSource: (game: FinderGame, url: string, clickType: ClickType) => void;
 }
 
 function GameFacts({ game, onSource }: GameFactsProps) {
@@ -512,8 +511,7 @@ function GameFacts({ game, onSource }: GameFactsProps) {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => onSource(game, url)}
-            onAuxClick={(event) => event.button === 1 && onSource(game, url)}
+            {...onFollow((clickType) => onSource(game, url, clickType))}
             className="break-words underline underline-offset-2 hover:text-primary"
           >
             {text}
@@ -540,7 +538,7 @@ interface GameListProps {
   matches: Match[];
   firstPosition: number;
   onOpen: (match: Match, position: number) => void;
-  onSource: (game: FinderGame, url: string) => void;
+  onSource: (game: FinderGame, url: string, clickType: ClickType) => void;
 }
 
 function GameList({ title, note, matches, firstPosition, onOpen, onSource }: GameListProps) {

@@ -110,6 +110,11 @@
     "file_path": "src/components/evening-finder.tsx"
   },
   {
+    "event_name": "external_link_clicked",
+    "description": "User follows a link to where a game's facts came from in the evening finder, with the left or middle button (properties: game_name, link_location \"finder\", link_host, click_type)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
     "event_name": "category_filter_changed",
     "description": "User selects or deselects game categories",
     "file_path": "src/components/filter-controls.tsx"
