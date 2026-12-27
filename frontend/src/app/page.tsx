@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { ExplorerPageLayout } from "@/components/landing-page";
+import { HOME_LIST } from "@/lib/list-guides";
+import { TOP_GAMES } from "@/lib/question-pages";
 import { FINDER_PATH } from "@/lib/site";
 
 export default function HomePage() {
   return (
     <ExplorerPageLayout
-      h1="Find the best board game for your complexity"
-      subtitle="The Goldilocks Score uses Pareto analysis on BoardGameGeek's top 1,000 games to find the highest-rated titles at every rules weight. A score of #1 means no game is both better-rated and easier to learn."
+      h1="Find a Board Game That Suits Your Group"
+      subtitle={`Choose how many of you there are, how long you have and how complex you like it. You’ll see the best-rated games that fit, from the ${TOP_GAMES} on BoardGameGeek.`}
       introLink={
         <Link
           href={FINDER_PATH}
@@ -20,7 +22,7 @@ export default function HomePage() {
       }
       pageName="home"
       canonicalPath="/"
-      includeFaqSchema
+      tableBelow={HOME_LIST}
     />
   );
 }
