@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Filters, Game } from "@/types/game";
 import {
+  FILTER_PARAMS,
   appliedFilters,
+  withChange,
   changedFilters,
   createDefaultFilters,
   filterGames,
@@ -161,12 +163,26 @@ test("filters survive the trip through the address, on every kind of page", () =
   for (const page of [home, twoPlayerPage, categoryPage, mediumPage]) {
     for (const choice of chosen) {
       const filters = { ...page, ...choice };
-      const address = filtersToSearchParams(filters, page).toString();
+      const params = filtersToSearchParams(filters, page);
+      assert.ok([...params.keys()].every((name) => FILTER_PARAMS.includes(name)));
+      const address = params.toString();
       const restored = filtersFromSearchParams(new URLSearchParams(address), page, RATINGS);
       assert.deepEqual(restored, filters, address);
     }
     assert.equal(filtersToSearchParams(page, page).toString(), "");
   }
+});
+
+test("a filter set during a search of all games adds to the ones that were set aside", () => {
+  const kept: Filters = { ...twoPlayerPage, search: "Catan", searchAll: true };
+  const shown = appliedFilters(kept, home);
+  assert.deepEqual(withChange(kept, shown, { ...shown, maxPlayTime: 60 }), {
+    ...twoPlayerPage,
+    search: "Catan",
+    maxPlayTime: 60,
+  });
+  const solo = withChange(kept, shown, { ...shown, playerCount: 1, bestPlayersOnly: false });
+  assert.deepEqual([solo.playerCount, solo.bestPlayersOnly], [1, false]);
 });
 
 test("the filters that a visitor changed are named, but not the search or the order", () => {

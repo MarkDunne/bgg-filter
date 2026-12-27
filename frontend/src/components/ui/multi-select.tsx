@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronsUpDown, X } from "lucide-react";
+import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,15 +17,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Badge } from "@/components/ui/badge";
 
 interface MultiSelectProps {
   options: string[];
   selected: string[];
   onChange: (selected: string[]) => void;
   placeholder?: string;
+  searchPlaceholder?: string;
   emptyText?: string;
   className?: string;
+  "aria-labelledby"?: string;
 }
 
 export function MultiSelect({
@@ -33,8 +34,10 @@ export function MultiSelect({
   selected,
   onChange,
   placeholder = "Select...",
+  searchPlaceholder = "Search...",
   emptyText = "No results found.",
   className,
+  "aria-labelledby": labelledBy,
 }: MultiSelectProps) {
   const [open, setOpen] = React.useState(false);
 
@@ -46,11 +49,6 @@ export function MultiSelect({
     }
   };
 
-  const handleRemove = (value: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    onChange(selected.filter((item) => item !== value));
-  };
-
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -58,39 +56,27 @@ export function MultiSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-labelledby={labelledBy}
+          title={selected.join(", ") || undefined}
           className={cn(
-            "justify-between font-normal",
+            "justify-between gap-1 font-normal has-[>svg]:px-2.5",
             selected.length === 0 && "text-muted-foreground",
             className
           )}
         >
-          {selected.length === 0 ? (
-            placeholder
-          ) : selected.length <= 2 ? (
-            <div className="flex gap-1 flex-wrap">
-              {selected.map((value) => (
-                <Badge
-                  key={value}
-                  variant="secondary"
-                  className="text-xs px-1 py-0"
-                >
-                  {value}
-                  <X
-                    className="ml-1 h-3 w-3 cursor-pointer"
-                    onClick={(e) => handleRemove(value, e)}
-                  />
-                </Badge>
-              ))}
-            </div>
-          ) : (
-            <span>{selected.length} selected</span>
-          )}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <span className="truncate">
+            {selected.length === 0
+              ? placeholder
+              : selected.length === 1
+                ? selected[0]
+                : `${selected.length} selected`}
+          </span>
+          <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[250px] p-0" align="start">
         <Command>
-          <CommandInput placeholder={`Search ${placeholder.toLowerCase()}...`} />
+          <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
             <CommandGroup className="max-h-[200px] overflow-auto">
