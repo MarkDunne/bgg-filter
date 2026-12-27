@@ -229,7 +229,7 @@ export function soloForBeginners(games: Game[]): GameList {
         groups: [
           createGroup("Voted best with one player", best, limit),
           createGroup("Good alone, 30 minutes or less", others.filter(isQuick), limit),
-          createGroup("Good alone, a little longer", others.filter((g) => !isQuick(g)), limit),
+          createGroup("Good alone, over 30 minutes", others.filter((g) => !isQuick(g)), limit),
         ],
       },
     ]),

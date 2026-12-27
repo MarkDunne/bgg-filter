@@ -95,7 +95,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
       },
       {
         heading: "How is this list made?",
-        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the worker placement games voted best with two, and sort them by complexity and rating. In some it’s the main thing you do, and in others one part among several. We leave out games where we know that it’s only a side element or works differently. Where a game has several editions or boxes, we list one.`,
+        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the worker placement games voted best with two, and sort them by complexity and rating. In some it’s the main thing you do, and in others one part among several. We leave out games where we know that it’s only a side element or works differently. Where a game has several editions or boxes, we usually list one.`,
       },
     ],
     related: [
@@ -141,7 +141,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     questions: [
       {
         heading: "How is this list made?",
-        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the cooperative ones voted best with two, and put those that take an hour or less first. We leave out games with a traitor, and games that we know are mainly played against each other, even if they can also be played together. Where a game has several editions or boxes, we list one.`,
+        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the cooperative ones voted best with two, and put those that take an hour or less first. We leave out games with a traitor, and games that we know are mainly played against each other, even if they can also be played together. Where a game has several editions or boxes, we usually list one.`,
       },
     ],
     related: [
@@ -185,7 +185,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     questions: [
       {
         heading: "How is this list made?",
-        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek and keep those rated 2 or under for complexity that voters recommend for one player. Any that were voted best with one come first. Where a game has several editions or boxes, we list one.`,
+        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek and keep those rated 2 or under for complexity that voters recommend for one player. Any that were voted best with one come first. Where a game has several editions or boxes, we usually list one.`,
       },
     ],
     related: [
@@ -225,7 +225,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     questions: [
       {
         heading: "How is this list made?",
-        text: `By matching, not by opinion. BoardGameGeek labels each game with its mechanics and themes, and we compare those labels across its ${TOP_GAMES} games. Rare ones in common count for more. The table shows how many of Ark Nova’s labels a game has too, and names a few of them in plain words. A match means the games share parts, not that you’re certain to like both. We leave out cooperative games, since Ark Nova isn’t one. Where a game has several editions or boxes, we list one.`,
+        text: `By matching, not by opinion. BoardGameGeek labels each game with its mechanics and themes, and we compare those labels across its ${TOP_GAMES} games. Rare ones in common count for more. The table shows how many of Ark Nova’s labels a game has too, and names a few of them in plain words. A match means the games share parts, not that you’re certain to like both. We leave out cooperative games, since Ark Nova isn’t one. Where a game has several editions or boxes, we usually list one.`,
       },
     ],
     related: [
