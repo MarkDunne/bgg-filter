@@ -21,7 +21,7 @@ import {
 } from "@/lib/games";
 import {
   appliedFilters,
-  changeFilters,
+  withChange,
   createDefaultFilters,
   effectiveTier,
   filterGames,
@@ -43,7 +43,8 @@ import { GameTable } from "./game-table";
 import { GameDetailCard } from "./game-detail-card";
 import { ResultsNote } from "./results-note";
 import { useGameSelection } from "@/hooks/use-game-selection";
-import posthog from "posthog-js";
+import { useListTracking } from "@/hooks/use-list-tracking";
+import { track } from "@/lib/analytics";
 
 const SHORTLIST_STORAGE_KEY = "fmab_shortlist_v1";
 
@@ -116,7 +117,9 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
   );
   const shownFilters = appliedFilters(filters, unfiltered);
   const resultsRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const knownAddress = useRef<string | null>(null);
+  const linkedSearch = useRef("");
 
   const handleAddress = useCallback(() => {
     const query = window.location.search;
@@ -130,6 +133,8 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
       next.sortBy = defaults.sortBy;
     }
     const shared = parseShortlistParam(params).filter((id) => gamesById.has(id));
+    linkedSearch.current = next.search.trim();
+    if (shared.length > 0) track("shortlist_opened", { game_count: shared.length });
     setFilters(next);
     setShortlistIds(shared.length > 0 ? shared : readSavedShortlist());
     setShortlistOnly(shared.length > 0);
@@ -180,13 +185,19 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
   }, []);
 
   const handleToggleShortlist = useCallback(
-    (id: number) => {
+    (id: number, method: "bookmark" | "bar") => {
       updateShortlist((prev) =>
         prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
       );
-      posthog.capture("shortlist_toggled", { game_id: id });
+      const isAdding = !shortlistIds.includes(id);
+      track("shortlist_toggled", {
+        game_id: id,
+        added: isAdding,
+        shortlist_size: shortlistIds.length + (isAdding ? 1 : -1),
+        method,
+      });
     },
-    [updateShortlist]
+    [updateShortlist, shortlistIds]
   );
 
   const handleClearShortlist = useCallback(() => {
@@ -197,6 +208,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
       setShortlistIds(readSavedShortlist());
     } else {
       updateShortlist(() => []);
+      track("shortlist_toggled", { added: false, shortlist_size: 0, method: "clear" });
     }
     if (window.location.search.includes("shortlist=")) writeAddress(filters);
   }, [isSharedView, updateShortlist, writeAddress, filters]);
@@ -244,7 +256,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
       writeAddress(next);
       // The button may be far down a list that is about to be replaced
       handleShowResults();
-      posthog.capture("weight_anchored_to_game", {
+      track("weight_anchored_to_game", {
         game_id: game.id,
         game_name: game.name,
         complexity: game.complexity,
@@ -280,14 +292,8 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     setFilters(defaults);
     showListStart();
     writeAddress(defaults);
+    track("filters_reset");
   }, [showListStart, writeAddress, defaults, isSharedView]);
-
-  useEffect(() => {
-    posthog.capture("page_viewed", {
-      page: pageName,
-      total_games: games.length,
-    });
-  }, [pageName, games.length]);
 
   const searchGames = useMemo(() => createGameSearch(games), [games]);
   const search = useMemo(
@@ -331,7 +337,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     handlePin,
     handleMobileClick,
     handleScatterClick,
-  } = useGameSelection();
+  } = useGameSelection(displayedGames);
 
   const activeGame = useMemo(
     () => displayedGames.find((g) => g.id === activeGameId) ?? null,
@@ -342,6 +348,20 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     () => hasActiveFilters(filters, defaults) || shortlistOnly,
     [filters, defaults, shortlistOnly]
   );
+
+  const trackChange = useListTracking({
+    pageName,
+    // Without anything in the address, the served list is already the right one
+    isReady: !isServedView && (!isFiltered || listed === latest),
+    isSettled: listed === latest,
+    filters: listed.filters,
+    defaults,
+    search,
+    linkedSearch,
+    games: displayedGames,
+    totalGames: games.length,
+    listRef,
+  });
 
   return (
     <div className="flex flex-col gap-2.5 sm:gap-4">
@@ -360,8 +380,9 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
           onAnchorSelect={handleAnchorSelect}
           onAnchorClear={handleAnchorClear}
           onSearch={(text) => handleFilterChange(withSearch(filters, text))}
-          onChange={(next) => handleFilterChange(changeFilters(filters, shownFilters, next))}
+          onChange={(next) => handleFilterChange(withChange(filters, shownFilters, next))}
           onReset={handleReset}
+          onTrack={trackChange}
           onShowResults={handleShowResults}
           hasActive={isFiltered}
           isShortlistShown={shortlistOnly}
@@ -378,7 +399,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
           shortlistOnly={shortlistOnly}
           isSharedView={isSharedView}
           onToggleShortlistOnly={handleToggleShortlistOnly}
-          onRemove={(id) => updateShortlist((prev) => prev.filter((item) => item !== id))}
+          onRemove={(id) => handleToggleShortlist(id, "bar")}
           onClear={handleClearShortlist}
         />
       </section>
@@ -391,6 +412,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
         className="outline-none grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
       >
         <div
+          ref={listRef}
           className={cn(
             "lg:col-span-7",
             listed !== latest && "opacity-50 transition-opacity delay-200" // Only shows when it takes long
@@ -411,6 +433,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
               onChange={(patch) => handleFilterChange({ ...filters, ...patch })}
               onClearSearch={() => handleFilterChange(withSearch(filters, ""))}
               onSearchEverything={handleSearchEverything}
+              onTrack={trackChange}
               onReset={handleReset}
             />
           )}
@@ -424,7 +447,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
             onHover={handleHover}
             onPin={handlePin}
             onMobileClick={handleMobileClick}
-            onToggleShortlist={handleToggleShortlist}
+            onToggleShortlist={(id) => handleToggleShortlist(id, "bookmark")}
             onFindSimilar={handleAnchorSelect}
             setRowRef={setRowRef}
           />
@@ -443,10 +466,11 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
           <div className="hidden sm:block">
             <GameDetailCard
               game={activeGame}
+              position={activeGame ? displayedGames.indexOf(activeGame) + 1 : undefined}
               isPinned={pinnedGame !== null && activeGame?.id === pinnedGame}
               isShortlisted={activeGame !== null && shortlistSet.has(activeGame.id)}
               onUnpin={() => pinnedGame !== null && handlePin(pinnedGame)}
-              onToggleShortlist={handleToggleShortlist}
+              onToggleShortlist={(id) => handleToggleShortlist(id, "bookmark")}
               onFindSimilar={handleAnchorSelect}
             />
           </div>

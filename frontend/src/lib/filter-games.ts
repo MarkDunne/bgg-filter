@@ -140,7 +140,7 @@ export function appliedFilters(filters: Filters, unfiltered: Filters): Filters {
  * Takes a change that the controls made to the applied filters over to the visitor's own. During a
  * `searchAll` those are still there, only set aside, and the change turns them back on.
  */
-export function changeFilters(filters: Filters, applied: Filters, next: Filters): Filters {
+export function withChange(filters: Filters, applied: Filters, next: Filters): Filters {
   const changed = (Object.keys(next) as Array<keyof Filters>).filter(
     (key) => next[key] !== applied[key]
   );
@@ -273,6 +273,16 @@ export function filterGames(
 
 export function hasActiveFilters(filters: Filters, defaults: Filters): boolean {
   return filtersToSearchParams(filters, defaults).toString() !== "";
+}
+
+/** Names the filters in force, other than the search and the order, that a visitor has changed. */
+export function changedFilters(filters: Filters, defaults: Filters): string[] {
+  if (filters.searchAll) return [];
+  return (Object.keys(filters) as Array<keyof Filters>).filter(
+    (name) =>
+      !["search", "sortBy", "sortOrder"].includes(name) &&
+      String(filters[name]) !== String(defaults[name])
+  );
 }
 
 /** Every name that filtersToSearchParams puts in the address. */
