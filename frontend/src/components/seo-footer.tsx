@@ -7,6 +7,7 @@ import {
 } from "@/lib/seo-pages";
 import { QUESTION_PAGES } from "@/lib/question-pages";
 import { DATASET_META, formatUpdatedDate } from "@/lib/games";
+import { RULEBOOKS_PATH } from "@/lib/rulebooks";
 
 const FAQ_ITEMS = [
   {
@@ -62,6 +63,11 @@ export function SeoFooter({ isListPage = false }: SeoFooterProps) {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link href={RULEBOOKS_PATH} prefetch={false} className="text-foreground/80 hover:text-primary transition-colors">
+                How Long Are Board Game Rulebooks?
+              </Link>
+            </li>
           </ul>
         </div>
 
@@ -73,7 +79,7 @@ export function SeoFooter({ isListPage = false }: SeoFooterProps) {
             {PLAYER_PAGES.map((p) => (
               <li key={p.path}>
                 <Link href={p.path} prefetch={false} className="text-foreground/80 hover:text-primary transition-colors">
-                  Best {p.label} Board Games
+                  {p.h1}
                 </Link>
               </li>
             ))}

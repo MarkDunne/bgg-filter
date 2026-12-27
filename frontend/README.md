@@ -51,6 +51,8 @@ It runs only on `src/data/finder-games.json`: facts that we collected from publi
 - `playedOnce` is a sentence shown on the card of a game that is used up once it's played or solved. Such a game ranks lower and is left out of the page's advice on what to buy.
 - `note` is shown to visitors: the edition, or where two sources disagree.
 
+When fewer than three games fit, the picks that miss something come nearest first. A step in depth counts for more than a kind of evening that is near (`DEPTH_STEP`, `NEAR_EVENING`). When even the nearest is further off than `CLOSE_ENOUGH`, the page says that nothing comes close.
+
 "We have this one" and "Not this one" keep a list in the visitor's own browser, in localStorage under `finder-put-aside`. `findGames` takes the games out one by one in the order in which they were put aside, so that each press changes one pick and leaves the other two.
 
 `node --test "src/**/*.test.ts"` tries every combination of answers.
@@ -97,3 +99,11 @@ The finder above the list, against only the list, on the pages in `SHORT_FINDERS
 Each of its games has one link to the game's own page, as many clicks away as in the list: on the name in a wide window, and inside the opened game on a phone. Keep it that way, or the count isn't fair.
 
 On `external_link_clicked`, a click on one of the three games has `finder_location` "home" or "list_page". On the finder's own page it is "finder_page", and in the list there is none. The counting query holds these pages and the filters in `HAS_FILTERS` by name, so change it with them.
+
+## The page on rulebook lengths
+
+`/how-long-are-board-game-rulebooks` compares the reading time of each rulebook with the playing time. It runs only on `src/data/rulebooks.json`. **Keep BoardGameGeek's data and links, and the rulebooks' own words, out of it.**
+
+`words` counts what a new group has to read before its first standard game. That leaves out solo games and variants, optional help, strategy tips, later missions, summaries, background stories, credits and words in pictures. Lists that explain single cards or tokens are left out if a game usually shows only some of them. Use the same rule for every game, or the comparison means nothing. A game whose first rules are partly on cards that aren't in the file stays out. Check that the publisher doesn't ask robots to stay out of its rulebooks, on the site that holds the file and on the publisher's own.
+
+The playing time has to be for the same game as the words. Both games called The Crew count the rules for a first mission, so they have the five minutes that their rulebooks give for one, and not the 20 of a whole game. A time in the rulebook wins over the publisher's page. The page works out most of its numbers, and `src/lib/rulebooks.test.ts` fails if its main claim, that only the two games called The Crew take longer to read than a first game takes to play, stops being true.

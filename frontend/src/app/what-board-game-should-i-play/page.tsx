@@ -105,6 +105,12 @@ export default function FinderPage() {
       </header>
 
       <main>
+        <noscript>
+          <p className="mb-5 rounded-lg border bg-card p-4 leading-relaxed">
+            The questions need JavaScript, which is off in your browser. Eight common tables are
+            answered below.
+          </p>
+        </noscript>
         <EveningFinder location="finder_page" keepInAddress />
 
         <section className="mt-14 border-t pt-10">
@@ -172,11 +178,11 @@ export default function FinderPage() {
               {GAMES.filter((game) => game.ruleWords !== null).length} games so far.
             </p>
             <p>
-              <strong className="font-semibold">Descriptions</strong> were written by the AI from the
-              publisher&apos;s page or the rulebook. The{" "}
-              <strong className="font-semibold">reasons</strong> come from how each game&apos;s rules
-              work. What suits your number of players, the depth and the kind of evening are the
-              AI&apos;s judgement, so your table may see them differently.
+              <strong className="font-semibold">Descriptions</strong> and{" "}
+              <strong className="font-semibold">reasons</strong> were written by the AI from the
+              publisher&apos;s page, the rulebook or what it already knew of the game, so a detail
+              may be wrong. What suits your number of players, the depth and the kind of evening are
+              the AI&apos;s judgement, so your table may see them differently.
             </p>
             <p>
               <strong className="font-semibold">The order</strong> comes from how well a game suits

@@ -469,7 +469,7 @@ function newDraw(current = 0): number {
 function resultsHeading(
   ownCount: number,
   asked: number,
-  { picks, fitCount }: Results,
+  { picks, fitCount, isFarOff }: Results,
   isSurprise: boolean
 ): [string, string] {
   if (asked === 0) {
@@ -484,6 +484,12 @@ function resultsHeading(
   if (ownCount === 0) {
     return ["Three to start with", "Answer a question above and these change to suit your table."];
   }
+  if (fitCount === 0 && isFarOff) {
+    return [
+      "Nothing of ours comes close",
+      "These are the nearest we have, and each one says where it differs.",
+    ];
+  }
   if (fitCount === 0) {
     return [
       "These come closest",
@@ -493,7 +499,7 @@ function resultsHeading(
   if (fitCount < 3) {
     return [
       "Three games to try",
-      `Only ${fitCount === 1 ? "one of our games fits" : "two of our games fit"} everything you asked for. The rest of the three come closest.`,
+      `Only ${fitCount === 1 ? "one of our games fits" : "two of our games fit"} everything you asked for. ${isFarOff ? "Nothing else of ours comes close, so see where the rest differ." : "The rest of the three come closest."}`,
     ];
   }
   if (isSurprise) return ["Your three surprises", `Drawn from the ${fitCount} that fit your table.`];
