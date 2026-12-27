@@ -24,6 +24,8 @@ interface ListTracking {
   linkedSearch: RefObject<string>;
   /** The list as shown. */
   games: Game[];
+  /** How many of `games` are on the page. It grows as the visitor goes down the list. */
+  drawnCount: number;
   totalGames: number;
   /** Holds the list. Its games at TRACKED_DEPTHS have a `data-depth`. */
   listRef: RefObject<HTMLElement | null>;
@@ -43,6 +45,7 @@ export function useListTracking({
   search,
   linkedSearch,
   games,
+  drawnCount,
   totalGames,
   listRef,
 }: ListTracking) {
@@ -127,7 +130,7 @@ export function useListTracking({
       ?.querySelectorAll("[data-depth]")
       .forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [listRef, games, isSettled]); // Settled, the list holds all its games
+  }, [listRef, games, drawnCount]); // Each change puts other games on the page
 
   return trackChange;
 }
