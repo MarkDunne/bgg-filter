@@ -20,6 +20,8 @@ interface ExplorerPageLayoutProps {
   /** The games that the opening names, before the subtitle. */
   picks?: OpeningPick[];
   subtitle: string;
+  /** Shown in full under the opening, which phones cut to two lines. */
+  introLink?: React.ReactNode;
   initialFilters?: Partial<Filters>;
   pageName?: string;
   breadcrumbLabel?: string;
@@ -82,6 +84,7 @@ export function ExplorerPageLayout({
   h1,
   picks,
   subtitle,
+  introLink,
   initialFilters,
   pageName = "home",
   breadcrumbLabel,
@@ -102,6 +105,7 @@ export function ExplorerPageLayout({
       <div className="container mx-auto px-3.5 sm:px-6 py-5 sm:py-8 max-w-[1480px]">
         <PageHeader h1={h1} breadcrumbLabel={breadcrumbLabel}>
           <PageIntro picks={picks} text={subtitle} />
+          {introLink}
           {guide && <TablesLink list={guide.list} />}
           <SeeAlso path={canonicalPath} />
         </PageHeader>

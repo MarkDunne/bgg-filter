@@ -90,6 +90,31 @@
     "file_path": "src/components/scatter-plot.tsx"
   },
   {
+    "event_name": "finder_started",
+    "description": "User gives the evening finder a first answer (properties: finder_location, first_question)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
+    "event_name": "finder_answered",
+    "description": "User picks an answer in the evening finder (properties: question, answer, and all answers so far)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
+    "event_name": "finder_results_shown",
+    "description": "The first of the finder's three picks was in view for a second after an answer (properties: picks, results_count, and all answers)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
+    "event_name": "game_opened",
+    "description": "User opens a game's details in the evening finder (properties: game_name, method, list_position, and all answers)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
+    "event_name": "external_link_clicked",
+    "description": "User follows a link to where a game's facts came from in the evening finder, with the left or middle button (properties: game_name, link_location \"finder\", link_host, click_type)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
     "event_name": "category_filter_changed",
     "description": "User selects or deselects game categories",
     "file_path": "src/components/filter-controls.tsx"
@@ -133,5 +158,15 @@
     "event_name": "filter_removed",
     "description": "User takes one filter off with its label above the list, on a phone",
     "file_path": "src/components/filter-controls.tsx"
+  },
+  {
+    "event_name": "finder_link_clicked",
+    "description": "User follows a link from another page to the evening finder (properties: link_location, click_type)",
+    "file_path": "src/components/finder-link.tsx"
+  },
+  {
+    "event_name": "rulebook_table_sorted",
+    "description": "User sorts the table of rulebook lengths (properties: sort_by, descending)",
+    "file_path": "src/components/rulebook-table.tsx"
   }
 ]
