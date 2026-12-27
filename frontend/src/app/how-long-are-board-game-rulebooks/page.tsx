@@ -114,9 +114,9 @@ export default function RulebooksPage() {
           <p>
             <strong className="font-semibold">Not counted:</strong> solo games, variants, optional
             help, strategy tips, later missions, summaries, background stories, credits, and words in
-            pictures. Lists that explain single cards or tokens are left out if only some of them come
-            up in a game. With all its modes and lists, The Gang would join The Crew: 21 minutes to
-            read and 20 to play.
+            pictures. Lists that explain single cards or tokens are left out if a game usually shows
+            only some of them. With all its modes and lists, The Gang would join The Crew: 21 minutes
+            to read and 20 to play.
           </p>
           <p>
             <strong className="font-semibold">Reading speed:</strong> {WORDS_PER_MINUTE} words a
@@ -124,8 +124,8 @@ export default function RulebooksPage() {
             <a href="https://doi.org/10.1016/j.jml.2019.104047" className={LINK_STYLE}>
               average for adults
             </a>{" "}
-            who read non-fiction silently. This is one straight read, without setting up the game or
-            looking anything up.
+            who silently read non-fiction in English. This is one straight read, without setting up the
+            game or looking anything up.
           </p>
           <p>
             <strong className="font-semibold">Playing time:</strong> what the rulebook says, or else
@@ -133,14 +133,16 @@ export default function RulebooksPage() {
             is a first mission, because the rules counted are for that one.
           </p>
           <p>
-            <strong className="font-semibold">Checks:</strong> the AI counted 29 of the rulebooks a
-            second time without seeing its first count. 27 came within 3%. The farthest apart was
+            <strong className="font-semibold">Checks:</strong> the AI counted 28 of the rulebooks a
+            second time without seeing its first count. 26 came within 3%. The farthest apart was
             The Crew: The Quest for Planet Nine, at 15%. {SCANS} rulebooks are scans, so their
             counts are less exact.
           </p>
           <p>
-            <strong className="font-semibold">Missing:</strong> some publishers ask robots to stay
-            out, so their rulebooks aren&apos;t here. Others keep part of the first rules on cards.
+            <strong className="font-semibold">Games:</strong> {ROWS.length} well-known ones, mostly
+            from award lists and buying guides, so the medians don&apos;t speak for all board games.
+            Some famous games are missing because their publishers ask robots to stay out, give no
+            playing time, or keep part of the first rules on cards.
           </p>
         </section>
 
