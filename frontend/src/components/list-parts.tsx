@@ -3,7 +3,7 @@ import { formatYear, slugify } from "@/lib/games";
 import type { GameGroup, GameList, ListedGame } from "@/lib/game-lists";
 import type { ListGuide, QuestionPage } from "@/lib/question-pages";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
-import { GameLink } from "./question-page-tracking";
+import { BggLink } from "./tracked-links";
 
 /* What the pages with a question and the pages with the finder on them have in common. */
 
@@ -54,7 +54,15 @@ function Figure({
 
 type ComparedWith = QuestionPage["comparedWith"];
 
-function GameRow({ listed, comparedWith }: { listed: ListedGame; comparedWith: ComparedWith }) {
+function GameRow({
+  listed,
+  position,
+  comparedWith,
+}: {
+  listed: ListedGame;
+  position?: number;
+  comparedWith: ComparedWith;
+}) {
   const { game, isBestForWeight, likeness } = listed;
   return (
     <tr
@@ -65,12 +73,15 @@ function GameRow({ listed, comparedWith }: { listed: ListedGame; comparedWith: C
         scope="row"
         className="col-span-3 text-left font-normal sm:table-cell sm:px-3 sm:py-2.5 sm:align-top"
       >
-        <GameLink
-          id={game.id}
-          name={game.name}
-          href={game.link}
+        <BggLink
+          // Only what the link needs: all of it is sent to the browser once more
+          game={{ id: game.id, name: game.name, link: game.link }}
+          location="list"
+          position={position}
           className="font-medium text-foreground hover:text-primary hover:underline"
-        />{" "}
+        >
+          {game.name}
+        </BggLink>{" "}
         <span className="text-xs text-muted-foreground">{formatYear(game.yearpublished)}</span>
         {isBestForWeight && (
           <span className="mt-1 block w-fit rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
@@ -108,7 +119,15 @@ function GameRow({ listed, comparedWith }: { listed: ListedGame; comparedWith: C
   );
 }
 
-function GroupTable({ group, comparedWith }: { group: GameGroup; comparedWith: ComparedWith }) {
+function GroupTable({
+  group,
+  positions,
+  comparedWith,
+}: {
+  group: GameGroup;
+  positions: Map<number, number>;
+  comparedWith: ComparedWith;
+}) {
   const columns = [
     { label: "Game", width: comparedWith ? "sm:w-[25%]" : "sm:w-[40%]" },
     { label: "Complexity", width: "sm:w-[11%]" },
@@ -145,7 +164,12 @@ function GroupTable({ group, comparedWith }: { group: GameGroup; comparedWith: C
           </thead>
           <tbody className="block divide-y sm:table-row-group">
             {group.games.map((listed) => (
-              <GameRow key={listed.game.id} listed={listed} comparedWith={comparedWith} />
+              <GameRow
+                key={listed.game.id}
+                listed={listed}
+                position={positions.get(listed.game.id)}
+                comparedWith={comparedWith}
+              />
             ))}
           </tbody>
         </table>
@@ -153,6 +177,9 @@ function GroupTable({ group, comparedWith }: { group: GameGroup; comparedWith: C
     </section>
   );
 }
+
+/** All the games in the tables, in the order of the page. */
+const gamesOf = (list: GameList) => list.sections.flatMap((s) => s.groups.flatMap((g) => g.games));
 
 /** The tables of a list, under a heading for each section. */
 export function GameTables({
@@ -165,6 +192,7 @@ export function GameTables({
   note?: React.ReactNode;
   comparedWith?: ComparedWith;
 }) {
+  const positions = new Map(gamesOf(list).map(({ game }, index) => [game.id, index + 1]));
   return list.sections.map((section, index) => (
     <section key={section.heading} className="space-y-6">
       <div className="max-w-3xl space-y-1.5">
@@ -174,7 +202,12 @@ export function GameTables({
         )}
       </div>
       {section.groups.map((group) => (
-        <GroupTable key={group.heading} group={group} comparedWith={comparedWith} />
+        <GroupTable
+          key={group.heading}
+          group={group}
+          positions={positions}
+          comparedWith={comparedWith}
+        />
       ))}
     </section>
   ));
@@ -208,7 +241,7 @@ export function ListSchemas({
   list: GameList;
 }) {
   const url = path === "/" ? SITE_URL : `${SITE_URL}${path}`;
-  const games = list.sections.flatMap((s) => s.groups.flatMap((g) => g.games));
+  const games = gamesOf(list);
   const schemas = [
     ...(breadcrumbLabel
       ? [

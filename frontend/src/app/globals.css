@@ -61,6 +61,20 @@
 }
 
 @layer base {
+  @media (width < 40rem) {
+    /* Phones keep the search bar at the top of the screen and the shortlist at the bottom. What
+       is scrolled to stops clear of them. (Padding on <html> would move the page whenever the
+       search bar itself gets the focus.) */
+    #more-filters,
+    [data-served-list],
+    [data-served-list] :is(a, button) {
+      scroll-margin-block: 4.25rem;
+    }
+    /* Set by FilteredLinkScript */
+    html[data-filtered-link] [data-served-list] {
+      visibility: hidden;
+    }
+  }
   * {
     @apply border-border outline-ring/50;
   }

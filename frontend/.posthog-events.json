@@ -6,18 +6,73 @@
   },
   {
     "event_name": "game_selected",
-    "description": "User hovers over or clicks a game in the table or scatter plot",
+    "description": "User pins or unpins a game in the desktop table. Kept until 25 January 2027; game_opened replaces it",
     "file_path": "src/hooks/use-game-selection.ts"
   },
   {
+    "event_name": "game_opened",
+    "description": "User opens a game from its row, card or chart point",
+    "file_path": "src/hooks/use-game-selection.ts"
+  },
+  {
+    "event_name": "no_results_shown",
+    "description": "The list becomes empty: which filters are on, and what was searched for",
+    "file_path": "src/hooks/use-list-tracking.ts"
+  },
+  {
+    "event_name": "search_widened",
+    "description": "User searches all games although the filters hide some (Show it anyway, Search all games)",
+    "file_path": "src/components/results-note.tsx"
+  },
+  {
+    "event_name": "best_players_toggled",
+    "description": "User switches between games voted best and all that play well with a number of players",
+    "file_path": "src/components/filter-controls.tsx"
+  },
+  {
+    "event_name": "filters_reset",
+    "description": "User resets the filters",
+    "file_path": "src/components/game-explorer.tsx"
+  },
+  {
+    "event_name": "shortlist_toggled",
+    "description": "User adds a game to the shortlist, removes one, or clears it",
+    "file_path": "src/components/game-explorer.tsx"
+  },
+  {
+    "event_name": "shortlist_opened",
+    "description": "User opens a shared shortlist link",
+    "file_path": "src/components/game-explorer.tsx"
+  },
+  {
+    "event_name": "shortlist_shared",
+    "description": "User copies the link to a shortlist",
+    "file_path": "src/components/shortlist-bar.tsx"
+  },
+  {
+    "event_name": "list_depth_reached",
+    "description": "Game 10, 25, 50 or 100 comes into view, once each per page view",
+    "file_path": "src/hooks/use-list-tracking.ts"
+  },
+  {
+    "event_name": "shop_link_shown",
+    "description": "A shop link is visible for a second. Not in use yet",
+    "file_path": "src/components/tracked-links.tsx"
+  },
+  {
+    "event_name": "shop_link_clicked",
+    "description": "User follows a shop link. Not in use yet",
+    "file_path": "src/components/tracked-links.tsx"
+  },
+  {
     "event_name": "external_link_clicked",
-    "description": "User clicks BoardGameGeek link to view game details (conversion event)",
-    "file_path": "src/components/game-table.tsx"
+    "description": "User follows a link to BoardGameGeek, with the left or middle button (conversion event)",
+    "file_path": "src/components/tracked-links.tsx"
   },
   {
     "event_name": "search_performed",
-    "description": "User performs a game search using the search input",
-    "file_path": "src/components/filter-controls.tsx"
+    "description": "User stops typing a search: what was typed and how many games it leaves",
+    "file_path": "src/hooks/use-list-tracking.ts"
   },
   {
     "event_name": "sort_changed",
@@ -46,13 +101,13 @@
   },
   {
     "event_name": "mobile_game_expanded",
-    "description": "User expands a game card on mobile to view details",
-    "file_path": "src/components/game-table.tsx"
+    "description": "User expands a game card on mobile. Kept until 25 January 2027; game_opened replaces it",
+    "file_path": "src/hooks/use-game-selection.ts"
   },
   {
     "event_name": "scatter_plot_game_clicked",
-    "description": "User clicks on a game point in the scatter plot",
-    "file_path": "src/components/scatter-plot.tsx"
+    "description": "User clicks on a game point in the scatter plot. Kept until 25 January 2027; game_opened replaces it",
+    "file_path": "src/hooks/use-game-selection.ts"
   },
   {
     "event_name": "player_count_filtered",
@@ -61,12 +116,22 @@
   },
   {
     "event_name": "page_viewed",
-    "description": "User views the main page - top of conversion funnel",
-    "file_path": "src/app/page.tsx"
+    "description": "User views a page with the finder - top of conversion funnel",
+    "file_path": "src/hooks/use-list-tracking.ts"
   },
   {
     "event_name": "experiment_viewed",
     "description": "Visitor was shown one of the two versions of a running A/B test (properties: experiment, variant)",
     "file_path": "src/components/experiment.tsx"
+  },
+  {
+    "event_name": "filter_panel_toggled",
+    "description": "User opens or closes the filter panel on a phone",
+    "file_path": "src/components/filter-controls.tsx"
+  },
+  {
+    "event_name": "filter_removed",
+    "description": "User takes one filter off with its label above the list, on a phone",
+    "file_path": "src/components/filter-controls.tsx"
   }
 ]

@@ -1,17 +1,45 @@
 "use client";
 
+import { type RefObject, useEffect, useRef, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { Game } from "@/types/game";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { GameDescription } from "./game-description";
 import { GameMetadata, PlayerRecommendations } from "./game-metadata";
 import { ExternalLink, ChevronDown, ChevronUp, Pin, Bookmark, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatYear } from "@/lib/games";
-import posthog from "posthog-js";
+import { TRACKED_DEPTHS } from "@/hooks/use-list-tracking";
+import { BggLink } from "./tracked-links";
 
 const MAX_DESCRIPTION_LENGTH = 420;
 
+/** Tailwind's `sm`, where the cards make way for the table. */
+const TABLE_QUERY = "(min-width: 40rem)";
+
+function onTableQueryChange(onChange: () => void) {
+  const query = window.matchMedia(TABLE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** Null in the served HTML, which holds both layouts because the server can't know the width. */
+function useHasTable(): boolean | null {
+  return useSyncExternalStore(
+    onTableQueryChange,
+    () => window.matchMedia(TABLE_QUERY).matches,
+    () => null
+  );
+}
+
 interface GameTableProps {
   games: Game[];
+  /** How many games to draw. The rest wait for `onShowMore`. */
+  drawnCount: number;
+  onShowMore: () => void;
+  /** The box that the table scrolls in. */
+  tableBoxRef: RefObject<HTMLDivElement | null>;
   highlightedGame: number | null;
   pinnedGame: number | null;
   mobileSelectedGame: number | null;
@@ -46,11 +74,32 @@ function GoldilocksBadge({ score }: { score: number }) {
   );
 }
 
-const truncate = (text: string, max: number) =>
-  text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
+/** Lets useListTracking see how far down the list a visitor gets. */
+const depthMark = (position: number) =>
+  TRACKED_DEPTHS.includes(position) ? position : undefined;
+
+function ShowMore({
+  shown,
+  total,
+  onShowMore,
+}: {
+  shown: number;
+  total: number;
+  onShowMore: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-3 py-3 text-sm text-muted-foreground tabular-nums">
+      Showing {shown} of {total}
+      <Button type="button" variant="outline" onClick={onShowMore}>
+        Show more games
+      </Button>
+    </div>
+  );
+}
 
 function MobileGameCard({
   game,
+  position,
   isExpanded,
   isShortlisted,
   onClick,
@@ -58,6 +107,7 @@ function MobileGameCard({
   onFindSimilar,
 }: {
   game: Game;
+  position: number;
   isExpanded: boolean;
   isShortlisted: boolean;
   onClick: () => void;
@@ -67,7 +117,10 @@ function MobileGameCard({
   const ChevronIcon = isExpanded ? ChevronUp : ChevronDown;
 
   return (
-    <div className="rounded-xl border bg-card shadow-2xs overflow-hidden">
+    <div
+      data-depth={depthMark(position)}
+      className="rounded-xl border bg-card shadow-2xs overflow-hidden"
+    >
       <div className="flex items-start p-3.5 gap-2">
         <button
           type="button"
@@ -140,30 +193,18 @@ function MobileGameCard({
 
       {isExpanded && (
         <div className="px-3.5 pb-4 pt-3 border-t bg-muted/25 space-y-3">
-          {game.description && (
-            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-              {truncate(game.description, MAX_DESCRIPTION_LENGTH)}
-            </p>
-          )}
+          <GameDescription key={game.id} gameId={game.id} maxLength={MAX_DESCRIPTION_LENGTH} />
           <GameMetadata game={game} showPlayersTime={false} />
           <div className="flex flex-wrap items-center gap-4 pt-1">
-            <a
-              href={game.link}
-              target="_blank"
-              rel="noopener noreferrer"
+            <BggLink
+              game={game}
+              location="mobile_card"
+              position={position}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-              onClick={(e) => {
-                e.stopPropagation();
-                posthog.capture("external_link_clicked", {
-                  game_id: game.id,
-                  game_name: game.name,
-                  link_location: "mobile_card",
-                });
-              }}
             >
               View on BoardGameGeek
               <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+            </BggLink>
             <button
               type="button"
               onClick={onFindSimilar}
@@ -181,6 +222,9 @@ function MobileGameCard({
 
 export function GameTable({
   games,
+  drawnCount,
+  onShowMore,
+  tableBoxRef,
   highlightedGame,
   pinnedGame,
   mobileSelectedGame,
@@ -192,142 +236,180 @@ export function GameTable({
   onFindSimilar,
   setRowRef,
 }: GameTableProps) {
+  const hasTable = useHasTable();
+  const cardsRef = useRef<HTMLDivElement>(null);
+  const tableEndRef = useRef<HTMLDivElement>(null);
+
+  const drawnGames = games.slice(0, drawnCount);
+  const hasMore = drawnGames.length < games.length;
+
+  // The table scrolls in a box of its own, so it can grow by itself when someone nears its end.
+  // The cards can't: the chart and the page's footer come after them.
+  useEffect(() => {
+    const end = tableEndRef.current;
+    if (!end || !hasMore) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) onShowMore();
+      },
+      { root: tableBoxRef.current, rootMargin: "0px 0px 400px 0px" }
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [hasTable, hasMore, onShowMore, tableBoxRef]);
+
+  const handleShowMoreCards = () => {
+    flushSync(onShowMore);
+    // Keyboard and screen reader users go on from the first new card
+    cardsRef.current?.children[drawnCount]
+      ?.querySelector("button")
+      ?.focus({ preventScroll: true });
+  };
+
   if (games.length === 0) return null;
+
+  // Without scripts the button would do nothing, so the served HTML goes without
+  const canShowMore = hasMore && hasTable !== null;
+  const progress = { shown: drawnGames.length, total: games.length };
 
   return (
     <>
       {/* Mobile list */}
-      <div className="sm:hidden space-y-2.5">
-        {games.map((game) => (
-          <MobileGameCard
-            key={game.id}
-            game={game}
-            isExpanded={game.id === mobileSelectedGame}
-            isShortlisted={shortlistSet.has(game.id)}
-            onClick={() => onMobileClick(game.id)}
-            onToggleShortlist={() => onToggleShortlist(game.id)}
-            onFindSimilar={() => onFindSimilar(game)}
-          />
-        ))}
-      </div>
+      {!hasTable && (
+        <div className="sm:hidden">
+          <div ref={cardsRef} className="space-y-2.5">
+            {drawnGames.map((game, index) => (
+              <MobileGameCard
+                key={game.id}
+                game={game}
+                position={index + 1}
+                isExpanded={game.id === mobileSelectedGame}
+                isShortlisted={shortlistSet.has(game.id)}
+                onClick={() => onMobileClick(game.id)}
+                onToggleShortlist={() => onToggleShortlist(game.id)}
+                onFindSimilar={() => onFindSimilar(game)}
+              />
+            ))}
+          </div>
+          {canShowMore && <ShowMore {...progress} onShowMore={handleShowMoreCards} />}
+        </div>
+      )}
 
       {/* Desktop table */}
-      <div className="hidden sm:block rounded-xl border bg-card shadow-xs overflow-hidden">
-        <div className="max-h-[760px] overflow-y-auto overflow-x-hidden">
-          <Table className="w-full table-fixed">
-            <TableHeader className="sticky top-0 bg-card/95 backdrop-blur-xs z-10 border-b">
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[41%]">Game</TableHead>
-                <TableHead className="w-[11%] text-right">Rating</TableHead>
-                <TableHead className="w-[11%] text-right">Weight</TableHead>
-                <TableHead className="w-[11%] text-center">Score</TableHead>
-                <TableHead className="w-[13%]">Players</TableHead>
-                <TableHead className="w-[8%] text-right">Time</TableHead>
-                <TableHead className="w-[5%] text-center" aria-label="Shortlist" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {games.map((game) => {
-                const isHighlighted = game.id === highlightedGame;
-                const isPinned = game.id === pinnedGame;
-                const isShortlisted = shortlistSet.has(game.id);
-                return (
-                  <TableRow
-                    key={game.id}
-                    ref={(el) => setRowRef(game.id, el)}
-                    className={cn(
-                      "cursor-pointer transition-colors group",
-                      isHighlighted && "bg-accent/70",
-                      isPinned && "bg-accent/90"
-                    )}
-                    onMouseEnter={() => onHover(game.id)}
-                    onMouseLeave={() => onHover(null)}
-                    onClick={() => onPin(game.id)}
-                  >
-                    <TableCell className="py-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {game.thumbnail && (
-                          <img
-                            src={game.thumbnail}
-                            alt=""
-                            loading="lazy"
-                            className="w-9 h-9 rounded-md object-cover shrink-0 bg-muted"
-                          />
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <a
-                              href={game.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                posthog.capture("external_link_clicked", {
-                                  game_id: game.id,
-                                  game_name: game.name,
-                                  link_location: "desktop_table",
-                                });
-                              }}
-                              className="font-medium text-foreground truncate hover:text-primary transition-colors block min-w-0"
-                              aria-label={`${game.name} — opens BoardGameGeek in new tab`}
-                            >
-                              {game.name}
-                            </a>
-                            {isPinned && (
-                              <Pin className="h-3 w-3 text-primary shrink-0" aria-label="Pinned" />
-                            )}
-                          </div>
-                          <div className="text-xs text-muted-foreground tabular-nums">
-                            {formatYear(game.yearpublished)}
+      {hasTable !== false && (
+        <div className="hidden sm:block rounded-xl border bg-card shadow-xs overflow-hidden">
+          <div ref={tableBoxRef} className="max-h-[760px] overflow-y-auto overflow-x-hidden">
+            <Table className="w-full table-fixed">
+              <TableHeader className="sticky top-0 bg-card/95 backdrop-blur-xs z-10 border-b">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-[41%]">Game</TableHead>
+                  <TableHead className="w-[11%] text-right">Rating</TableHead>
+                  <TableHead className="w-[11%] text-right">Weight</TableHead>
+                  <TableHead className="w-[11%] text-center">Score</TableHead>
+                  <TableHead className="w-[13%]">Players</TableHead>
+                  <TableHead className="w-[8%] text-right">Time</TableHead>
+                  <TableHead className="w-[5%] text-center" aria-label="Shortlist" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {drawnGames.map((game, index) => {
+                  const isHighlighted = game.id === highlightedGame;
+                  const isPinned = game.id === pinnedGame;
+                  const isShortlisted = shortlistSet.has(game.id);
+                  return (
+                    <TableRow
+                      key={game.id}
+                      ref={(el) => setRowRef(game.id, el)}
+                      data-depth={depthMark(index + 1)}
+                      className={cn(
+                        "cursor-pointer transition-colors group",
+                        isHighlighted && "bg-accent/70",
+                        isPinned && "bg-accent/90"
+                      )}
+                      onMouseEnter={() => onHover(game.id)}
+                      onMouseLeave={() => onHover(null)}
+                      onClick={() => onPin(game.id)}
+                    >
+                      <TableCell className="py-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {game.thumbnail && (
+                            <img
+                              src={game.thumbnail}
+                              alt=""
+                              loading="lazy"
+                              className="w-9 h-9 rounded-md object-cover shrink-0 bg-muted"
+                            />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <BggLink
+                                game={game}
+                                location="desktop_table"
+                                position={index + 1}
+                                className="font-medium text-foreground truncate hover:text-primary transition-colors block min-w-0"
+                                aria-label={`${game.name} — opens BoardGameGeek in new tab`}
+                              >
+                                {game.name}
+                              </BggLink>
+                              {isPinned && (
+                                <Pin className="h-3 w-3 text-primary shrink-0" aria-label="Pinned" />
+                              )}
+                            </div>
+                            <div className="text-xs text-muted-foreground tabular-nums">
+                              {formatYear(game.yearpublished)}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums text-sm">
-                      {game.bayesaverage.toFixed(2)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums text-sm">
-                      {game.complexity.toFixed(2)}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <GoldilocksBadge score={game.goldilocks_score} />
-                    </TableCell>
-                    <TableCell className="truncate">
-                      <PlayerRecommendations game={game} />
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground text-xs tabular-nums">
-                      {game.playing_time}m
-                    </TableCell>
-                    <TableCell className="text-center px-1">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleShortlist(game.id);
-                        }}
-                        aria-label={
-                          isShortlisted
-                            ? `Remove ${game.name} from shortlist`
-                            : `Add ${game.name} to shortlist`
-                        }
-                        title={isShortlisted ? "Remove from shortlist" : "Add to game night shortlist"}
-                        className={cn(
-                          "p-1 rounded-md transition-opacity cursor-pointer",
-                          isShortlisted
-                            ? "text-primary opacity-100"
-                            : "text-muted-foreground opacity-35 group-hover:opacity-100 hover:text-primary"
-                        )}
-                      >
-                        <Bookmark className={cn("h-3.5 w-3.5", isShortlisted && "fill-primary")} />
-                      </button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-sm">
+                        {game.bayesaverage.toFixed(2)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-sm">
+                        {game.complexity.toFixed(2)}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <GoldilocksBadge score={game.goldilocks_score} />
+                      </TableCell>
+                      <TableCell className="truncate">
+                        <PlayerRecommendations game={game} />
+                      </TableCell>
+                      <TableCell className="text-right text-muted-foreground text-xs tabular-nums">
+                        {game.playing_time}m
+                      </TableCell>
+                      <TableCell className="text-center px-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleShortlist(game.id);
+                          }}
+                          aria-label={
+                            isShortlisted
+                              ? `Remove ${game.name} from shortlist`
+                              : `Add ${game.name} to shortlist`
+                          }
+                          title={isShortlisted ? "Remove from shortlist" : "Add to game night shortlist"}
+                          className={cn(
+                            "p-1 rounded-md transition-opacity cursor-pointer",
+                            isShortlisted
+                              ? "text-primary opacity-100"
+                              : "text-muted-foreground opacity-35 group-hover:opacity-100 hover:text-primary"
+                          )}
+                        >
+                          <Bookmark className={cn("h-3.5 w-3.5", isShortlisted && "fill-primary")} />
+                        </button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            <div ref={tableEndRef}>
+              {canShowMore && <ShowMore {...progress} onShowMore={onShowMore} />}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

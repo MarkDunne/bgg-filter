@@ -248,7 +248,7 @@ function bestWith(games: Game[], count: number): ListedGame[] {
 }
 
 /** Heads the tables under a full list, where "The games" would say nothing. */
-const BEST_AT_EACH_LEVEL = "The best rated at each level";
+const BEST_AT_EACH_LEVEL = "Best rated at each level";
 
 /** The games voted best with a number of players, from easy to heavy. */
 export function bestWithByComplexity(games: Game[], count: number): GameList {

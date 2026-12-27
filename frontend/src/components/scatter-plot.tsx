@@ -20,7 +20,7 @@ import { RotateCcw } from "lucide-react";
 import { useChartZoom } from "@/hooks/use-chart-zoom";
 import posthog from "posthog-js";
 
-interface ScatterPlotProps {
+export interface ScatterPlotProps {
   games: Game[];
   maxRank: number;
   highlightedGame: number | null;
@@ -136,7 +136,8 @@ export function ScatterPlot({
 
       <div
         ref={chartRef}
-        className="outline-none flex-1 min-h-0"
+        // A click on a dot focuses the group around all of them, which no keyboard reaches
+        className="outline-none flex-1 min-h-0 [&_g:focus]:outline-none"
         style={{ userSelect: "none" }}
         {...handlers}
       >
@@ -253,6 +254,7 @@ export function ScatterPlot({
                 fill={highlighted.color}
                 stroke="var(--foreground)"
                 strokeWidth={2}
+                style={{ pointerEvents: "none" }} // It covers the dot, which takes the click
               />
             )}
           </ScatterChart>

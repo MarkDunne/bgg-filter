@@ -5,7 +5,7 @@ import { Game } from "@/types/game";
 import { Button } from "@/components/ui/button";
 import { Bookmark, Check, Share2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import posthog from "posthog-js";
+import { track } from "@/lib/analytics";
 
 interface ShortlistBarProps {
   games: Game[];
@@ -31,27 +31,39 @@ export function ShortlistBar({
   const handleCopyLink = async () => {
     const ids = games.map((g) => g.id).join(",");
     const url = `${window.location.origin}/?shortlist=${ids}`;
+    let method = "copied";
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-      posthog.capture("shortlist_shared", { game_count: games.length });
     } catch {
       // Fallback if clipboard is unavailable
+      method = "prompt";
       window.prompt("Copy this link to share your shortlist:", url);
     }
+    track("shortlist_shared", { game_count: games.length, method });
   };
 
+  // On phones it stays at the bottom of the screen, in one or two lines, and never moves the list.
+  // There the names are left out: "Compare" shows the games, each with its own bookmark.
   return (
-    <div className="rounded-xl border border-primary/25 bg-accent/45 px-3.5 py-2.5 flex flex-wrap items-center gap-2.5">
+    <div className="max-sm:order-last max-sm:sticky bottom-2 max-sm:z-20 max-sm:shadow-md rounded-xl border border-primary/25 bg-accent sm:bg-accent/45 px-3.5 py-2.5 max-sm:py-1.5 flex flex-wrap items-center gap-2.5">
       <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground shrink-0">
         <Bookmark className="h-3.5 w-3.5 text-primary fill-primary" />
         <span>
-          {isSharedView ? "Shared shortlist" : "Game night shortlist"} ({games.length})
+          {isSharedView ? (
+            "Shared shortlist"
+          ) : (
+            <>
+              <span className="max-sm:hidden">Game night shortlist</span>
+              <span className="sm:hidden">Shortlist</span>
+            </>
+          )}{" "}
+          ({games.length})
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+      <div className="max-sm:hidden flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
         {games.map((game) => (
           <span
             key={game.id}
@@ -76,9 +88,10 @@ export function ShortlistBar({
           size="sm"
           variant={shortlistOnly ? "default" : "outline"}
           onClick={onToggleShortlistOnly}
-          className={cn("h-7 px-2.5 text-xs", !shortlistOnly && "bg-card")}
+          className={cn("h-7 max-sm:h-9 gap-1 px-2.5 text-xs", !shortlistOnly && "bg-card")}
         >
-          {shortlistOnly ? "Show all games" : "Compare shortlist"}
+          {shortlistOnly ? "Show all games" : "Compare"}
+          {!shortlistOnly && <span className="max-sm:hidden"> shortlist</span>}
         </Button>
 
         <Button
@@ -86,7 +99,7 @@ export function ShortlistBar({
           size="sm"
           variant="outline"
           onClick={handleCopyLink}
-          className="h-7 px-2.5 text-xs bg-card"
+          className="h-7 max-sm:h-9 gap-1 px-2.5 text-xs bg-card"
         >
           {copied ? (
             <>
@@ -96,7 +109,8 @@ export function ShortlistBar({
           ) : (
             <>
               <Share2 className="h-3 w-3 mr-1" />
-              Share link
+              Share
+              <span className="max-sm:hidden">link</span>
             </>
           )}
         </Button>
@@ -106,7 +120,7 @@ export function ShortlistBar({
           size="sm"
           variant="ghost"
           onClick={onClear}
-          className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+          className="h-7 max-sm:h-9 px-2 text-xs text-muted-foreground hover:text-foreground"
         >
           {isSharedView ? "Close" : "Clear"}
         </Button>

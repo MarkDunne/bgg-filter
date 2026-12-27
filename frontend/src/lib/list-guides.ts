@@ -25,7 +25,7 @@ const ONE_BOX = "Where a game has several editions or boxes, we usually list one
 
 function howVotesWork(count: string, order: string): ListGuide["questions"][number] {
   return {
-    heading: "How is the short list made?",
+    heading: "How are the tables on this page made?",
     text: `From votes, not from our opinion. BoardGameGeek’s users vote on how many players each game is best with. We take its ${TOP_GAMES} games, keep those voted best with ${count}, and ${order}. ${ONE_BOX}`,
   };
 }
@@ -118,7 +118,7 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
     h1: "Best Board Games for 6 Players",
     description:
       "Board games voted best with six players. Games with more to think about are listed apart from party and other light games, with play time and rating for each.",
-    intro: `Many of the games that suit six are party games. The short list keeps them apart from games with more to think about. All of them are in BoardGameGeek’s ${TOP_GAMES}, and its users voted them best with six players.`,
+    intro: `Many of the games that suit six are party games. Further down, we list them apart from the games with more to think about. All of them are in BoardGameGeek’s ${TOP_GAMES}, and its users voted them best with six players.`,
     guide: {
       howToRead: COMPLEXITY_SCALE,
       list: bestWithSix(ALL_GAMES),
@@ -176,7 +176,7 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
           text: "A game that the players take on together, instead of against each other. The rules, the cards or a clock work against you. In some, each player also has a private goal, but nobody wins by beating the others.",
         },
         {
-          heading: "How is the short list made?",
+          heading: "How are the tables on this page made?",
           text: `By rating, not by our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the cooperative ones, and sort them by complexity and rating. We leave out games with a traitor, and games that we know are mainly played against each other, even if they can also be played together. ${ONE_BOX}`,
         },
       ],

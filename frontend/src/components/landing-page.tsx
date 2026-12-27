@@ -4,13 +4,15 @@ import { createDefaultFilters, filterGames } from "@/lib/filter-games";
 import { BEST_FOR_WEIGHT, type ListGuide } from "@/lib/question-pages";
 import type { GameList } from "@/lib/game-lists";
 import { SITE_URL } from "@/lib/site";
+import { FilteredLinkScript } from "./filtered-link-script";
 import { GameExplorer } from "./game-explorer";
 import { GameTables, LINK_STYLE, ListSchemas, TextBlocks } from "./list-parts";
 import { PageHeader } from "./page-header";
+import { PageIntro } from "./page-intro";
 import { SeeAlso } from "./see-also";
 import { SeoFooter } from "./seo-footer";
 
-const SHORT_LIST_ID = "short-list";
+const TABLES_ID = "tables";
 
 interface ExplorerPageLayoutProps {
   h1: string;
@@ -19,7 +21,7 @@ interface ExplorerPageLayoutProps {
   pageName?: string;
   breadcrumbLabel?: string;
   canonicalPath?: string;
-  /** A short list and advice below the finder, with a link to them under the opening. */
+  /** Tables and advice below the finder, with a link to them under the opening. */
   guide?: ListGuide;
   /** Only a table below the finder. */
   tableBelow?: Pick<ListGuide, "howToRead" | "list">;
@@ -62,13 +64,12 @@ function FinderListSchema({
   );
 }
 
-/** Named after the first heading of the tables that it leads to. */
-function ShortListLink({ list }: { list: GameList }) {
-  const [{ heading }] = list.sections;
+/** Says the same as the heading that it leads to. Phones cut the opening, so it stands apart. */
+function TablesLink({ list }: { list: GameList }) {
   return (
     <p className="text-sm">
-      <a href={`#${SHORT_LIST_ID}`} className={LINK_STYLE}>
-        Short list: {heading.charAt(0).toLowerCase() + heading.slice(1)}
+      <a href={`#${TABLES_ID}`} className={LINK_STYLE}>
+        {list.sections[0].heading}
       </a>
     </p>
   );
@@ -96,17 +97,18 @@ export function ExplorerPageLayout({
 
       <div className="container mx-auto px-3.5 sm:px-6 py-5 sm:py-8 max-w-[1480px]">
         <PageHeader h1={h1} breadcrumbLabel={breadcrumbLabel}>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">{subtitle}</p>
-          {guide && <ShortListLink list={guide.list} />}
+          <PageIntro text={subtitle} />
+          {guide && <TablesLink list={guide.list} />}
           <SeeAlso path={canonicalPath} />
         </PageHeader>
 
         <main role="main" className="space-y-12">
+          <FilteredLinkScript />
           <GameExplorer initialFilters={initialFilters} pageName={pageName} pageTitle={h1} />
 
           {guide && (
-            // On phones, a search bar can stay at the top of the screen, so a jump stops below it
-            <div id={SHORT_LIST_ID} className="max-w-5xl scroll-mt-20 space-y-12 sm:scroll-mt-4">
+            // On phones the search bar stays at the top of the screen, so a jump stops below it
+            <div id={TABLES_ID} className="max-w-5xl scroll-mt-20 space-y-12 sm:scroll-mt-4">
               <div className="space-y-6">
                 <GameTables list={guide.list} note={guide.howToRead} />
                 <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">

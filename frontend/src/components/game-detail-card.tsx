@@ -2,13 +2,16 @@
 
 import { Game } from "@/types/game";
 import { Bookmark, ExternalLink, Pin, SlidersHorizontal } from "lucide-react";
+import { GameDescription } from "./game-description";
 import { GameMetadata, formatPlayers } from "./game-metadata";
 import { cn } from "@/lib/utils";
 import { formatYear } from "@/lib/games";
-import posthog from "posthog-js";
+import { BggLink } from "./tracked-links";
 
 interface GameDetailCardProps {
   game: Game | null;
+  /** The game's place in the list as shown, from 1. */
+  position?: number;
   isPinned?: boolean;
   isShortlisted?: boolean;
   onUnpin?: () => void;
@@ -18,6 +21,7 @@ interface GameDetailCardProps {
 
 export function GameDetailCard({
   game,
+  position,
   isPinned,
   isShortlisted,
   onUnpin,
@@ -107,31 +111,20 @@ export function GameDetailCard({
         </div>
       </div>
 
-      {game.description && (
-        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-5 whitespace-pre-line">
-          {game.description}
-        </p>
-      )}
+      <GameDescription key={game.id} gameId={game.id} className="line-clamp-5" />
 
       <GameMetadata game={game} showPlayersTime={false} />
 
       <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
-        <a
-          href={game.link}
-          target="_blank"
-          rel="noopener noreferrer"
+        <BggLink
+          game={game}
+          location="detail_card"
+          position={position}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-          onClick={() => {
-            posthog.capture("external_link_clicked", {
-              game_id: game.id,
-              game_name: game.name,
-              link_location: "detail_card",
-            });
-          }}
         >
           View on BoardGameGeek
           <ExternalLink className="h-3.5 w-3.5" />
-        </a>
+        </BggLink>
 
         {onFindSimilar && (
           <button

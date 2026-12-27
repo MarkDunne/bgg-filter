@@ -10,6 +10,7 @@ import {
   useDeferredValue,
   useRef,
 } from "react";
+import { flushSync } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { Game, Filters } from "@/types/game";
 import {
@@ -21,6 +22,7 @@ import {
 } from "@/lib/games";
 import {
   appliedFilters,
+  withChange,
   createDefaultFilters,
   effectiveTier,
   filterGames,
@@ -37,17 +39,21 @@ import { createGameSearch } from "@/lib/search-games";
 import { cn } from "@/lib/utils";
 import { FilterControls } from "./filter-controls";
 import { ShortlistBar } from "./shortlist-bar";
-import { ScatterPlot } from "./scatter-plot";
+import { LazyScatterPlot } from "./lazy-scatter-plot";
 import { GameTable } from "./game-table";
 import { GameDetailCard } from "./game-detail-card";
 import { ResultsNote } from "./results-note";
 import { useGameSelection } from "@/hooks/use-game-selection";
-import posthog from "posthog-js";
+import { useListTracking } from "@/hooks/use-list-tracking";
+import { track } from "@/lib/analytics";
 
 const SHORTLIST_STORAGE_KEY = "fmab_shortlist_v1";
 
-/** The served HTML holds this many games, and the browser adds the rest. Each adds about 5 KB of HTML. */
-const SERVED_GAMES = 30;
+/**
+ * The list starts with this many games, in the served HTML too, and grows by as many at a time.
+ * Drawing hundreds takes a slow phone over a second.
+ */
+const LIST_STEP = 30;
 
 function readSavedShortlist(): number[] {
   try {
@@ -102,7 +108,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
   const [isServedView, setIsServedView] = useState(true);
   const anchorGame = filters.likeGameId ? gamesById.get(filters.likeGameId) ?? null : null;
 
-  // Drawing hundreds of games takes a slow phone over a second. So the controls answer at once,
+  // Drawing the list and the chart takes a slow phone a while. So the controls answer at once,
   // and the list follows. Whatever is drawn with the list must depend on `listed` alone.
   const latest = useMemo(
     () => ({ filters, shortlistOnly, isServedView }),
@@ -113,8 +119,26 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     () => appliedFilters(listed.filters, unfiltered),
     [listed.filters, unfiltered]
   );
+  const shownFilters = appliedFilters(filters, unfiltered);
+
+  // How far the visitor has gone down this list. Other filters make another list, from its top.
+  const [extent, setExtent] = useState({ filters: listFilters, count: LIST_STEP });
+  const drawnCount = extent.filters === listFilters ? extent.count : LIST_STEP;
+  const drawAtLeast = useCallback(
+    (count: number) =>
+      setExtent({ filters: listFilters, count: Math.max(drawnCount, count) }),
+    [listFilters, drawnCount]
+  );
+  const handleShowMore = useCallback(
+    () => drawAtLeast(drawnCount + LIST_STEP),
+    [drawAtLeast, drawnCount]
+  );
+
   const resultsRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const tableBoxRef = useRef<HTMLDivElement>(null);
   const knownAddress = useRef<string | null>(null);
+  const linkedSearch = useRef("");
 
   const handleAddress = useCallback(() => {
     const query = window.location.search;
@@ -128,6 +152,8 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
       next.sortBy = defaults.sortBy;
     }
     const shared = parseShortlistParam(params).filter((id) => gamesById.has(id));
+    linkedSearch.current = next.search.trim();
+    if (shared.length > 0) track("shortlist_opened", { game_count: shared.length });
     setFilters(next);
     setShortlistIds(shared.length > 0 ? shared : readSavedShortlist());
     setShortlistOnly(shared.length > 0);
@@ -137,6 +163,15 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
 
   // Before anyone can click. AddressWatcher starts later, and then covers navigations.
   useLayoutEffect(handleAddress, [handleAddress]);
+
+  // The right list is in, after a visit through a link with filters. It shows one frame after it
+  // has taken its place, so that nobody sees it move there.
+  useEffect(() => {
+    if (listed.isServedView) return;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => delete document.documentElement.dataset.filteredLink)
+    );
+  }, [listed.isServedView]);
 
   /** Keeps the filters in the address, for a reload or a shared link, without a navigation. */
   const writeAddress = useCallback(
@@ -169,13 +204,19 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
   }, []);
 
   const handleToggleShortlist = useCallback(
-    (id: number) => {
+    (id: number, method: "bookmark" | "bar") => {
       updateShortlist((prev) =>
         prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
       );
-      posthog.capture("shortlist_toggled", { game_id: id });
+      const isAdding = !shortlistIds.includes(id);
+      track("shortlist_toggled", {
+        game_id: id,
+        added: isAdding,
+        shortlist_size: shortlistIds.length + (isAdding ? 1 : -1),
+        method,
+      });
     },
-    [updateShortlist]
+    [updateShortlist, shortlistIds]
   );
 
   const handleClearShortlist = useCallback(() => {
@@ -186,29 +227,46 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
       setShortlistIds(readSavedShortlist());
     } else {
       updateShortlist(() => []);
+      track("shortlist_toggled", { added: false, shortlist_size: 0, method: "clear" });
     }
     if (window.location.search.includes("shortlist=")) writeAddress(filters);
   }, [isSharedView, updateShortlist, writeAddress, filters]);
 
+  /** The controls stay in view on phones, so a list can be replaced from far down it. */
+  const showListStart = useCallback(() => {
+    tableBoxRef.current?.scrollTo(0, 0); // The table scrolls on its own
+    const results = resultsRef.current;
+    if (!results) return;
+    const covered = parseFloat(getComputedStyle(results).scrollMarginTop); // By the search bar
+    if (results.getBoundingClientRect().top < covered) results.scrollIntoView();
+  }, []);
+
+  const handleShowResults = useCallback(() => {
+    showListStart();
+    resultsRef.current?.focus({ preventScroll: true });
+  }, [showListStart]);
+
   const handleFilterChange = useCallback(
     (next: Filters) => {
       setFilters(next);
+      showListStart();
       writeAddress(next, isSharedView && shortlistOnly ? shortlistIds : []);
     },
-    [writeAddress, isSharedView, shortlistOnly, shortlistIds]
+    [showListStart, writeAddress, isSharedView, shortlistOnly, shortlistIds]
   );
 
   const handleToggleShortlistOnly = useCallback(() => {
     const isOn = !shortlistOnly;
     setShortlistOnly(isOn);
+    showListStart();
     writeAddress(filters, isSharedView && isOn ? shortlistIds : []);
-  }, [shortlistOnly, isSharedView, shortlistIds, filters, writeAddress]);
+  }, [showListStart, shortlistOnly, isSharedView, shortlistIds, filters, writeAddress]);
 
   const handleAnchorSelect = useCallback(
     (game: Game) => {
       setShortlistOnly(false);
       const next: Filters = {
-        ...withSearch(listed.filters, ""),
+        ...withSearch(listFilters, ""), // From a search of all games, all games are compared
         likeGameId: game.id,
         complexityRange: getComplexityBandForGame(game.complexity),
         sortBy: "similarity",
@@ -217,16 +275,14 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
       setFilters(next);
       writeAddress(next);
       // The button may be far down a list that is about to be replaced
-      const results = resultsRef.current;
-      if (results && results.getBoundingClientRect().top < 0) results.scrollIntoView();
-      results?.focus({ preventScroll: true });
-      posthog.capture("weight_anchored_to_game", {
+      handleShowResults();
+      track("weight_anchored_to_game", {
         game_id: game.id,
         game_name: game.name,
         complexity: game.complexity,
       });
     },
-    [listed.filters, writeAddress]
+    [listFilters, writeAddress, handleShowResults]
   );
 
   const handleAnchorClear = useCallback(() => {
@@ -254,15 +310,10 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
       setShortlistIds(readSavedShortlist());
     }
     setFilters(defaults);
+    showListStart();
     writeAddress(defaults);
-  }, [writeAddress, defaults, isSharedView]);
-
-  useEffect(() => {
-    posthog.capture("page_viewed", {
-      page: pageName,
-      total_games: games.length,
-    });
-  }, [pageName, games.length]);
+    track("filters_reset");
+  }, [showListStart, writeAddress, defaults, isSharedView]);
 
   const searchGames = useMemo(() => createGameSearch(games), [games]);
   const search = useMemo(
@@ -306,11 +357,20 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     handlePin,
     handleMobileClick,
     handleScatterClick,
-  } = useGameSelection();
+  } = useGameSelection(displayedGames);
 
   const activeGame = useMemo(
     () => displayedGames.find((g) => g.id === activeGameId) ?? null,
     [displayedGames, activeGameId]
+  );
+
+  const handleDotClick = useCallback(
+    (id: number) => {
+      // Its row has to be there before the list can scroll to it
+      flushSync(() => drawAtLeast(displayedGames.findIndex((g) => g.id === id) + 1));
+      handleScatterClick(id);
+    },
+    [drawAtLeast, displayedGames, handleScatterClick]
   );
 
   const isFiltered = useMemo(
@@ -318,26 +378,44 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     [filters, defaults, shortlistOnly]
   );
 
+  const trackChange = useListTracking({
+    pageName,
+    // Without anything in the address, the served list is already the right one
+    isReady: !isServedView && (!isFiltered || listed === latest),
+    isSettled: listed === latest,
+    filters: listed.filters,
+    defaults,
+    search,
+    linkedSearch,
+    games: displayedGames,
+    drawnCount,
+    totalGames: games.length,
+    listRef,
+  });
+
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-2.5 sm:gap-4">
       <Suspense fallback={null}>
         <AddressWatcher onAddress={handleAddress} />
       </Suspense>
 
-      <section aria-label="Game Filters" className="space-y-3">
+      <section aria-label="Game Filters" className="max-sm:contents flex flex-col gap-3">
         <FilterControls
           games={games}
           searchGames={searchGames}
           isReady={!isServedView}
-          filters={appliedFilters(filters, unfiltered)}
+          filters={shownFilters}
           defaults={defaults}
           anchorGame={anchorGame}
           onAnchorSelect={handleAnchorSelect}
           onAnchorClear={handleAnchorClear}
           onSearch={(text) => handleFilterChange(withSearch(filters, text))}
-          onChange={handleFilterChange}
+          onChange={(next) => handleFilterChange(withChange(filters, shownFilters, next))}
           onReset={handleReset}
+          onTrack={trackChange}
+          onShowResults={handleShowResults}
           hasActive={isFiltered}
+          isShortlistShown={shortlistOnly}
           isRecalculated={isRecalculated}
           categories={categories}
           mechanics={mechanics}
@@ -351,7 +429,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
           shortlistOnly={shortlistOnly}
           isSharedView={isSharedView}
           onToggleShortlistOnly={handleToggleShortlistOnly}
-          onRemove={(id) => updateShortlist((prev) => prev.filter((item) => item !== id))}
+          onRemove={(id) => handleToggleShortlist(id, "bar")}
           onClear={handleClearShortlist}
         />
       </section>
@@ -359,10 +437,12 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
       <section
         ref={resultsRef}
         tabIndex={-1}
+        data-served-list
         aria-label="Game Results"
         className="outline-none grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
       >
         <div
+          ref={listRef}
           className={cn(
             "lg:col-span-7",
             listed !== latest && "opacity-50 transition-opacity delay-200" // Only shows when it takes long
@@ -383,12 +463,16 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
               onChange={(patch) => handleFilterChange({ ...filters, ...patch })}
               onClearSearch={() => handleFilterChange(withSearch(filters, ""))}
               onSearchEverything={handleSearchEverything}
+              onTrack={trackChange}
               onReset={handleReset}
             />
           )}
           <GameTable
             key={listFilters.likeGameId} // Starts a list of similar games at its top
-            games={listed.isServedView ? displayedGames.slice(0, SERVED_GAMES) : displayedGames}
+            games={displayedGames}
+            drawnCount={drawnCount}
+            onShowMore={handleShowMore}
+            tableBoxRef={tableBoxRef}
             highlightedGame={activeGameId}
             pinnedGame={pinnedGame}
             mobileSelectedGame={mobileSelectedGame}
@@ -396,7 +480,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
             onHover={handleHover}
             onPin={handlePin}
             onMobileClick={handleMobileClick}
-            onToggleShortlist={handleToggleShortlist}
+            onToggleShortlist={(id) => handleToggleShortlist(id, "bookmark")}
             onFindSimilar={handleAnchorSelect}
             setRowRef={setRowRef}
           />
@@ -405,20 +489,21 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
           className="lg:col-span-5 space-y-4 lg:sticky lg:top-4"
           aria-label="Game Visualization"
         >
-          <ScatterPlot
+          <LazyScatterPlot
             games={displayedGames}
             maxRank={maxRank}
             highlightedGame={activeGameId}
             onHover={handleHover}
-            onClick={handleScatterClick}
+            onClick={handleDotClick}
           />
           <div className="hidden sm:block">
             <GameDetailCard
               game={activeGame}
+              position={activeGame ? displayedGames.indexOf(activeGame) + 1 : undefined}
               isPinned={pinnedGame !== null && activeGame?.id === pinnedGame}
               isShortlisted={activeGame !== null && shortlistSet.has(activeGame.id)}
               onUnpin={() => pinnedGame !== null && handlePin(pinnedGame)}
-              onToggleShortlist={handleToggleShortlist}
+              onToggleShortlist={(id) => handleToggleShortlist(id, "bookmark")}
               onFindSimilar={handleAnchorSelect}
             />
           </div>
