@@ -96,12 +96,22 @@
   },
   {
     "event_name": "finder_answered",
-    "description": "User picks an answer in the evening finder (properties: question, answer, and all answers so far)",
+    "description": "User picks an answer in the evening finder, or presses \"Surprise me again\", which repeats question \"evening\" with answer \"any\" (properties: question, answer, and all answers so far)",
     "file_path": "src/components/evening-finder.tsx"
   },
   {
     "event_name": "finder_results_shown",
-    "description": "The first of the finder's three picks was in view for a second after an answer (properties: picks, results_count, and all answers)",
+    "description": "The first of the finder's three picks was in view for a second after an answer, or after the picks changed because a game was put aside or brought back (properties: picks, results_count, put_aside_count, and all answers)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
+    "event_name": "finder_game_put_aside",
+    "description": "User presses \"We have this one\" or \"Not this one\" on one of the finder's picks (properties: game_name, reason \"have\" or \"no\", list_position, put_aside_count, and all answers)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
+    "event_name": "finder_game_brought_back",
+    "description": "User brings back a game that they put aside in the finder (properties: game_name, or null for all of them; method \"undo\", \"list\" or \"all\"; put_aside_count)",
     "file_path": "src/components/evening-finder.tsx"
   },
   {

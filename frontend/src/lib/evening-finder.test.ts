@@ -5,8 +5,10 @@ import {
   answersFromAddress,
   answersToAddress,
   EXTRA_QUESTIONS,
+  DRAWS,
   findGames,
   MAIN_QUESTIONS,
+  parsePutAside,
   playersText,
   rulesText,
   timeText,
@@ -45,13 +47,115 @@ test("every table gets three different games that its players can play", () => {
   }
 });
 
-test("a reading time is measured in the minutes that the visitor sees", () => {
-  for (const game of games) {
-    if (game.ruleWords === null) continue;
-    const minutes = Number(/(\d+) min to read/.exec(rulesText(game))![1]);
-    const [{ misses }] = findGames([game], { rules: "10" }).picks;
-    assert.equal(misses.length > 0, minutes > 10, `${game.name}: ${rulesText(game)}`);
+test("a game that fits the time says so when reading its rules would break it", () => {
+  const [cascadia] = findGames([findGame("Cascadia")], { players: "4", time: "45" }).picks;
+  assert.deepEqual(cascadia.misses, []);
+  assert.match(cascadia.firstTime!, /10 minutes more/);
+  const [relaxed] = findGames([findGame("Cascadia")], { players: "4", time: "60" }).picks;
+  assert.equal(relaxed.firstTime, null);
+});
+
+test("asking for a deep game gives only deep ones, or says that a pick isn't", () => {
+  for (const answers of everyTable()) {
+    if (!answers.depth) continue;
+    for (const { game, misses } of findGames(games, answers).picks) {
+      const fits = game.depths.some((depth) => depth === answers.depth);
+      assert.ok(fits || misses.length > 0, `${game.name} for ${JSON.stringify(answers)}`);
+    }
   }
+  const heavy: Answers = { players: "4", time: "evening", evening: "clash", depth: "deep" };
+  const { picks, fits } = findGames(games, heavy);
+  const all = [...picks, ...fits].map(({ game }) => game.name);
+  assert.ok(all.includes("Root") && all.includes("Brass: Birmingham"));
+  assert.ok(!all.includes("Catan"));
+});
+
+test("every game has a reason and a depth, and notes only for numbers it can be played with", () => {
+  for (const { name, why, depths, tableNotes = [], ...game } of games) {
+    assert.match(why, /^[A-Z].*\.$/, name);
+    assert.ok(depths.length > 0, name);
+    const noted = tableNotes.flatMap(({ players }) => players);
+    assert.equal(new Set(noted).size, noted.length, `${name} has two notes for one number`);
+    for (const players of noted) {
+      assert.ok(players >= game.minPlayers && (players <= game.maxPlayers || game.orMore), name);
+    }
+    for (const { text } of tableNotes) assert.match(text, /\.$/, name);
+  }
+});
+
+test("a game that is thin with this many people says so, and never counts as a fit when it fails there", () => {
+  for (const answers of everyTable()) {
+    for (const { game, tableNote, misses, missedOn } of findGames(games, answers).picks) {
+      const note = game.tableNotes?.find(({ players }) => players.includes(Number(answers.players)));
+      const fails = note !== undefined && note.fit <= -1.5;
+      assert.equal(missedOn.includes("players"), fails, `${game.name} for ${JSON.stringify(answers)}`);
+      assert.equal(tableNote?.isWarning ?? false, !fails && note !== undefined && note.fit < 0);
+      assert.doesNotMatch([tableNote?.text, ...misses].join(), /[{}]/);
+    }
+  }
+});
+
+test("a game for small children is no fit for a table without them", () => {
+  const dragomino = (youngest?: string) =>
+    findGames([findGame("Dragomino")], { players: "4", youngest }).picks[0].misses.length;
+  assert.deepEqual([dragomino("6"), dragomino(), dragomino("adult")], [0, 1, 1]);
+});
+
+test("a game whose length we don't know isn't sent to a table that is surely too short of time", () => {
+  const dune = (time: string) => findGames([findGame("Dune: Imperium")], { players: "3", time }).picks[0];
+  assert.match(dune("20").misses.join(), /Probably longer than your 20 minutes/);
+  assert.deepEqual([dune("120").misses.length, dune("120").unknowns.length], [0, 1]);
+  assert.deepEqual([dune("evening").misses.length, dune("evening").unknowns.length], [0, 0]);
+});
+
+test("putting a pick aside brings one new game, and undoing it brings the old one back", () => {
+  const names = (answers: Answers, aside: string[]) =>
+    findGames(games, answers, aside).picks.map(({ game }) => game.name);
+  for (const answers of [{}, { players: "4", time: "60" }, { players: "8", evening: "puzzle" }]) {
+    const before = names(answers, []);
+    for (const place of [0, 1, 2]) {
+      const after = names(answers, [before[place]]);
+      assert.equal(after.length, 3);
+      assert.ok(!before.includes(after[place]));
+      assert.deepEqual(after.toSpliced(place, 1), before.toSpliced(place, 1));
+      const again = names(answers, [before[place], after[place]]);
+      assert.deepEqual(again.toSpliced(place, 1), before.toSpliced(place, 1));
+      assert.ok(![before[place], after[place]].includes(again[place]));
+    }
+  }
+});
+
+test("a game put aside is in no list, and one that would have fitted is named", () => {
+  const answers: Answers = { players: "4", time: "60" };
+  const { picks, fits, fitCount } = findGames(games, answers);
+  const results = findGames(games, answers, [picks[0].game.name, fits[0].game.name, "Twilight Imperium"]);
+  const shown = [...results.picks, ...results.fits, ...results.unsure, ...results.close];
+  assert.ok(!shown.some(({ game }) => [picks[0], fits[0]].some((m) => m.game.name === game.name)));
+  assert.equal(results.fitCount, fitCount - 2);
+  assert.deepEqual(results.asideThatFit.sort(), [picks[0].game.name, fits[0].game.name].sort());
+  assert.equal(findGames(games, answers, games.map(({ name }) => name)).picks.length, 0);
+});
+
+test("a saved list survives, and a broken one is dropped", () => {
+  const saved = [{ name: "Azul", why: "have" }, { name: "Catan", why: "no" }] as const;
+  assert.deepEqual(parsePutAside(JSON.stringify(saved)), saved);
+  assert.deepEqual(parsePutAside(JSON.stringify([...saved, saved[0], { name: 3 }, null])), saved);
+  for (const text of ["", "{", "{}", "null", '"Azul"']) assert.deepEqual(parsePutAside(text), []);
+});
+
+test("a surprise changes with every draw, repeats in a shared address, and fits the table", () => {
+  const seen = new Set<string>();
+  for (let draw = 1; draw <= 60; draw++) {
+    const answers: Answers = { players: "4", time: "60", evening: "any", draw };
+    const shared = answersFromAddress(answersToAddress(answers));
+    const { picks } = findGames(games, answers);
+    assert.deepEqual(findGames(games, shared).picks, picks);
+    for (const { game, misses } of picks) {
+      assert.deepEqual(misses, []);
+      seen.add(game.name);
+    }
+  }
+  assert.ok(seen.size >= 30, `only ${seen.size} games in 60 surprises`);
 });
 
 test("a game for two or four is never suggested to three", () => {
@@ -65,20 +169,10 @@ test("a small table with two hours or more isn't sent a short game, unless it ca
   for (const answers of everyTable()) {
     const long = answers.time === "120" || answers.time === "evening";
     if (!long || !answers.players || Number(answers.players) > 4) continue;
-    if (answers.evening === "party" || answers.rules || answers.youngest) continue;
+    if (answers.evening === "party" || answers.evening === "any" || answers.depth || answers.youngest) continue;
     for (const { game, misses } of findGames(games, answers).picks) {
-      if (misses.length > 0 || game.minutesEach) continue;
-      assert.ok(game.maxMinutes! >= 40, `${game.name} for ${JSON.stringify(answers)}`);
-    }
-  }
-});
-
-test("only a game of 90 minutes or more is said to fill an evening", () => {
-  for (const game of games) {
-    for (const { reasons } of findGames([game], { players: String(game.minPlayers), time: "evening" }).picks) {
-      if (!reasons.some((reason) => reason.startsWith("Fills an evening"))) continue;
-      const low = game.minMinutes ?? game.minutesEach! * game.minPlayers;
-      assert.ok(low >= 90, `${game.name}: ${reasons.join(" ")}`);
+      if (misses.length > 0 || game.maxMinutes === null) continue;
+      assert.ok(game.maxMinutes >= 40, `${game.name} for ${JSON.stringify(answers)}`);
     }
   }
 });
@@ -105,18 +199,67 @@ test("a pick never hides what it misses, and comes only when too few games fit",
   }
 });
 
-test("games without a rules length stay in sight when someone asks for short rules", () => {
-  const { unsure } = findGames(games, { players: "4", time: "60", rules: "10" });
-  assert.ok(unsure.some(({ game }) => game.ruleWords === null));
-  assert.ok(unsure.every(({ unknowns }) => unknowns.length > 0));
-});
-
 test("when nothing fits, one pick keeps the time and another the kind of evening", () => {
   const answers: Answers = { players: "8", time: "20", evening: "puzzle" };
   const { picks, fitCount } = findGames(games, answers);
   assert.equal(fitCount, 0);
   assert.ok(picks.some(({ game }) => game.maxMinutes! <= 20));
   assert.ok(picks.some(({ game }) => game.evenings.includes("puzzle")));
+});
+
+test("when nothing fits a deep table, the picks are the nearest and not light games", () => {
+  const pick = (answers: Answers) =>
+    findGames(games, { depth: "deep", ...answers }).picks.map(({ game }) => game);
+  const hour = pick({ players: "4", time: "60" });
+  const short = pick({ players: "3", time: "45" });
+  const laughing = pick({ players: "4", time: "evening", evening: "party" });
+  const withChild = pick({ players: "4", time: "evening", youngest: "10" });
+  for (const game of [...hour, ...short, ...laughing, ...withChild]) {
+    assert.notEqual(game.depths[0], "easy", game.name);
+  }
+  assert.equal(short[0].name, "Marvel Champions: The Card Game");
+  // Nobody told us how long Dune: Imperium takes, but it is no game for twenty minutes.
+  const quick = pick({ players: "3", time: "20" });
+  assert.ok(quick.every(({ name }) => name !== "Dune: Imperium"));
+  assert.ok(laughing.some(({ name }) => name === "Cosmic Encounter"));
+  assert.equal(withChild[0].name, "Agricola");
+});
+
+test("picks that miss something come nearest first, and it is said when even the nearest is far off", () => {
+  for (const answers of everyTable()) {
+    const distances = findGames(games, answers).picks.map(({ distance }) => distance);
+    assert.deepEqual(distances, distances.toSorted((a, b) => a - b), JSON.stringify(answers));
+  }
+  const isFarOff = (answers: Answers) => findGames(games, answers).isFarOff;
+  assert.ok(isFarOff({ players: "2", time: "20", evening: "party", depth: "deep" }));
+  assert.ok(!isFarOff({ players: "4", time: "60", depth: "deep" }));
+  assert.ok(!isFarOff({ players: "4", time: "60" }));
+});
+
+test("a game that runs over still warns that its rules take time, and a short read is no number", () => {
+  const [root] = findGames([findGame("Root")], { players: "4", time: "60" }).picks;
+  assert.deepEqual(root.missedOn, ["time"]);
+  assert.match(root.firstTime!, /takes much longer/);
+  for (const answers of everyTable()) {
+    for (const { firstTime } of findGames(games, answers).picks) {
+      const minutes = firstTime?.match(/about (\d+) minutes/)?.[1];
+      if (minutes) assert.ok(Number(minutes) >= 10, firstTime!);
+    }
+  }
+});
+
+test("a game that stops at ten says so to a table of ten or more", () => {
+  const card = (name: string, players: string) => {
+    const [{ extras, misses, tableNote }] = findGames([findGame(name)], { players }).picks;
+    return JSON.stringify([extras, misses, tableNote]);
+  };
+  for (const { name, maxPlayers, orMore } of games) {
+    if (maxPlayers < 10) continue;
+    const stops = maxPlayers === 10 && !orMore;
+    assert.equal(card(name, "10").includes("For ten at most"), stops, name);
+    assert.ok(!stops || !card(name, "10").includes("ten or more"), name);
+  }
+  assert.doesNotMatch(card("The Resistance", "9"), /ten/);
 });
 
 test("a time per player counts everyone at the table", () => {
@@ -137,5 +280,9 @@ test("answers survive the address, and anything else in it is ignored", () => {
   assert.deepEqual(answersFromAddress("?players=11&time=abc&name=Sam&evening=any"), {
     evening: "any",
   });
+  assert.equal(answersFromAddress("?evening=any&draw=7").draw, 7);
+  for (const address of ["?draw=7", "?evening=clash&draw=7", `?evening=any&draw=${DRAWS + 1}`]) {
+    assert.equal(answersFromAddress(address).draw, undefined);
+  }
   assert.equal(answersToAddress({}), "");
 });
