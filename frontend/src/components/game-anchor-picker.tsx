@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { Game } from "@/types/game";
+import { GameSearch } from "@/lib/search-games";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -16,6 +17,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 
 interface GameAnchorPickerProps {
   games: Game[];
+  searchGames: GameSearch;
   anchorGame: Game | null;
   onSelect: (game: Game) => void;
   onClear: () => void;
@@ -23,6 +25,7 @@ interface GameAnchorPickerProps {
 
 export function GameAnchorPicker({
   games,
+  searchGames,
   anchorGame,
   onSelect,
   onClear,
@@ -32,21 +35,20 @@ export function GameAnchorPicker({
 
   // Show top 25 matching games so Command stays instant with 1,000 games
   const visibleGames = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return games.slice(0, 25);
-    return games.filter((g) => g.name.toLowerCase().includes(q)).slice(0, 25);
-  }, [games, query]);
+    const matches = query.trim() ? searchGames(query).games : games;
+    return matches.slice(0, 25);
+  }, [games, searchGames, query]);
 
   if (anchorGame) {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs bg-primary/10 text-primary font-medium px-2.5 py-1 rounded-full shrink-0 max-w-[230px]">
         <span className="truncate">
-          Like {anchorGame.name} ({anchorGame.complexity.toFixed(1)})
+          Like {anchorGame.name}
         </span>
         <button
           type="button"
           onClick={onClear}
-          aria-label="Clear matched game"
+          aria-label={`Stop showing games like ${anchorGame.name}`}
           className="hover:text-foreground shrink-0 cursor-pointer"
         >
           <X className="h-3 w-3" />
@@ -65,7 +67,7 @@ export function GameAnchorPicker({
           className="h-7 px-2.5 text-xs font-normal text-muted-foreground hover:text-foreground shrink-0 bg-background/60"
         >
           <SlidersHorizontal className="h-3 w-3 mr-1.5" />
-          Match a game…
+          Games like…
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[290px] p-0" align="end">

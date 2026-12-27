@@ -17,3 +17,7 @@ build:
 [working-directory: 'frontend']
 dev:
     pnpm dev
+
+[working-directory: 'frontend']
+test-site:
+    node --test "src/**/*.test.ts"

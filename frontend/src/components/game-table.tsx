@@ -20,7 +20,7 @@ interface GameTableProps {
   onPin: (id: number) => void;
   onMobileClick: (id: number) => void;
   onToggleShortlist: (id: number) => void;
-  onMatchWeight: (game: Game) => void;
+  onFindSimilar: (game: Game) => void;
   setRowRef: (id: number, el: HTMLTableRowElement | null) => void;
 }
 
@@ -55,14 +55,14 @@ function MobileGameCard({
   isShortlisted,
   onClick,
   onToggleShortlist,
-  onMatchWeight,
+  onFindSimilar,
 }: {
   game: Game;
   isExpanded: boolean;
   isShortlisted: boolean;
   onClick: () => void;
   onToggleShortlist: () => void;
-  onMatchWeight: () => void;
+  onFindSimilar: () => void;
 }) {
   const ChevronIcon = isExpanded ? ChevronUp : ChevronDown;
 
@@ -153,11 +153,11 @@ function MobileGameCard({
             </a>
             <button
               type="button"
-              onClick={onMatchWeight}
+              onClick={onFindSimilar}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              Similar weight (±0.4)
+              Games like this
             </button>
           </div>
         </div>
@@ -176,19 +176,10 @@ export function GameTable({
   onPin,
   onMobileClick,
   onToggleShortlist,
-  onMatchWeight,
+  onFindSimilar,
   setRowRef,
 }: GameTableProps) {
-  if (games.length === 0) {
-    return (
-      <div className="rounded-xl border bg-card p-10 text-center space-y-1.5">
-        <p className="font-medium text-foreground">No board games match these filters</p>
-        <p className="text-sm text-muted-foreground">
-          Try widening the complexity or rating range, or switching Goldilocks Tier to &ldquo;All matching&rdquo;.
-        </p>
-      </div>
-    );
-  }
+  if (games.length === 0) return null;
 
   return (
     <>
@@ -202,7 +193,7 @@ export function GameTable({
             isShortlisted={shortlistSet.has(game.id)}
             onClick={() => onMobileClick(game.id)}
             onToggleShortlist={() => onToggleShortlist(game.id)}
-            onMatchWeight={() => onMatchWeight(game)}
+            onFindSimilar={() => onFindSimilar(game)}
           />
         ))}
       </div>

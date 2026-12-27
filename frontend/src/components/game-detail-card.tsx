@@ -13,7 +13,7 @@ interface GameDetailCardProps {
   isShortlisted?: boolean;
   onUnpin?: () => void;
   onToggleShortlist?: (id: number) => void;
-  onMatchWeight?: (game: Game) => void;
+  onFindSimilar?: (game: Game) => void;
 }
 
 export function GameDetailCard({
@@ -22,7 +22,7 @@ export function GameDetailCard({
   isShortlisted,
   onUnpin,
   onToggleShortlist,
-  onMatchWeight,
+  onFindSimilar,
 }: GameDetailCardProps) {
   if (!game) {
     return (
@@ -133,14 +133,14 @@ export function GameDetailCard({
           <ExternalLink className="h-3.5 w-3.5" />
         </a>
 
-        {onMatchWeight && (
+        {onFindSimilar && (
           <button
             type="button"
-            onClick={() => onMatchWeight(game)}
+            onClick={() => onFindSimilar(game)}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-primary transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            Similar weight (±0.4)
+            Games like this
           </button>
         )}
       </div>

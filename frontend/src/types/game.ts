@@ -29,7 +29,7 @@ export interface DatasetMeta {
 }
 
 export type ParetoFilter = "all" | "pareto-and-near" | "pareto-only";
-export type SortBy = "pareto" | "bayesaverage" | "complexity" | "yearpublished";
+export type SortBy = "pareto" | "bayesaverage" | "complexity" | "yearpublished" | "similarity";
 export type SortOrder = "asc" | "desc";
 export type YearFilter =
   | "any"
@@ -52,6 +52,8 @@ export interface Filters {
   yearFilter: YearFilter;
   categories: string[];
   mechanics: string[];
+  /** Lists only the games most like this one. */
+  likeGameId: number | null;
   sortBy: SortBy;
   sortOrder: SortOrder;
 }

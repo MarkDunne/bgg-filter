@@ -24,8 +24,8 @@ export const PLAYER_PAGES: LandingPageConfig[] = [
     description:
       "Discover the highest-rated 1-player board games at every complexity level using our Goldilocks Score. Filter top solo-recommended BoardGameGeek titles.",
     intro:
-      "Every game below is community-recommended for solo play on BoardGameGeek, ranked by our Goldilocks Score so you can pick the exact rules weight you want for a solo session.",
-    initialFilters: { playerCount: 1, paretoFilter: "all" },
+      "We start with the games voted best for solo play on BoardGameGeek, ranked by our Goldilocks Score so you can pick the exact rules weight you want for a solo session.",
+    initialFilters: { playerCount: 1, bestPlayersOnly: true, paretoFilter: "all" },
   },
   ...[2, 3, 4, 5, 6].map((n) => ({
     path: `/players/${n}-players`,
@@ -35,8 +35,8 @@ export const PLAYER_PAGES: LandingPageConfig[] = [
     title: `Best ${n}-Player Board Games by Complexity`,
     h1: `Best ${n}-Player Board Games`,
     description: `Find the best-rated board games recommended for ${n} players, balanced by complexity and BoardGameGeek rating with the Goldilocks Score.`,
-    intro: `Filtered to board games specifically recommended for ${n} players on BoardGameGeek. Use the scatter plot and filters below to dial in your group's preferred complexity, theme, and play time.`,
-    initialFilters: { playerCount: n, paretoFilter: "all" as const },
+    intro: `We start with the games voted best with ${n} players on BoardGameGeek. Use the scatter plot and filters below to dial in your group's preferred complexity, theme, and play time.`,
+    initialFilters: { playerCount: n, bestPlayersOnly: true, paretoFilter: "all" as const },
   })),
 ];
 
