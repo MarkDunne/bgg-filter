@@ -14,7 +14,7 @@ const MAX_GUESSES = 10;
 const NO_MATCH = 4;
 
 /** Makes "orleans" find "Orléans" and "brass birmingham" find "Brass: Birmingham". */
-function normalizeTitle(title: string): string {
+export function normalizeTitle(title: string): string {
   return title
     .normalize("NFKD")
     .replace(/[\p{M}'’.]/gu, "")

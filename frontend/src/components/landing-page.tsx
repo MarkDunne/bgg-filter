@@ -2,8 +2,10 @@ import { Filters } from "@/types/game";
 import { ALL_GAMES, RATING_BOUNDS, MAX_GOLDILOCKS_RANK } from "@/lib/games";
 import { createDefaultFilters, filterGames } from "@/lib/filter-games";
 import { SITE_URL } from "@/lib/site";
+import { FilteredLinkScript } from "./filtered-link-script";
 import { GameExplorer } from "./game-explorer";
 import { PageHeader } from "./page-header";
+import { PageIntro } from "./page-intro";
 import { SeeAlso } from "./see-also";
 import { SeoFooter } from "./seo-footer";
 
@@ -61,11 +63,12 @@ export function ExplorerPageLayout({
 
       <div className="container mx-auto px-3.5 sm:px-6 py-5 sm:py-8 max-w-[1480px]">
         <PageHeader h1={h1} breadcrumbLabel={breadcrumbLabel}>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">{subtitle}</p>
+          <PageIntro text={subtitle} />
           <SeeAlso path={canonicalPath} />
         </PageHeader>
 
         <main role="main">
+          <FilteredLinkScript />
           <GameExplorer initialFilters={initialFilters} pageName={pageName} pageTitle={h1} />
         </main>
 
