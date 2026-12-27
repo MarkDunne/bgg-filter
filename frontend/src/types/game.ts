@@ -43,6 +43,8 @@ export type YearFilter =
 
 export interface Filters {
   search: string;
+  /** Searches the whole list, and leaves the other filters off until the search is cleared. */
+  searchAll: boolean;
   paretoFilter: ParetoFilter;
   complexityRange: [number, number];
   ratingRange: [number, number];

@@ -3,11 +3,14 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Filters, Game } from "@/types/game";
 import {
+  appliedFilters,
   createDefaultFilters,
   filterGames,
   filtersFromSearchParams,
   filtersToSearchParams,
   hasAttributeFilters,
+  staysOnPage,
+  withSearch,
 } from "./filter-games.ts";
 import { keepCountsOnBox } from "./player-counts.ts";
 import { PRESETS, togglePreset } from "./presets.ts";
@@ -66,6 +69,52 @@ test("search still respects the filters that a visitor chose", () => {
   assert.deepEqual(list({ ...twoPlayerPage, search: "Catan" }), []);
 });
 
+test("a search of all games finds what the page hides, and clearing it brings the page back", () => {
+  const unfiltered: Filters = { ...home, paretoFilter: "all" };
+  const quickGames: Filters = { ...twoPlayerPage, maxPlayTime: 60 };
+  for (const before of [twoPlayerPage, quickGames]) {
+    const everywhere = { ...withSearch(before, "Catan"), searchAll: true };
+    assert.deepEqual(names(list(appliedFilters(everywhere, unfiltered))), ["Catan"]);
+    // Another search still covers everything
+    const next = withSearch(everywhere, "Azul");
+    assert.equal(names(list(appliedFilters(next, unfiltered)))[0], "Azul");
+
+    const cleared = withSearch(next, "");
+    assert.deepEqual(cleared, before);
+    assert.deepEqual(appliedFilters(cleared, unfiltered), before);
+  }
+});
+
+test("a page knows when its filters no longer list what its heading promises", () => {
+  const cardGames: Filters = { ...home, categories: ["Card Game"], paretoFilter: "all" };
+  const light: Filters = { ...home, complexityRange: [1, 2], paretoFilter: "all" };
+  const stays: [Partial<Filters>, Filters][] = [
+    [{}, twoPlayerPage],
+    [{ bestPlayersOnly: false, maxPlayTime: 60, complexityRange: [2, 3] }, twoPlayerPage],
+    [{ complexityRange: [1.5, 2] }, light],
+    [{ mechanics: ["Worker Placement"] }, cardGames],
+    [{ playerCount: 4, categories: ["Dice"], complexityRange: [3.5, 5] }, home],
+  ];
+  const leaves: [Partial<Filters>, Filters][] = [
+    [{ playerCount: null, bestPlayersOnly: false }, twoPlayerPage],
+    [{ playerCount: 4 }, twoPlayerPage],
+    [{ complexityRange: [1, 2.2] }, light],
+    [{ categories: [] }, cardGames],
+    [{ categories: ["Card Game", "Dice"] }, cardGames],
+  ];
+  for (const [change, page] of stays) assert.ok(staysOnPage({ ...page, ...change }, page));
+  for (const [change, page] of leaves) assert.ok(!staysOnPage({ ...page, ...change }, page));
+});
+
+test("the home page's quick views hide games that \"All matching\" shows, best rated first", () => {
+  for (const id of ["light", "heavy", "solo"]) {
+    const shown = names(list(press(home, [id])));
+    const all = names(list({ ...press(home, [id]), paretoFilter: "all" }));
+    assert.ok(shown.length > 0 && shown.length < all.length);
+    assert.deepEqual(all.slice(0, shown.length), shown);
+  }
+});
+
 test("a player-count page holds only games voted best at that number, which is on the box", () => {
   for (const count of [1, 2, 3, 4, 5, 6]) {
     const found = list({ ...twoPlayerPage, playerCount: count });
@@ -99,6 +148,7 @@ test("filters survive the trip through the address, on every kind of page", () =
   const chosen: Partial<Filters>[] = [
     {},
     { search: "Catan", paretoFilter: "pareto-only" },
+    { search: "Catan", searchAll: true, maxPlayTime: 60 },
     { playerCount: null, bestPlayersOnly: false },
     { playerCount: 4, bestPlayersOnly: true, maxPlayTime: 60, yearFilter: "2020+" },
     { complexityRange: [2.75, 3.2] },
