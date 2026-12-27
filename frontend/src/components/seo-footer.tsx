@@ -16,7 +16,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Where do the ratings and complexity scores come from?",
-    a: "All ratings (Bayesian Geek Rating), complexity weights (1–5 scale), player-count recommendations, categories, and mechanics are sourced from BoardGameGeek and refreshed automatically every week.",
+    a: `All ratings (Bayesian Geek Rating), complexity weights (1–5 scale), player-count recommendations, categories, and mechanics are sourced from BoardGameGeek. Last updated ${formatUpdatedDate(DATASET_META.sourceDate)}.`,
   },
   {
     q: "How should I choose a complexity weight?",
@@ -29,36 +29,13 @@ const LIST_PAGE_SCORES =
   "On this page, the scores are worked out within the page’s own list. So #1 here means that no other game in this list has both a higher rating and lower complexity.";
 
 interface SeoFooterProps {
-  includeFaqSchema?: boolean;
   /** True on the pages for a player count, weight, category or mechanic. */
   isListPage?: boolean;
 }
 
-export function SeoFooter({ includeFaqSchema = false, isListPage = false }: SeoFooterProps) {
-  const faqSchema = includeFaqSchema
-    ? {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: FAQ_ITEMS.map((item) => ({
-          "@type": "Question",
-          name: item.q,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: item.a,
-          },
-        })),
-      }
-    : null;
-
+export function SeoFooter({ isListPage = false }: SeoFooterProps) {
   return (
     <footer className="mt-14 pt-10 pb-12 border-t border-border/80 space-y-10">
-      {faqSchema && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-        />
-      )}
-
       {/* FAQ / Guide Section */}
       <section aria-label="How the Goldilocks Score works" className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {FAQ_ITEMS.map((item, index) => (
@@ -126,10 +103,10 @@ export function SeoFooter({ includeFaqSchema = false, isListPage = false }: SeoF
 
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Popular Categories
+            Categories
           </h3>
           <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm">
-            {CATEGORY_PAGES.slice(0, 14).map((p) => (
+            {CATEGORY_PAGES.map((p) => (
               <li key={p.path}>
                 <Link href={p.path} prefetch={false} className="text-foreground/80 hover:text-primary transition-colors">
                   {p.label}
@@ -141,10 +118,10 @@ export function SeoFooter({ includeFaqSchema = false, isListPage = false }: SeoF
 
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Popular Mechanics
+            Mechanics
           </h3>
           <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm">
-            {MECHANIC_PAGES.slice(0, 14).map((p) => (
+            {MECHANIC_PAGES.map((p) => (
               <li key={p.path}>
                 <Link href={p.path} prefetch={false} className="text-foreground/80 hover:text-primary transition-colors">
                   {p.label}

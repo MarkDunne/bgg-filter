@@ -17,25 +17,29 @@ import {
  * nothing here may be written from its descriptions.
  */
 
-export interface QuestionPage extends LandingPageConfig {
-  /** `intro` is the opening, and `initialFilters` is what the link to the finder opens. */
-  group: "best" | "games-like";
-  finderLinkText: string;
+/** The tables and texts that help someone choose from a list. */
+export interface ListGuide {
   /** What the reader needs to know before the first table. */
   howToRead: string;
   list: GameList;
   adviceHeading: string;
   advice: { heading: string; text: string }[];
   questions: { heading: string; text: string }[];
+}
+
+export interface QuestionPage extends LandingPageConfig, ListGuide {
+  /** `intro` is the opening, and `initialFilters` is what the link to the finder opens. */
+  group: "best" | "games-like";
+  finderLinkText: string;
   /** Linked at the end of this page. Those with the finder on them link back under their opening. */
   related: { path: string; text: string }[];
   /** On a "games like" page, the game that the others are compared with. */
   comparedWith?: { name: string; traitCount: number };
 }
 
-const TOP_GAMES = `top ${DATASET_META.gameCount.toLocaleString("en-US")}`;
-const COMPLEXITY_SCALE = "Complexity runs from 1 (very simple) to 5 (very demanding).";
-const BEST_FOR_WEIGHT = `“Best rated for its weight” means that no other game we picked for this page is both better rated and as easy or easier. Each group starts with its best rated.`;
+export const TOP_GAMES = `top ${DATASET_META.gameCount.toLocaleString("en-US")}`;
+export const COMPLEXITY_SCALE = "Complexity runs from 1 (very simple) to 5 (very demanding).";
+export const BEST_FOR_WEIGHT = `“Best rated for its weight” means that no other game we picked for the tables is both better rated and as easy or easier. Each group starts with its best rated.`;
 
 const ARK_NOVA_ID = 342942;
 const arkNova = ALL_GAMES.find((game) => game.id === ARK_NOVA_ID);
@@ -113,7 +117,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     h1: "Best Co-op Board Games for 2 Players",
     description:
       "Cooperative board games voted best with two players, with the ones that fit in an hour listed first. Compare complexity, play time and rating.",
-    intro: `In a cooperative game you win or lose together, which makes for a friendly evening for two. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with two players. Those that fit in an hour come first.`,
+    intro: `In a cooperative game you’re both on the same side, which makes for a friendly evening for two. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with two players. Those that fit in an hour come first.`,
     initialFilters: {
       playerCount: 2,
       bestPlayersOnly: true,
@@ -141,7 +145,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     questions: [
       {
         heading: "How is this list made?",
-        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the cooperative ones voted best with two, and put those that take an hour or less first. We leave out games with a traitor, and games that we know are mainly played against each other, even if they can also be played together. Where a game has several editions or boxes, we usually list one.`,
+        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the cooperative ones voted best with two, and put those that take an hour or less first. We leave out games with a traitor, and games that we know aren’t mainly played together. Where a game has several editions or boxes, we usually list one.`,
       },
     ],
     related: [
@@ -205,7 +209,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     intro: `Want more of what you love about Ark Nova? Start with the closest matches. If you can’t always give a game the whole evening, or want something gentler to share, look at the lighter ones below them. All of them are recommended with ${arkNovaGroupSizes.join(" or ")} players, the number that suits Ark Nova best.`,
     initialFilters: { likeGameId: ARK_NOVA_ID, sortBy: "similarity", paretoFilter: "all" },
     finderLinkText: "See the closest matches in the finder, and filter them",
-    howToRead: `${COMPLEXITY_SCALE} For comparison, Ark Nova is rated ${arkNova.complexity.toFixed(2)} and takes ${arkNova.playing_time} minutes. Each group starts with its closest match.`,
+    howToRead: `${COMPLEXITY_SCALE} For comparison, Ark Nova is rated ${arkNova.complexity.toFixed(2)} and takes ${arkNova.playing_time} minutes. Each group starts with its closest match. Rare labels in common count for more, so the closest match isn’t always the one that shares the most.`,
     list: gamesLike(ALL_GAMES, arkNova),
     adviceHeading: "How to choose your next one",
     advice: [

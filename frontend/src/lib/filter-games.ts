@@ -1,4 +1,5 @@
 import type { Game, Filters, ParetoFilter, SortBy, SortOrder, YearFilter } from "@/types/game";
+import { hasMechanic } from "./cooperative.ts";
 import { findSimilarGames } from "./similar-games.ts";
 
 const VALID_PARETO = new Set<ParetoFilter>(["all", "pareto-and-near", "pareto-only"]);
@@ -220,7 +221,7 @@ export function filterGames(
     }
     if (
       filters.mechanics.length > 0 &&
-      !filters.mechanics.some((mech) => game.mechanics.includes(mech))
+      !filters.mechanics.some((mech) => hasMechanic(game, mech))
     ) {
       return false;
     }

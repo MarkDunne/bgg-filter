@@ -33,6 +33,7 @@ export default async function MechanicPage({
       pageName={`mechanic_${page.slug}`}
       breadcrumbLabel={page.label}
       canonicalPath={page.path}
+      guide={page.guide}
     />
   );
 }
