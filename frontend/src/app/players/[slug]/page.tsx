@@ -1,31 +1,19 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { notFound } from "next/navigation";
 import { PLAYER_PAGES, findLandingPage } from "@/lib/seo-pages";
-import { SITE_URL } from "@/lib/site";
+import { landingPageMetadata } from "@/lib/landing-metadata";
 import { ExplorerPageLayout } from "@/components/landing-page";
 
 export function generateStaticParams() {
   return PLAYER_PAGES.map((p) => ({ slug: p.slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: { params: Promise<{ slug: string }> },
+  parent: ResolvingMetadata
+): Promise<Metadata> {
   const { slug } = await params;
-  const page = findLandingPage("players", slug);
-  if (!page) return {};
-  return {
-    title: page.title,
-    description: page.description,
-    alternates: { canonical: `${SITE_URL}${page.path}` },
-    openGraph: {
-      title: page.title,
-      description: page.description,
-      url: `${SITE_URL}${page.path}`,
-    },
-  };
+  return landingPageMetadata("players", slug, parent);
 }
 
 export default async function PlayerCountPage({

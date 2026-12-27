@@ -95,6 +95,35 @@ export const COMPLEXITY_PAGES: LandingPageConfig[] = [
   },
 ];
 
+/**
+ * How titles and descriptions name a category or mechanic, where adding
+ * "Board Games" to BoardGameGeek's own name reads badly or isn't what people
+ * search for. Any name not listed here gets "<name> Board Games".
+ */
+const SEARCH_NAMES: Record<string, string> = {
+  // Categories
+  Ancient: "Ancient-Themed Board Games",
+  Animals: "Animal-Themed Board Games",
+  "Card Game": "Card Games",
+  Dice: "Dice Games",
+  "Industry / Manufacturing": "Industry & Manufacturing Board Games",
+  "Novel-based": "Board Games Based on Books",
+  "Science Fiction": "Sci-Fi Board Games",
+  Wargame: "Wargames",
+  // Mechanics
+  "Area Majority / Influence": "Area Control & Majority Board Games",
+  Contracts: "Board Games with Contracts",
+  "Cooperative Game": "Cooperative Board Games",
+  "Deck, Bag, and Pool Building": "Deck-Building & Bag-Building Board Games",
+  "End Game Bonuses": "Board Games with End-Game Bonuses",
+  Income: "Board Games with Income",
+  "Modular Board": "Board Games with a Modular Board",
+  "Scenario / Mission / Campaign Game": "Campaign & Scenario Board Games",
+  "Solo / Solitaire Game": "Board Games with a Solo Mode",
+  "Variable Player Powers": "Board Games with Variable Player Powers",
+  "Variable Set-up": "Board Games with Variable Setup",
+};
+
 function buildFacetPages(
   field: "categories" | "mechanics",
   group: "category" | "mechanic",
@@ -121,15 +150,16 @@ function buildFacetPages(
     .sort((a, b) => b[1] - a[1])
     .map(([name, count]) => {
       const slug = slugify(name);
+      const searchName = SEARCH_NAMES[name] ?? `${name} Board Games`;
       const kind = group === "category" ? "category" : "mechanic";
       return {
         path: `/${group}/${slug}`,
         slug,
         group,
         label: name,
-        title: `Best ${name} Board Games by Complexity`,
+        title: `Best ${searchName}, by Complexity`,
         h1: `Best ${name} Board Games`,
-        description: `Compare the top ${count} ${name} board games by BoardGameGeek rating and complexity. Find the best ${name.toLowerCase()} game for your group's weight preference.`,
+        description: `Compare the top ${count} ${searchName.toLowerCase()} by BoardGameGeek rating and complexity, and find the best fit for your group.`,
         intro: `Explore ${count} top-ranked board games featuring the ${name} ${kind}, plotted by BoardGameGeek rating vs. complexity so you can spot the standout titles at any rules weight.`,
         initialFilters:
           group === "category"
