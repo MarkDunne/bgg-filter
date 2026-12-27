@@ -19,10 +19,10 @@ export const PLAYER_PAGES: LandingPageConfig[] = [
     slug: "solo",
     group: "players",
     label: "Solo (1 Player)",
-    title: "Best Solo Board Games by Complexity",
+    title: "Best Solo Board Games, by Player Vote",
     h1: "Best Solo Board Games",
     description:
-      "Discover the highest-rated 1-player board games at every complexity level using our Goldilocks Score. Filter top solo-recommended BoardGameGeek titles.",
+      "Board games that BoardGameGeek voters recommend for one player. Compare them by complexity, play time and rating, and filter to the ones voted best solo.",
     intro:
       "Every game below is community-recommended for solo play on BoardGameGeek, ranked by our Goldilocks Score so you can pick the exact rules weight you want for a solo session.",
     initialFilters: { playerCount: 1, paretoFilter: "all" },
@@ -32,9 +32,9 @@ export const PLAYER_PAGES: LandingPageConfig[] = [
     slug: `${n}-players`,
     group: "players" as const,
     label: `${n} Players`,
-    title: `Best ${n}-Player Board Games by Complexity`,
+    title: `Best ${n}-Player Board Games, by Player Vote`,
     h1: `Best ${n}-Player Board Games`,
-    description: `Find the best-rated board games recommended for ${n} players, balanced by complexity and BoardGameGeek rating with the Goldilocks Score.`,
+    description: `Board games that BoardGameGeek voters recommend for ${n} players. Compare them by complexity, play time and rating, and filter to the ones voted best with ${n}.`,
     intro: `Filtered to board games specifically recommended for ${n} players on BoardGameGeek. Use the scatter plot and filters below to dial in your group's preferred complexity, theme, and play time.`,
     initialFilters: { playerCount: n, paretoFilter: "all" as const },
   })),
@@ -95,6 +95,35 @@ export const COMPLEXITY_PAGES: LandingPageConfig[] = [
   },
 ];
 
+/**
+ * How titles and descriptions name a category or mechanic, where adding
+ * "Board Games" to BoardGameGeek's own name reads badly or isn't what people
+ * search for. Any name not listed here gets "<name> Board Games".
+ */
+const SEARCH_NAMES: Record<string, string> = {
+  // Categories
+  Ancient: "Ancient-Themed Board Games",
+  Animals: "Animal-Themed Board Games",
+  "Card Game": "Card Games",
+  Dice: "Dice Games",
+  "Industry / Manufacturing": "Industry & Manufacturing Board Games",
+  "Novel-based": "Board Games Based on Books",
+  "Science Fiction": "Sci-Fi Board Games",
+  Wargame: "Wargames",
+  // Mechanics
+  "Area Majority / Influence": "Area Control & Majority Board Games",
+  Contracts: "Board Games with Contracts",
+  "Cooperative Game": "Cooperative Board Games",
+  "Deck, Bag, and Pool Building": "Deck-Building & Bag-Building Board Games",
+  "End Game Bonuses": "Board Games with End-Game Bonuses",
+  Income: "Board Games with Income",
+  "Modular Board": "Board Games with a Modular Board",
+  "Scenario / Mission / Campaign Game": "Campaign & Scenario Board Games",
+  "Solo / Solitaire Game": "Board Games with a Solo Mode",
+  "Variable Player Powers": "Board Games with Variable Player Powers",
+  "Variable Set-up": "Board Games with Variable Setup",
+};
+
 function buildFacetPages(
   field: "categories" | "mechanics",
   group: "category" | "mechanic",
@@ -113,15 +142,16 @@ function buildFacetPages(
     .slice(0, topN)
     .map(([name, count]) => {
       const slug = slugify(name);
+      const searchName = SEARCH_NAMES[name] ?? `${name} Board Games`;
       const kind = group === "category" ? "category" : "mechanic";
       return {
         path: `/${group}/${slug}`,
         slug,
         group,
         label: name,
-        title: `Best ${name} Board Games by Complexity`,
+        title: `Best ${searchName}, by Complexity`,
         h1: `Best ${name} Board Games`,
-        description: `Compare the top ${count} ${name} board games by BoardGameGeek rating and complexity. Find the best ${name.toLowerCase()} game for your group's weight preference.`,
+        description: `Compare the top ${count} ${searchName.toLowerCase()} by BoardGameGeek rating and complexity, and find the best fit for your group.`,
         intro: `Explore ${count} top-ranked board games featuring the ${name} ${kind}, plotted by BoardGameGeek rating vs. complexity so you can spot the standout titles at any rules weight.`,
         initialFilters:
           group === "category"
