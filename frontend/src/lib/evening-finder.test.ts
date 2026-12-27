@@ -207,6 +207,61 @@ test("when nothing fits, one pick keeps the time and another the kind of evening
   assert.ok(picks.some(({ game }) => game.evenings.includes("puzzle")));
 });
 
+test("when nothing fits a deep table, the picks are the nearest and not light games", () => {
+  const pick = (answers: Answers) =>
+    findGames(games, { depth: "deep", ...answers }).picks.map(({ game }) => game);
+  const hour = pick({ players: "4", time: "60" });
+  const short = pick({ players: "3", time: "45" });
+  const laughing = pick({ players: "4", time: "evening", evening: "party" });
+  const withChild = pick({ players: "4", time: "evening", youngest: "10" });
+  for (const game of [...hour, ...short, ...laughing, ...withChild]) {
+    assert.notEqual(game.depths[0], "easy", game.name);
+  }
+  assert.equal(short[0].name, "Marvel Champions: The Card Game");
+  // Nobody told us how long Dune: Imperium takes, but it is no game for twenty minutes.
+  const quick = pick({ players: "3", time: "20" });
+  assert.ok(quick.every(({ name }) => name !== "Dune: Imperium"));
+  assert.ok(laughing.some(({ name }) => name === "Cosmic Encounter"));
+  assert.equal(withChild[0].name, "Agricola");
+});
+
+test("picks that miss something come nearest first, and it is said when even the nearest is far off", () => {
+  for (const answers of everyTable()) {
+    const distances = findGames(games, answers).picks.map(({ distance }) => distance);
+    assert.deepEqual(distances, distances.toSorted((a, b) => a - b), JSON.stringify(answers));
+  }
+  const isFarOff = (answers: Answers) => findGames(games, answers).isFarOff;
+  assert.ok(isFarOff({ players: "2", time: "20", evening: "party", depth: "deep" }));
+  assert.ok(!isFarOff({ players: "4", time: "60", depth: "deep" }));
+  assert.ok(!isFarOff({ players: "4", time: "60" }));
+});
+
+test("a game that runs over still warns that its rules take time, and a short read is no number", () => {
+  const [root] = findGames([findGame("Root")], { players: "4", time: "60" }).picks;
+  assert.deepEqual(root.missedOn, ["time"]);
+  assert.match(root.firstTime!, /takes much longer/);
+  for (const answers of everyTable()) {
+    for (const { firstTime } of findGames(games, answers).picks) {
+      const minutes = firstTime?.match(/about (\d+) minutes/)?.[1];
+      if (minutes) assert.ok(Number(minutes) >= 10, firstTime!);
+    }
+  }
+});
+
+test("a game that stops at ten says so to a table of ten or more", () => {
+  const card = (name: string, players: string) => {
+    const [{ extras, misses, tableNote }] = findGames([findGame(name)], { players }).picks;
+    return JSON.stringify([extras, misses, tableNote]);
+  };
+  for (const { name, maxPlayers, orMore } of games) {
+    if (maxPlayers < 10) continue;
+    const stops = maxPlayers === 10 && !orMore;
+    assert.equal(card(name, "10").includes("For ten at most"), stops, name);
+    assert.ok(!stops || !card(name, "10").includes("ten or more"), name);
+  }
+  assert.doesNotMatch(card("The Resistance", "9"), /ten/);
+});
+
 test("a time per player counts everyone at the table", () => {
   const agricola = (players: string) =>
     findGames([findGame("Agricola")], { players, time: "60" }).picks[0].misses.length;

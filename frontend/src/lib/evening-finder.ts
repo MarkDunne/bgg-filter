@@ -258,8 +258,13 @@ const NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven",
 /** From this fit down, a game counts as wrong for that number of players. */
 const TOO_THIN = -1.5;
 
-function noteText({ text }: TableNote, players: number): string {
-  return text.replace("{n}", NUMBER_WORDS[players]);
+/** The last answer means "ten or more", which is wrong beside a game that stops at ten. */
+function stopsAtTen(game: FinderGame, players: number | null): boolean {
+  return players === 10 && game.maxPlayers === 10 && !game.orMore;
+}
+
+function noteText({ text }: TableNote, game: FinderGame, players: number): string {
+  return text.replace("{n}", stopsAtTen(game, players) ? "ten" : NUMBER_WORDS[players]);
 }
 
 export function awardText({ name, year, result }: FinderGame["awards"][number]): string {
@@ -278,7 +283,7 @@ export interface Match {
   reasons: string[];
   /** What this number of players does to it, if that is worth saying and isn't among the misses. */
   tableNote: { text: string; isWarning: boolean } | null;
-  /** Said when the game fits the time, but not together with reading its rules. */
+  /** Said when the time isn't enough for the game together with learning its rules. */
   firstTime: string | null;
   /** Short facts that the box doesn't show, such as "Time for two games". */
   extras: string[];
@@ -304,6 +309,8 @@ export interface Results {
   fitCount: number;
   /** Games that were put aside and would have fitted in full. */
   asideThatFit: string[];
+  /** Whether some picks miss what was asked, and even the nearest of those misses it by a lot. */
+  isFarOff: boolean;
 }
 
 const CLOSE_ENOUGH = 3;
@@ -372,15 +379,40 @@ function firstTimeText(game: FinderGame, minutes: number, limit: number): string
   }
   const reading = readingMinutes(game.ruleWords);
   if (reading <= SHORT_RULES || minutes + reading <= limit) return null;
-  return `New to it? Reading the rules takes about ${reading} minutes more.`;
+  return reading < 10
+    ? "New to it? Allow a little extra time for the rules."
+    : `New to it? Reading the rules takes about ${reading} minutes more.`;
 }
+
+/** Kinds of evening that are near each other. None is near to playing on the same side. */
+const NEAR_EVENINGS: Record<Evening, Evening[]> = {
+  party: ["clash"],
+  together: [],
+  puzzle: ["build"],
+  build: ["puzzle", "clash"],
+  clash: ["party", "build"],
+};
 
 /** For the few games without a known time: minutes that one of this depth surely needs more than. */
 const LONGER_THAN: Record<Depth, number> = { easy: 0, medium: 45, deep: 60 };
 
+/*
+ * How far off each kind of miss is. Someone who asks for a deep game would sooner play one of another
+ * kind than a lighter one, so a step in depth counts for more than a kind of evening that is near.
+ */
+const DEPTH_STEP = 2.5;
+const NEAR_EVENING = 2;
+const FAR_EVENING = 3.5;
+
+/** Measured like a depth: half by the kind that is nearest, and half by the one that suits the game best. */
+function eveningMiss(game: FinderGame, asked: Evening): number {
+  const steps = game.evenings.map((kind) => NEAR_EVENINGS[asked].includes(kind) ? NEAR_EVENING : FAR_EVENING);
+  return (Math.min(...steps) + steps[0]) / 2;
+}
+
 const DEPTH_ORDER: Depth[] = ["easy", "medium", "deep"];
 
-function depthMiss(game: FinderGame, asked: Depth): { text: string; steps: number } | null {
+function depthMiss(game: FinderGame, asked: Depth): { text: string; distance: number } | null {
   if (game.depths.includes(asked)) return null;
   const steps = game.depths.map((d) => DEPTH_ORDER.indexOf(d) - DEPTH_ORDER.indexOf(asked));
   const nearest = steps.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a));
@@ -388,7 +420,8 @@ function depthMiss(game: FinderGame, asked: Depth): { text: string; steps: numbe
     nearest < 0
       ? asked === "deep" ? "It isn't as deep as you asked for." : "It's lighter than you asked for."
       : asked === "easy" ? "There's more to learn than you asked for." : "It goes deeper than you asked for.";
-  return { text, steps: Math.abs(nearest) };
+  // A game that is mostly medium is nearer to deep than one that is mostly easy and only partly medium.
+  return { text, distance: (DEPTH_STEP * (Math.abs(nearest) + Math.abs(steps[0]))) / 2 };
 }
 
 /** Points for a game's depth when nobody asked about it. */
@@ -435,11 +468,12 @@ function match(game: FinderGame, answers: Answers): Match | null {
       score -= 1;
       extras.push(`For ${game.maxPlayers} or more, says the publisher`);
     }
+    if (stopsAtTen(game, players)) extras.push("For ten at most");
     if (players <= 2 && game.maxPlayers === players) score += 1.5;
     if (players === 1 && game.evenings[0] === "together" && !note) score += 0.5;
     if (players === 1 && game.evenings[0] === "clash") score -= 1;
     if (note && note.fit <= TOO_THIN) {
-      misses.push(noteText(note, players));
+      misses.push(noteText(note, game, players));
       missedOn.push("players");
       distance += 0.5 - note.fit;
     } else if (note) {
@@ -461,7 +495,7 @@ function match(game: FinderGame, answers: Answers): Match | null {
     if (!length && limit <= LONGER_THAN[game.depths[0]]) {
       misses.push(`Probably longer than your ${YOUR_TIME[answers.time]}, though we have no exact time.`);
       missedOn.push("time");
-      distance += 2;
+      distance += 2 * (LONGER_THAN[game.depths[0]] / limit);
     } else if (!length && limit !== Infinity) {
       unknowns.push("We don't know how long it takes.");
     } else if (length) {
@@ -473,13 +507,15 @@ function match(game: FinderGame, answers: Answers): Match | null {
         firstTime = firstTimeText(game, high, limit);
         if (firstTime) score -= game.depths[0] !== "deep" ? 0.8 : high > limit * 0.85 ? 4 : 2;
       } else if (low <= limit) {
+        firstTime = firstTimeText(game, high, limit);
         misses.push(`It can run past your ${yourTime}: ${minutesText(low, high)}.`);
         missedOn.push("time");
         distance += 1 + (high / limit - 1) / 2;
       } else {
+        firstTime = firstTimeText(game, high, limit);
         misses.push(`It takes ${minutesText(low, high)}, longer than your ${yourTime}.`);
         missedOn.push("time");
-        distance += 1 + (high / limit - 1) * 1.2;
+        distance += 1 + (high / limit - 1) * 1.8;
       }
       // A large group, or one that came to laugh, plays a short party game again and again.
       const playsAgain =
@@ -500,7 +536,7 @@ function match(game: FinderGame, answers: Answers): Match | null {
     } else {
       misses.push(`It's more ${EVENINGS[game.evenings[0]].phrase}.`);
       missedOn.push("evening");
-      distance += 2;
+      distance += eveningMiss(game, evening);
     }
   }
 
@@ -510,7 +546,7 @@ function match(game: FinderGame, answers: Answers): Match | null {
     if (miss) {
       misses.push(miss.text);
       missedOn.push("depth");
-      distance += miss.steps * 1.5;
+      distance += miss.distance;
     } else if (game.depths[0] === answers.depth) {
       score += 1;
     }
@@ -564,7 +600,7 @@ function match(game: FinderGame, answers: Answers): Match | null {
     reasons,
     tableNote:
       note && note.fit > TOO_THIN
-        ? { text: noteText(note, players!), isWarning: note.fit < 0 }
+        ? { text: noteText(note, game, players!), isWarning: note.fit < 0 }
         : null,
     firstTime,
     extras,
@@ -637,6 +673,7 @@ export function findGames(
     if (!next) break;
     picks.push(next);
   }
+  picks.sort((a, b) => a.distance - b.distance);
   for (const name of putAside) {
     aside.add(name);
     const place = picks.findIndex((m) => m.game.name === name);
@@ -645,6 +682,7 @@ export function findGames(
     picks.splice(place, 1, ...(next ? [next] : []));
   }
 
+  const missed = picks.filter((m) => m.misses.length > 0);
   const isLeft = (m: Match) => !picks.includes(m) && !aside.has(m.game.name);
   return {
     picks,
@@ -653,5 +691,6 @@ export function findGames(
     close: missing.filter((m) => isLeft(m) && m.distance <= CLOSE_ENOUGH).slice(0, CLOSE_SHOWN),
     fitCount: fits.filter((m) => !aside.has(m.game.name)).length,
     asideThatFit: fits.filter((m) => aside.has(m.game.name)).map((m) => m.game.name),
+    isFarOff: missed.length > 0 && missed.every((m) => m.distance > CLOSE_ENOUGH),
   };
 }
