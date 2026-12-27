@@ -250,15 +250,15 @@ export function EveningFinder({ location, keepInAddress = false, short }: Evenin
         className="rounded-2xl border bg-card p-4 shadow-xs sm:p-6"
       >
         {short && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 sm:mb-4">
+          <div className="mb-3 flex items-center justify-between gap-x-4 sm:mb-4">
             <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
               {short.heading}
             </h2>
             <a
               href={`#${FULL_LIST_ID}`}
-              className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
-              or see the full list
+              Full list
               <ArrowDown className="size-3.5" aria-hidden="true" />
             </a>
           </div>
@@ -401,8 +401,9 @@ export function EveningFinder({ location, keepInAddress = false, short }: Evenin
               <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
             </Link>
             <p className="text-muted-foreground">
-              An AI collected the facts from publishers and rulebooks and wrote the reasons. It
-              hasn’t played the games.{" "}
+              An AI collected the facts from publishers and rulebooks. It wrote the descriptions and
+              reasons too, partly from what it already knew, so a detail may be wrong. It hasn’t
+              played the games.{" "}
               <Link
                 href={`${FINDER_PATH}#facts`}
                 prefetch={false}
@@ -482,7 +483,8 @@ function resultsHeading(
     return ["Nothing left to suggest", "Bring back a game that you put aside to see it here."];
   }
   if (ownCount === 0) {
-    return ["Three to start with", "Answer a question above and these change to suit your table."];
+    // Not "Three games": the page's opening has just named three others, from its list
+    return ["For example", "Answer a question above and these change to suit your table."];
   }
   if (fitCount === 0 && isFarOff) {
     return [
