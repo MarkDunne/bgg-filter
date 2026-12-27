@@ -87,6 +87,9 @@ export const WRONG_EXAMPLES: Record<string, ReadonlyMap<number, string>> = {
   "Industry / Manufacturing": new Map([
     [258779, "Planet Unknown"], // A puzzle of tiles on a planet
   ]),
+  "Dice Rolling": new Map([
+    [148949, "Istanbul"], // You walk around a market, and dice matter in two of its places
+  ]),
   "Take That": new Map([
     [182028, "Through the Ages"], // You build a civilization, and attacks are one small part
     [25613, "Through the Ages"], // The older edition
@@ -133,6 +136,14 @@ function isSameFamily(a: string, b: string): boolean {
 const isOneEvening: Fits = (game) =>
   !game.mechanics.includes("Legacy Game") &&
   !(game.mechanics.includes("Scenario / Mission / Campaign Game") && game.complexity >= 3.5);
+
+/** What a group should know. Memoir '44 seats four, but its players recommend it only with two. */
+function fewPlayersNote({ max_players, recommendedwith }: Game): string | undefined {
+  if (max_players === 1) return "one player only";
+  if (max_players === 2) return "two players only";
+  const isOnlyForTwo = recommendedwith.length > 0 && recommendedwith.every((count) => count === 2);
+  return isOnlyForTwo ? "best with two players" : undefined;
+}
 
 /** BoardGameGeek gives a playing time of 0 where it has none. */
 const takesAtMost =
@@ -201,8 +212,7 @@ export function pickGames(
   );
   const suitsGroup: Fits = (game) => forFewPlayers || game.max_players > 2;
   const pick = (game: Game, says: string): OpeningPick => {
-    const forFew = game.max_players === 1 ? "one player only" : "two players only";
-    const note = suitsGroup(game) ? NOTES.get(game.id) : forFew;
+    const note = (!forFewPlayers && fewPlayersNote(game)) || NOTES.get(game.id);
     return { name: game.name, ...(note && { note }), says };
   };
   const isAboutLabel: Fits = (game) =>

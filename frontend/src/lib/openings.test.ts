@@ -73,6 +73,8 @@ function checkClaims(filters: Partial<Filters>, from = games) {
     const isForFew = isForGroups && most <= 2;
     assert.equal(note === "two players only", isForFew && most === 2, `${page}: ${name}`);
     assert.equal(note === "one player only", isForFew && most === 1, `${page}: ${name}`);
+    const isBestWithTwo = most > 2 && String(game.recommendedwith) === "2";
+    assert.equal(note === "best with two players", isForGroups && isBestWithTwo, `${page}: ${name}`);
   }
   return { picks, listed };
 }
@@ -126,6 +128,7 @@ const made = (name: string, bayesaverage: number, more: Partial<Game> = {}) =>
     complexity: 3,
     playing_time: 120,
     max_players: 4,
+    recommendedwith: [2, 3, 4],
     categories: [],
     mechanics: [],
     ...more,
