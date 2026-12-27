@@ -136,6 +136,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
 
   const resultsRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const tableBoxRef = useRef<HTMLDivElement>(null);
   const knownAddress = useRef<string | null>(null);
   const linkedSearch = useRef("");
 
@@ -233,6 +234,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
 
   /** The controls stay in view on phones, so a list can be replaced from far down it. */
   const showListStart = useCallback(() => {
+    tableBoxRef.current?.scrollTo(0, 0); // The table scrolls on its own
     const results = resultsRef.current;
     if (!results) return;
     const covered = parseFloat(getComputedStyle(results).scrollMarginTop); // By the search bar
@@ -470,6 +472,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
             games={displayedGames}
             drawnCount={drawnCount}
             onShowMore={handleShowMore}
+            tableBoxRef={tableBoxRef}
             highlightedGame={activeGameId}
             pinnedGame={pinnedGame}
             mobileSelectedGame={mobileSelectedGame}

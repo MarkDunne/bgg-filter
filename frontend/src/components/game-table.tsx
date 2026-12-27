@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { type RefObject, useEffect, useRef, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { Game } from "@/types/game";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -38,6 +38,8 @@ interface GameTableProps {
   /** How many games to draw. The rest wait for `onShowMore`. */
   drawnCount: number;
   onShowMore: () => void;
+  /** The box that the table scrolls in. */
+  tableBoxRef: RefObject<HTMLDivElement | null>;
   highlightedGame: number | null;
   pinnedGame: number | null;
   mobileSelectedGame: number | null;
@@ -222,6 +224,7 @@ export function GameTable({
   games,
   drawnCount,
   onShowMore,
+  tableBoxRef,
   highlightedGame,
   pinnedGame,
   mobileSelectedGame,
@@ -249,11 +252,11 @@ export function GameTable({
       ([entry]) => {
         if (entry.isIntersecting) onShowMore();
       },
-      { root: end.parentElement, rootMargin: "0px 0px 400px 0px" }
+      { root: tableBoxRef.current, rootMargin: "0px 0px 400px 0px" }
     );
     observer.observe(end);
     return () => observer.disconnect();
-  }, [hasTable, hasMore, onShowMore]);
+  }, [hasTable, hasMore, onShowMore, tableBoxRef]);
 
   const handleShowMoreCards = () => {
     flushSync(onShowMore);
@@ -265,6 +268,8 @@ export function GameTable({
 
   if (games.length === 0) return null;
 
+  // Without scripts the button would do nothing, so the served HTML goes without
+  const canShowMore = hasMore && hasTable !== null;
   const progress = { shown: drawnGames.length, total: games.length };
 
   return (
@@ -286,14 +291,14 @@ export function GameTable({
               />
             ))}
           </div>
-          {hasMore && <ShowMore {...progress} onShowMore={handleShowMoreCards} />}
+          {canShowMore && <ShowMore {...progress} onShowMore={handleShowMoreCards} />}
         </div>
       )}
 
       {/* Desktop table */}
       {hasTable !== false && (
         <div className="hidden sm:block rounded-xl border bg-card shadow-xs overflow-hidden">
-          <div className="max-h-[760px] overflow-y-auto overflow-x-hidden">
+          <div ref={tableBoxRef} className="max-h-[760px] overflow-y-auto overflow-x-hidden">
             <Table className="w-full table-fixed">
               <TableHeader className="sticky top-0 bg-card/95 backdrop-blur-xs z-10 border-b">
                 <TableRow className="hover:bg-transparent">
@@ -400,7 +405,7 @@ export function GameTable({
               </TableBody>
             </Table>
             <div ref={tableEndRef}>
-              {hasMore && <ShowMore {...progress} onShowMore={onShowMore} />}
+              {canShowMore && <ShowMore {...progress} onShowMore={onShowMore} />}
             </div>
           </div>
         </div>
