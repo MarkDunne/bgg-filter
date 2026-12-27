@@ -9,9 +9,16 @@ interface ResultsNoteProps {
   filters: Filters;
   /** What the search finds in the whole list, before the other filters. Null without a search. */
   search: SearchResult | null;
+  /** The search covers the whole list, with the other filters off. */
+  isSearchingAll: boolean;
   anchorGame: Game | null;
+  /** The page's heading, once the filters no longer list what it promises. */
+  leftPage: string | null;
+  /** How many games fit the filters, where the Goldilocks tier may hide some of them. */
+  matchCount: number | null;
   totalCount: number;
-  onChange: (filters: Filters) => void;
+  onChange: (patch: Partial<Filters>) => void;
+  onClearSearch: () => void;
   onSearchEverything: () => void;
   onReset: () => void;
 }
@@ -33,9 +40,13 @@ export function ResultsNote({
   games,
   filters,
   search,
+  isSearchingAll,
   anchorGame,
+  leftPage,
+  matchCount,
   totalCount,
   onChange,
+  onClearSearch,
   onSearchEverything,
   onReset,
 }: ResultsNoteProps) {
@@ -66,7 +77,7 @@ export function ResultsNote({
             type="button"
             size="sm"
             variant="outline"
-            onClick={search ? () => onChange({ ...filters, search: "" }) : onReset}
+            onClick={search ? onClearSearch : onReset}
           >
             {search ? "Clear search" : "Reset filters"}
           </Button>
@@ -87,9 +98,15 @@ export function ResultsNote({
             <NoteButton onClick={onSearchEverything}>Search all games</NoteButton>
           </>
         )}
+        {isSearchingAll && (
+          <>
+            Searching all {totalCount.toLocaleString()} games. The other filters are off until you{" "}
+            <NoteButton onClick={onClearSearch}>clear the search</NoteButton>.
+          </>
+        )}
       </>
     );
-    if (!search.isGuess && hidden.length === 0) return null;
+    if (!search.isGuess && !isSearchingAll && hidden.length === 0) return null;
   } else if (anchorGame) {
     note = `The closest games to ${anchorGame.name}: they share mechanics or themes, and suit the same number of players.`;
   } else if (filters.playerCount !== null) {
@@ -97,18 +114,43 @@ export function ResultsNote({
     note = filters.bestPlayersOnly ? (
       <>
         Voted best with {players}.{" "}
-        <NoteButton onClick={() => onChange({ ...filters, bestPlayersOnly: false })}>
+        <NoteButton onClick={() => onChange({ bestPlayersOnly: false })}>
           Add games that also play well with {filters.playerCount}
         </NoteButton>
       </>
     ) : (
       <>
         Games that play well with {players}.{" "}
-        <NoteButton onClick={() => onChange({ ...filters, bestPlayersOnly: true })}>
+        <NoteButton onClick={() => onChange({ bestPlayersOnly: true })}>
           Only those voted best with {filters.playerCount}
         </NoteButton>
       </>
     );
   }
-  return note && <p className="px-1 pb-2.5 text-sm text-muted-foreground">{note}</p>;
+  const isTierHiding = !search && matchCount !== null && matchCount > games.length;
+  // A list of similar games already says what it is
+  const hasLeftPage = !search && !anchorGame && leftPage !== null;
+  if (!note && !isTierHiding && !hasLeftPage) return null;
+  return (
+    <p className="px-1 pb-2.5 text-sm text-muted-foreground">
+      {hasLeftPage && (
+        <>
+          You changed this page’s own filter, so this is no longer the list of “{leftPage}”.{" "}
+          <NoteButton onClick={onReset}>Bring it back</NoteButton>.{" "}
+        </>
+      )}
+      {isTierHiding && (
+        <>
+          {games.length === 1
+            ? "The best rated for its weight."
+            : `The ${games.length} best rated for their weight.`}{" "}
+          <NoteButton onClick={() => onChange({ paretoFilter: "all" })}>
+            Show all {matchCount.toLocaleString()}
+          </NoteButton>
+          .{" "}
+        </>
+      )}
+      {note}
+    </p>
+  );
 }

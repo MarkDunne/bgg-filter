@@ -21,8 +21,7 @@ export async function landingPageMetadata(
 
   return {
     // Adding the site name would make most titles too long for search results.
-    // The player-count pages keep it until their titles are rewritten.
-    title: group === "players" ? title : { absolute: title },
+    title: { absolute: title },
     description,
     alternates: { canonical: url },
     openGraph: {

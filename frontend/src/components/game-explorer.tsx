@@ -1,6 +1,15 @@
 "use client";
 
-import { Suspense, useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from "react";
+import {
+  Suspense,
+  useState,
+  useMemo,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useDeferredValue,
+  useRef,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import { Game, Filters } from "@/types/game";
 import {
@@ -11,7 +20,9 @@ import {
   MAX_GOLDILOCKS_RANK,
 } from "@/lib/games";
 import {
+  appliedFilters,
   createDefaultFilters,
+  effectiveTier,
   filterGames,
   filtersFromSearchParams,
   filtersToSearchParams,
@@ -19,8 +30,11 @@ import {
   hasActiveFilters,
   hasAttributeFilters,
   parseShortlistParam,
+  staysOnPage,
+  withSearch,
 } from "@/lib/filter-games";
 import { createGameSearch } from "@/lib/search-games";
+import { cn } from "@/lib/utils";
 import { FilterControls } from "./filter-controls";
 import { ShortlistBar } from "./shortlist-bar";
 import { ScatterPlot } from "./scatter-plot";
@@ -58,9 +72,11 @@ function AddressWatcher({ onAddress }: { onAddress: () => void }) {
 interface GameExplorerProps {
   initialFilters?: Partial<Filters>;
   pageName?: string;
+  /** The page's heading, which its own filters keep true. */
+  pageTitle: string;
 }
 
-export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorerProps) {
+export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: GameExplorerProps) {
   const games = ALL_GAMES;
   const categories = ALL_CATEGORIES;
   const mechanics = ALL_MECHANICS;
@@ -70,6 +86,10 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
   const defaults = useMemo<Filters>(
     () => ({ ...createDefaultFilters(ratingBounds), ...initialFilters }),
     [ratingBounds, initialFilters]
+  );
+  const unfiltered = useMemo<Filters>(
+    () => ({ ...createDefaultFilters(ratingBounds), paretoFilter: defaults.paretoFilter }),
+    [ratingBounds, defaults]
   );
   const gamesById = useMemo(() => new Map(games.map((g) => [g.id, g])), [games]);
 
@@ -81,6 +101,18 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
   const [isSharedView, setIsSharedView] = useState(false);
   const [isServedView, setIsServedView] = useState(true);
   const anchorGame = filters.likeGameId ? gamesById.get(filters.likeGameId) ?? null : null;
+
+  // Drawing hundreds of games takes a slow phone over a second. So the controls answer at once,
+  // and the list follows. Whatever is drawn with the list must depend on `listed` alone.
+  const latest = useMemo(
+    () => ({ filters, shortlistOnly, isServedView }),
+    [filters, shortlistOnly, isServedView]
+  );
+  const listed = useDeferredValue(latest);
+  const listFilters = useMemo(
+    () => appliedFilters(listed.filters, unfiltered),
+    [listed.filters, unfiltered]
+  );
   const resultsRef = useRef<HTMLElement>(null);
   const knownAddress = useRef<string | null>(null);
 
@@ -103,9 +135,7 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
     setIsServedView(false);
   }, [defaults, ratingBounds, gamesById]);
 
-  // Before anyone can click. AddressWatcher starts later, and then covers navigations. The rule
-  // guards against needless renders, but only the browser knows the address and the shortlist.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
+  // Before anyone can click. AddressWatcher starts later, and then covers navigations.
   useLayoutEffect(handleAddress, [handleAddress]);
 
   /** Keeps the filters in the address, for a reload or a shared link, without a navigation. */
@@ -149,10 +179,16 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
   );
 
   const handleClearShortlist = useCallback(() => {
-    updateShortlist(() => []);
-    setIsSharedView(false);
+    if (isSharedView) {
+      // Closes the friend's list, and brings back the visitor's own
+      setIsSharedView(false);
+      setShortlistOnly(false);
+      setShortlistIds(readSavedShortlist());
+    } else {
+      updateShortlist(() => []);
+    }
     if (window.location.search.includes("shortlist=")) writeAddress(filters);
-  }, [updateShortlist, writeAddress, filters]);
+  }, [isSharedView, updateShortlist, writeAddress, filters]);
 
   const handleFilterChange = useCallback(
     (next: Filters) => {
@@ -172,8 +208,7 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
     (game: Game) => {
       setShortlistOnly(false);
       const next: Filters = {
-        ...filters,
-        search: "",
+        ...withSearch(listed.filters, ""),
         likeGameId: game.id,
         complexityRange: getComplexityBandForGame(game.complexity),
         sortBy: "similarity",
@@ -191,7 +226,7 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
         complexity: game.complexity,
       });
     },
-    [filters, writeAddress]
+    [listed.filters, writeAddress]
   );
 
   const handleAnchorClear = useCallback(() => {
@@ -209,12 +244,8 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
   }, [anchorGame, filters, defaults, handleFilterChange]);
 
   const handleSearchEverything = useCallback(() => {
-    handleFilterChange({
-      ...createDefaultFilters(ratingBounds),
-      paretoFilter: defaults.paretoFilter,
-      search: filters.search,
-    });
-  }, [handleFilterChange, ratingBounds, defaults, filters.search]);
+    handleFilterChange({ ...filters, searchAll: true });
+  }, [handleFilterChange, filters]);
 
   const handleReset = useCallback(() => {
     setShortlistOnly(false);
@@ -235,8 +266,8 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
 
   const searchGames = useMemo(() => createGameSearch(games), [games]);
   const search = useMemo(
-    () => (filters.search.trim() ? searchGames(filters.search) : null),
-    [searchGames, filters.search]
+    () => (listFilters.search.trim() ? searchGames(listFilters.search) : null),
+    [searchGames, listFilters.search]
   );
   const shortlistSet = useMemo(() => new Set(shortlistIds), [shortlistIds]);
 
@@ -246,16 +277,25 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
   );
 
   const isRecalculated = useMemo(
-    () => !shortlistOnly && hasAttributeFilters(filters, ratingBounds),
-    [shortlistOnly, filters, ratingBounds]
+    () => !listed.shortlistOnly && hasAttributeFilters(listFilters, ratingBounds),
+    [listed.shortlistOnly, listFilters, ratingBounds]
   );
 
   const displayedGames = useMemo(() => {
-    if (shortlistOnly) {
+    if (listed.shortlistOnly) {
       return shortlistedGames;
     }
-    return filterGames(games, filters, maxRank, isRecalculated, search?.games);
-  }, [shortlistOnly, shortlistedGames, games, filters, maxRank, isRecalculated, search]);
+    return filterGames(games, listFilters, maxRank, isRecalculated, search?.games);
+  }, [listed.shortlistOnly, shortlistedGames, games, listFilters, maxRank, isRecalculated, search]);
+
+  /** How many games fit the filters that the visitor chose, before the tier hides some. */
+  const matchCount = useMemo(
+    () =>
+      isRecalculated && effectiveTier(listFilters) === "pareto-and-near"
+        ? filterGames(games, { ...listFilters, paretoFilter: "all" }).length
+        : null,
+    [games, listFilters, isRecalculated]
+  );
 
   const {
     activeGameId,
@@ -289,11 +329,12 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
           games={games}
           searchGames={searchGames}
           isReady={!isServedView}
-          filters={filters}
+          filters={appliedFilters(filters, unfiltered)}
           defaults={defaults}
           anchorGame={anchorGame}
           onAnchorSelect={handleAnchorSelect}
           onAnchorClear={handleAnchorClear}
+          onSearch={(text) => handleFilterChange(withSearch(filters, text))}
           onChange={handleFilterChange}
           onReset={handleReset}
           hasActive={isFiltered}
@@ -321,22 +362,33 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
         aria-label="Game Results"
         className="outline-none grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
       >
-        <div className="lg:col-span-7" aria-label="Game List">
-          {!shortlistOnly && (
+        <div
+          className={cn(
+            "lg:col-span-7",
+            listed !== latest && "opacity-50 transition-opacity delay-200" // Only shows when it takes long
+          )}
+          aria-label="Game List"
+          aria-busy={listed !== latest}
+        >
+          {!listed.shortlistOnly && (
             <ResultsNote
               games={displayedGames}
-              filters={filters}
+              filters={listFilters}
               search={search}
-              anchorGame={anchorGame}
+              isSearchingAll={listed.filters.searchAll}
+              anchorGame={gamesById.get(listFilters.likeGameId ?? 0) ?? null}
+              leftPage={staysOnPage(listFilters, defaults) ? null : pageTitle}
+              matchCount={matchCount}
               totalCount={games.length}
-              onChange={handleFilterChange}
+              onChange={(patch) => handleFilterChange({ ...filters, ...patch })}
+              onClearSearch={() => handleFilterChange(withSearch(filters, ""))}
               onSearchEverything={handleSearchEverything}
               onReset={handleReset}
             />
           )}
           <GameTable
-            key={filters.likeGameId} // Starts a list of similar games at its top
-            games={isServedView ? displayedGames.slice(0, SERVED_GAMES) : displayedGames}
+            key={listFilters.likeGameId} // Starts a list of similar games at its top
+            games={listed.isServedView ? displayedGames.slice(0, SERVED_GAMES) : displayedGames}
             highlightedGame={activeGameId}
             pinnedGame={pinnedGame}
             mobileSelectedGame={mobileSelectedGame}

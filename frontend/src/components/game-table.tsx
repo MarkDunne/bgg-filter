@@ -91,27 +91,40 @@ function MobileGameCard({
                 <p className="text-xs text-muted-foreground">{formatYear(game.yearpublished)}</p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
+                <span className="sr-only">Goldilocks Score </span>
                 <GoldilocksBadge score={game.goldilocks_score} />
                 <ChevronIcon className="h-4 w-4 text-muted-foreground" />
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs mt-2 text-muted-foreground">
-              <span>
+            {/* The dots also keep the facts apart for readers that see only the text */}
+            <p className="text-xs mt-2 leading-[18px] text-muted-foreground">
+              <span className="whitespace-nowrap">
                 Rating{" "}
                 <strong className="font-mono text-foreground tabular-nums">
                   {game.bayesaverage.toFixed(2)}
                 </strong>
               </span>
-              <span>
+              {" · "}
+              <span className="whitespace-nowrap">
                 Weight{" "}
                 <strong className="font-mono text-foreground tabular-nums">
                   {game.complexity.toFixed(2)}
                 </strong>
               </span>
-              <span>{game.playing_time}m</span>
-              {game.bestwith.length > 0 && <span>Best: {game.bestwith.join(", ")}p</span>}
-            </div>
+              {game.playing_time > 0 && (
+                <>
+                  {" · "}
+                  <span className="whitespace-nowrap">{game.playing_time} min</span>
+                </>
+              )}
+              {game.bestwith.length > 0 && (
+                <>
+                  <span className="sr-only"> · </span>
+                  <span className="block">Best: {game.bestwith.join(", ")}p</span>
+                </>
+              )}
+            </p>
           </div>
         </button>
 
