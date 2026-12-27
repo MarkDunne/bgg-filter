@@ -83,16 +83,29 @@ test("every game has a reason and a depth, and notes only for numbers it can be 
   }
 });
 
-test("a game that is thin with this many people says so, and isn't a pick when better ones fit", () => {
+test("a game that is thin with this many people says so, and never counts as a fit when it fails there", () => {
   for (const answers of everyTable()) {
-    for (const { game, tableNote } of findGames(games, answers).picks) {
+    for (const { game, tableNote, misses, missedOn } of findGames(games, answers).picks) {
       const note = game.tableNotes?.find(({ players }) => players.includes(Number(answers.players)));
-      assert.equal(tableNote?.isWarning ?? false, note !== undefined && note.fit < 0);
-      assert.doesNotMatch(tableNote?.text ?? "", /[{}]/);
-      const isOpen = !answers.evening && !answers.depth && !answers.youngest;
-      if (isOpen) assert.ok(!note || note.fit > -2, `${game.name} for ${JSON.stringify(answers)}`);
+      const fails = note !== undefined && note.fit <= -1.5;
+      assert.equal(missedOn.includes("players"), fails, `${game.name} for ${JSON.stringify(answers)}`);
+      assert.equal(tableNote?.isWarning ?? false, !fails && note !== undefined && note.fit < 0);
+      assert.doesNotMatch([tableNote?.text, ...misses].join(), /[{}]/);
     }
   }
+});
+
+test("a game for small children is no fit for a table without them", () => {
+  const dragomino = (youngest?: string) =>
+    findGames([findGame("Dragomino")], { players: "4", youngest }).picks[0].misses.length;
+  assert.deepEqual([dragomino("6"), dragomino(), dragomino("adult")], [0, 1, 1]);
+});
+
+test("a game whose length we don't know isn't sent to a table that is surely too short of time", () => {
+  const dune = (time: string) => findGames([findGame("Dune: Imperium")], { players: "3", time }).picks[0];
+  assert.match(dune("20").misses.join(), /Probably longer than your 20 minutes/);
+  assert.deepEqual([dune("120").misses.length, dune("120").unknowns.length], [0, 1]);
+  assert.deepEqual([dune("evening").misses.length, dune("evening").unknowns.length], [0, 0]);
 });
 
 test("putting a pick aside brings one new game, and undoing it brings the old one back", () => {
@@ -158,8 +171,8 @@ test("a small table with two hours or more isn't sent a short game, unless it ca
     if (!long || !answers.players || Number(answers.players) > 4) continue;
     if (answers.evening === "party" || answers.evening === "any" || answers.depth || answers.youngest) continue;
     for (const { game, misses } of findGames(games, answers).picks) {
-      if (misses.length > 0 || game.minutesEach) continue;
-      assert.ok(game.maxMinutes! >= 40, `${game.name} for ${JSON.stringify(answers)}`);
+      if (misses.length > 0 || game.maxMinutes === null) continue;
+      assert.ok(game.maxMinutes >= 40, `${game.name} for ${JSON.stringify(answers)}`);
     }
   }
 });

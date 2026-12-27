@@ -29,7 +29,7 @@ import {
   answersToAddress,
   awardText,
   countAnswers,
-  DEPTHS,
+  depthText,
   DRAWS,
   Evening,
   EVENINGS,
@@ -513,7 +513,7 @@ interface PickCardProps {
 }
 
 function PickCard({ match, replaced, onUndo, onPutAside, onOpen, onSource }: PickCardProps) {
-  const { game, reasons, tableNote, extras, evening, depth } = match;
+  const { game, reasons, tableNote, extras, evening } = match;
   const why = tableNote && !tableNote.isWarning ? [...reasons, tableNote.text] : reasons;
   return (
     <article className="flex w-full flex-col rounded-2xl border bg-card p-4 shadow-xs sm:p-5">
@@ -537,7 +537,7 @@ function PickCard({ match, replaced, onUndo, onPutAside, onOpen, onSource }: Pic
         <EveningTile evening={evening} className="size-12" />
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">
-            {EVENINGS[evening].label} · {DEPTHS[depth].phrase}
+            {EVENINGS[evening].label} · {depthText(game)}
           </p>
           <h3
             tabIndex={-1}
@@ -701,7 +701,7 @@ function GameFacts({ game, onSource }: GameFactsProps) {
   const facts: [string, ReactNode][] = [
     ["Publisher", game.publisher],
     ["Rules", rulesText(game)],
-    ["Depth", game.depths.map((depth) => DEPTHS[depth].phrase).join(", ")],
+    ["Depth", depthText(game)],
     ["Evening", game.evenings.map((evening) => EVENINGS[evening].label.toLowerCase()).join(", ")],
     ["Features", game.tags.join(", ")],
     [
