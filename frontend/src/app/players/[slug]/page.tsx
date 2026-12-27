@@ -33,6 +33,7 @@ export default async function PlayerCountPage({
       pageName={`players_${page.slug}`}
       breadcrumbLabel={page.label}
       canonicalPath={page.path}
+      guide={page.guide}
     />
   );
 }

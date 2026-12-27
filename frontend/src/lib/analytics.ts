@@ -2,7 +2,8 @@ import type { MouseEvent } from "react";
 import posthog, { type CaptureOptions, type CaptureResult, type Properties } from "posthog-js";
 import { hideSearchInAddresses, searchForEvent } from "./typed-text.ts";
 
-export type LinkLocation = "mobile_card" | "detail_card" | "desktop_table" | "shortlist";
+/** "list" is a table of a page made for one question, or of one below the finder. */
+export type LinkLocation = "mobile_card" | "detail_card" | "desktop_table" | "shortlist" | "list";
 export type ClickType = "left" | "middle";
 
 /**
