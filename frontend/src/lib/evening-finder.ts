@@ -289,6 +289,10 @@ const NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven",
 /** From this fit down, a game counts as wrong for that number of players. */
 const TOO_THIN = -1.5;
 
+function isTooThin(game: FinderGame, players: number): boolean {
+  return game.tableNotes?.some((n) => n.players.includes(players) && n.fit <= TOO_THIN) ?? false;
+}
+
 /** The last answer means "ten or more", which is wrong beside a game that stops at ten. */
 function stopsAtTen(game: FinderGame, players: number | null): boolean {
   return players === 10 && game.maxPlayers === 10 && !game.orMore;
@@ -350,7 +354,7 @@ export interface Results {
   fitCount: number;
   /** Games that were put aside and would have fitted in full. */
   asideThatFit: string[];
-  /** Whether some picks miss what was asked, and even the nearest of those misses it by a lot. */
+  /** Whether some picks miss what was asked, and none of our games is near it, not even one put aside. */
   isFarOff: boolean;
 }
 
@@ -428,7 +432,7 @@ function firstTimeText(game: FinderGame, minutes: number, limit: number): string
 /** Kinds of evening that are near each other. None is near to playing on the same side. */
 const NEAR_EVENINGS: Record<Evening, Evening[]> = {
   party: ["clash"],
-  together: [],
+  together: [], // See NOT_TOGETHER
   puzzle: ["build"],
   build: ["puzzle", "clash"],
   clash: ["party", "build"],
@@ -444,9 +448,16 @@ const LONGER_THAN: Record<Depth, number> = { easy: 0, medium: 45, deep: 60 };
 const DEPTH_STEP = 2.5;
 const NEAR_EVENING = 2;
 const FAR_EVENING = 3.5;
+/** People who want to be on the same side would sooner play a lighter game than fight each other. */
+const NOT_TOGETHER = 6;
+
+/** From this many people on, a table is a crowd. */
+const CROWD = 8;
 
 /** Measured like a depth: half by the kind that is nearest, and half by the one that suits the game best. */
-function eveningMiss(game: FinderGame, asked: Evening): number {
+function eveningMiss(game: FinderGame, asked: Evening, withYoungChild: boolean): number {
+  // A young child is better off in a contest they can play than on a team they are too young for.
+  if (asked === "together" && !withYoungChild) return NOT_TOGETHER;
   const steps = game.evenings.map((kind) => NEAR_EVENINGS[asked].includes(kind) ? NEAR_EVENING : FAR_EVENING);
   return (Math.min(...steps) + steps[0]) / 2;
 }
@@ -524,7 +535,7 @@ function match(game: FinderGame, answers: Answers): Match | null {
       const spare = game.maxPlayers - players;
       if (players > 1 && spare > 2) score -= Math.min((spare - 2) * 0.3, 1.2);
     }
-  } else if (game.minPlayers > 4 || game.maxPlayers < 4) {
+  } else if (game.minPlayers > 4 || game.maxPlayers < 4 || isTooThin(game, 4)) {
     // Nobody said how many are playing, so a game for a special number is a long shot.
     score -= 2;
   }
@@ -577,8 +588,10 @@ function match(game: FinderGame, answers: Answers): Match | null {
     } else {
       misses.push(`It's more ${EVENINGS[game.evenings[0]].phrase}.`);
       missedOn.push("evening");
-      distance += eveningMiss(game, evening);
+      distance += eveningMiss(game, evening, Number(answers.youngest) <= 10);
     }
+  } else if (players !== null && players >= CROWD && game.evenings[0] === "puzzle") {
+    score -= 2; // So many people have probably come to talk, so quiet waits until someone asks for it.
   }
 
   // Depth
@@ -723,7 +736,6 @@ export function findGames(
     picks.splice(place, 1, ...(next ? [next] : []));
   }
 
-  const missed = picks.filter((m) => m.misses.length > 0);
   const isLeft = (m: Match) => !picks.includes(m) && !aside.has(m.game.name);
   return {
     picks,
@@ -732,6 +744,6 @@ export function findGames(
     close: missing.filter((m) => isLeft(m) && m.distance <= CLOSE_ENOUGH).slice(0, CLOSE_SHOWN),
     fitCount: fits.filter((m) => !aside.has(m.game.name)).length,
     asideThatFit: fits.filter((m) => aside.has(m.game.name)).map((m) => m.game.name),
-    isFarOff: missed.length > 0 && missed.every((m) => m.distance > CLOSE_ENOUGH),
+    isFarOff: picks.some((m) => m.misses.length > 0) && missing.every((m) => m.distance > CLOSE_ENOUGH),
   };
 }

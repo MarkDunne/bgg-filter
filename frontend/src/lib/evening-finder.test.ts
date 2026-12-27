@@ -215,17 +215,49 @@ test("when nothing fits a deep table, the picks are the nearest and not light ga
     findGames(games, { depth: "deep", ...answers }).picks.map(({ game }) => game);
   const hour = pick({ players: "4", time: "60" });
   const short = pick({ players: "3", time: "45" });
+  const shortTogether = pick({ players: "3", time: "45", evening: "together" });
   const laughing = pick({ players: "4", time: "evening", evening: "party" });
   const withChild = pick({ players: "4", time: "evening", youngest: "10" });
-  for (const game of [...hour, ...short, ...laughing, ...withChild]) {
+  for (const game of [...hour, ...short, ...shortTogether, ...laughing, ...withChild]) {
     assert.notEqual(game.depths[0], "easy", game.name);
   }
-  assert.equal(short[0].name, "Marvel Champions: The Card Game");
+  assert.equal(shortTogether[0].name, "Marvel Champions: The Card Game");
   // Nobody told us how long Dune: Imperium takes, but it is no game for twenty minutes.
   const quick = pick({ players: "3", time: "20" });
   assert.ok(quick.every(({ name }) => name !== "Dune: Imperium"));
   assert.ok(laughing.some(({ name }) => name === "Cosmic Encounter"));
   assert.equal(withChild[0].name, "Agricola");
+});
+
+test("two to six people who want a deep game get three that fit", () => {
+  for (const players of ["2", "3", "4", "5", "6"]) {
+    for (const time of [undefined, "evening"]) {
+      const { picks } = findGames(games, { players, time, depth: "deep" });
+      assert.ok(picks.every(({ misses }) => misses.length === 0), `${players} people, time ${time}`);
+    }
+  }
+});
+
+test("nobody is offered a contest for a team game, a duel that needs a crowd, or quiet for a crowd that didn't ask", () => {
+  const names = (answers: Answers) => findGames(games, answers).picks.map(({ game }) => game.name);
+  const six = findGames(games, { players: "6", time: "evening", evening: "together", depth: "deep" });
+  assert.ok(six.picks.every(({ game }) => game.evenings.includes("together")), six.picks.map(({ game }) => game.name).join());
+  assert.ok(!names({ players: "2", time: "120", evening: "clash", depth: "deep" }).includes("Power Grid"));
+  assert.ok(!names({ time: "60", evening: "clash", depth: "medium" }).includes("Captain Sonar"));
+  for (const players of ["8", "9", "10"]) {
+    const { picks } = findGames(games, { players });
+    assert.ok(picks.every(({ game }) => game.evenings[0] !== "puzzle"), players);
+    assert.equal(findGames(games, { players, time: "60", evening: "puzzle" }).picks[0].evening, "puzzle");
+  }
+});
+
+test("a family that wants to play together gets a game that its youngest can play, if need be a contest", () => {
+  for (const players of ["5", "6"]) {
+    for (const time of ["45", "60", "120", "evening"]) {
+      const { picks } = findGames(games, { players, time, evening: "together", youngest: "6" });
+      assert.ok(picks.some(({ missedOn }) => !missedOn.includes("youngest")), `${players} for ${time}`);
+    }
+  }
 });
 
 test("picks that miss something come nearest first, and it is said when even the nearest is far off", () => {
@@ -237,6 +269,13 @@ test("picks that miss something come nearest first, and it is said when even the
   assert.ok(isFarOff({ players: "2", time: "20", evening: "party", depth: "deep" }));
   assert.ok(!isFarOff({ players: "4", time: "60", depth: "deep" }));
   assert.ok(!isFarOff({ players: "4", time: "60" }));
+  // The page never says that nothing is close above a list of games that are, or once those are put aside.
+  for (const answers of everyTable()) {
+    const { isFarOff, close } = findGames(games, answers);
+    assert.ok(!isFarOff || close.length === 0, JSON.stringify(answers));
+  }
+  const laughing: Answers = { players: "4", time: "60", evening: "party", depth: "deep" };
+  assert.ok(!findGames(games, laughing, ["Decrypto"]).isFarOff);
 });
 
 test("a game that runs over still warns that its rules take time, and a short read is no number", () => {

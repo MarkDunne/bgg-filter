@@ -455,7 +455,8 @@ function describe(answers: Answers, given: Answers) {
     players: answers.players ?? null,
     time: answers.time ?? null,
     evening: answers.evening ?? null,
-    depth: answers.depth ?? null,
+    // Not "depth": PostHog knows that name as a number from list_depth_reached, and would read "deep" as empty.
+    game_depth: answers.depth ?? null,
     youngest: answers.youngest ?? null,
     answers_count: countAnswers(answers) - countAnswers(given),
   };
