@@ -33,14 +33,12 @@ function Tooltip({ dot }: { dot: Dot }) {
   const { row } = dot;
   return (
     <div
-      className={cn(
-        "pointer-events-none absolute z-10 w-max max-w-56 rounded-lg border bg-popover px-3 py-2 text-sm shadow-md",
-        dot.x > 50 ? "-translate-x-full" : "",
-        dot.y < 110 ? "" : "-translate-y-full"
-      )}
+      className="pointer-events-none absolute z-10 w-max max-w-56 rounded-lg border bg-popover px-3 py-2 text-sm shadow-md"
       style={{
-        left: `calc(${dot.x}% + ${dot.shift + (dot.x > 50 ? -10 : 10)}px)`,
-        top: dot.y + (dot.y < 110 ? 10 : -10),
+        // As far along itself as the dot is along the chart, so it never leaves a narrow screen
+        left: `${dot.x}%`,
+        translate: `-${dot.x}%${dot.y < 110 ? "" : " -100%"}`,
+        top: dot.y + (dot.y < 110 ? 12 : -12),
       }}
     >
       <p className="font-semibold text-foreground">{wholeMinutes(row.readMinutes)} min to read</p>
