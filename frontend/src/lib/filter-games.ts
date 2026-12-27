@@ -1,8 +1,8 @@
-import Fuse from "fuse.js";
-import { Game, Filters, ParetoFilter, SortBy, SortOrder, YearFilter } from "@/types/game";
+import type { Game, Filters, ParetoFilter, SortBy, SortOrder, YearFilter } from "@/types/game";
+import { findSimilarGames } from "./similar-games.ts";
 
 const VALID_PARETO = new Set<ParetoFilter>(["all", "pareto-and-near", "pareto-only"]);
-const VALID_SORT_BY = new Set<SortBy>(["pareto", "bayesaverage", "complexity", "yearpublished"]);
+const VALID_SORT_BY = new Set<SortBy>(["pareto", "bayesaverage", "complexity", "yearpublished", "similarity"]);
 const VALID_SORT_ORDER = new Set<SortOrder>(["asc", "desc"]);
 export const VALID_PLAY_TIMES = [30, 60, 90, 120, 180] as const;
 
@@ -52,17 +52,10 @@ export function createDefaultFilters(ratingRange: [number, number]): Filters {
     yearFilter: "any",
     categories: [],
     mechanics: [],
+    likeGameId: null,
     sortBy: "pareto",
     sortOrder: "desc",
   };
-}
-
-export function createGameSearchIndex(games: Game[]): Fuse<Game> {
-  return new Fuse(games, {
-    keys: ["name"],
-    threshold: 0.4,
-    ignoreLocation: true,
-  });
 }
 
 /**
@@ -121,7 +114,8 @@ export function hasAttributeFilters(filters: Filters, ratingBounds: [number, num
     filters.maxPlayTime !== null ||
     filters.yearFilter !== "any" ||
     filters.categories.length > 0 ||
-    filters.mechanics.length > 0
+    filters.mechanics.length > 0 ||
+    filters.likeGameId !== null
   );
 }
 
@@ -131,12 +125,23 @@ export function getComplexityBandForGame(complexity: number, delta = 0.4): [numb
   return [min, max];
 }
 
+/**
+ * Someone who names a game wants to see it, whatever its score. So "Goldilocks & Near", the home
+ * page's default, doesn't narrow a search or a list of similar games. "Goldilocks #1 only" does,
+ * because that is always the visitor's own choice.
+ */
+export function effectiveTier(filters: Filters): ParetoFilter {
+  const namesAGame = filters.search.trim() !== "" || filters.likeGameId !== null;
+  return namesAGame && filters.paretoFilter === "pareto-and-near" ? "all" : filters.paretoFilter;
+}
+
+/** Pass `searchMatches`, closest title first, when `filters.search` is set. */
 export function filterGames(
   games: Game[],
   filters: Filters,
   maxRank: number = 7,
-  fuseIndex?: Fuse<Game>,
-  recomputeScores: boolean = false
+  recomputeScores: boolean = false,
+  searchMatches?: Game[]
 ): Game[] {
   // 1. Apply attribute filters first
   let subset = games.filter((game) => {
@@ -156,8 +161,9 @@ export function filterGames(
       const list = filters.bestPlayersOnly ? game.bestwith : game.recommendedwith;
       if (!list.includes(filters.playerCount)) return false;
     }
-    if (filters.maxPlayTime !== null && game.playing_time > filters.maxPlayTime) {
-      return false;
+    if (filters.maxPlayTime !== null) {
+      // A playing time of 0 means that BoardGameGeek has none
+      if (game.playing_time === 0 || game.playing_time > filters.maxPlayTime) return false;
     }
     if (!matchesYearFilter(game.yearpublished, filters.yearFilter)) {
       return false;
@@ -177,32 +183,35 @@ export function filterGames(
     return true;
   });
 
+  const likeGame = games.find((game) => game.id === filters.likeGameId);
+  if (likeGame) subset = findSimilarGames(games, likeGame, subset);
+
   // 2. Dynamically recompute Goldilocks scores on the filtered subset
   if (recomputeScores) {
     subset = computeGoldilocksScores(subset, maxRank);
   }
 
   // 3. Apply Goldilocks tier filter
-  let tiered = subset.filter((game) => {
-    if (filters.paretoFilter === "pareto-only") return game.goldilocks_score === 1;
-    if (filters.paretoFilter === "pareto-and-near") return game.goldilocks_score <= maxRank;
+  const tier = effectiveTier(filters);
+  const tiered = subset.filter((game) => {
+    if (tier === "pareto-only") return game.goldilocks_score === 1;
+    if (tier === "pareto-and-near") return game.goldilocks_score <= maxRank;
     return true;
   });
 
-  // 4. Apply title search without recomputing scores
-  const query = filters.search.trim();
-  if (query) {
+  // 4. A title search keeps its own order, closest title first
+  if (searchMatches) {
     const allowedById = new Map(tiered.map((g) => [g.id, g]));
-    const index = fuseIndex ?? createGameSearchIndex(games);
-    return index
-      .search(query)
-      .map((r) => allowedById.get(r.item.id))
+    return searchMatches
+      .map((g) => allowedById.get(g.id))
       .filter((g): g is Game => g !== undefined);
   }
 
   // 5. Sort
-  tiered = [...tiered].sort((a, b) => {
-    if (filters.sortBy === "pareto") {
+  const { sortBy } = filters;
+  if (sortBy === "similarity" && likeGame) return tiered; // Already closest first
+  return tiered.sort((a, b) => {
+    if (sortBy === "pareto" || sortBy === "similarity") {
       if (a.goldilocks_score !== b.goldilocks_score) {
         return filters.sortOrder === "desc"
           ? a.goldilocks_score - b.goldilocks_score
@@ -213,33 +222,42 @@ export function filterGames(
         : a.bayesaverage - b.bayesaverage;
     }
 
-    const diff = a[filters.sortBy] - b[filters.sortBy];
+    const diff = a[sortBy] - b[sortBy];
     return filters.sortOrder === "asc" ? diff : -diff;
   });
-
-  return tiered;
 }
 
 export function hasActiveFilters(filters: Filters, defaults: Filters): boolean {
-  return (
-    filters.search !== defaults.search ||
-    filters.paretoFilter !== defaults.paretoFilter ||
-    filters.complexityRange[0] !== defaults.complexityRange[0] ||
-    filters.complexityRange[1] !== defaults.complexityRange[1] ||
-    filters.ratingRange[0] !== defaults.ratingRange[0] ||
-    filters.ratingRange[1] !== defaults.ratingRange[1] ||
-    filters.playerCount !== defaults.playerCount ||
-    filters.bestPlayersOnly !== defaults.bestPlayersOnly ||
-    filters.maxPlayTime !== defaults.maxPlayTime ||
-    filters.yearFilter !== defaults.yearFilter ||
-    filters.categories.join(",") !== defaults.categories.join(",") ||
-    filters.mechanics.join(",") !== defaults.mechanics.join(",") ||
-    filters.sortBy !== defaults.sortBy ||
-    filters.sortOrder !== defaults.sortOrder
-  );
+  return filtersToSearchParams(filters, defaults).toString() !== "";
 }
 
-export function filtersFromSearchParams(params: URLSearchParams, defaults: Filters): Filters {
+/** Says in the address that a filter is off, where the page itself has it on by default. */
+const ANY = "any";
+
+function parseRange(
+  params: URLSearchParams,
+  [minKey, maxKey]: [string, string],
+  fallback: [number, number],
+  [low, high]: [number, number]
+): [number, number] {
+  const parse = (key: string, fallbackValue: number) => {
+    const value = Number.parseFloat(params.get(key) ?? "");
+    return Number.isNaN(value) ? fallbackValue : Math.max(low, Math.min(high, value));
+  };
+  return [parse(minKey, fallback[0]), parse(maxKey, fallback[1])];
+}
+
+/** Splits "A,B", but not the comma and space inside a name like "I Cut, You Choose". */
+function parseNames(value: string | null, fallback: string[]): string[] {
+  if (!value) return fallback;
+  return value === ANY ? [] : value.split(/,(?! )/).filter(Boolean);
+}
+
+export function filtersFromSearchParams(
+  params: URLSearchParams,
+  defaults: Filters,
+  ratingBounds: [number, number]
+): Filters {
   const next: Filters = { ...defaults };
 
   const search = params.get("search");
@@ -249,12 +267,16 @@ export function filtersFromSearchParams(params: URLSearchParams, defaults: Filte
   if (show && VALID_PARETO.has(show)) next.paretoFilter = show;
 
   const players = params.get("players");
-  if (players) {
+  if (players === ANY) {
+    next.playerCount = null;
+  } else if (players) {
     const parsed = Number.parseInt(players, 10);
     if (parsed >= 1 && parsed <= 6) next.playerCount = parsed;
   }
 
-  if (params.get("best") === "1") next.bestPlayersOnly = true;
+  const best = params.get("best");
+  if (best === "1" || best === "0") next.bestPlayersOnly = best === "1";
+  if (next.playerCount === null) next.bestPlayersOnly = false;
 
   const time = params.get("time");
   if (time) {
@@ -265,20 +287,14 @@ export function filtersFromSearchParams(params: URLSearchParams, defaults: Filte
   const year = params.get("year") as YearFilter | null;
   if (year && VALID_YEAR_FILTERS.has(year)) next.yearFilter = year;
 
-  const cMin = Number.parseFloat(params.get("cmin") ?? "");
-  const cMax = Number.parseFloat(params.get("cmax") ?? "");
-  if (!Number.isNaN(cMin) || !Number.isNaN(cMax)) {
-    next.complexityRange = [
-      !Number.isNaN(cMin) ? Math.max(1, Math.min(5, cMin)) : defaults.complexityRange[0],
-      !Number.isNaN(cMax) ? Math.max(1, Math.min(5, cMax)) : defaults.complexityRange[1],
-    ];
-  }
+  next.complexityRange = parseRange(params, ["cmin", "cmax"], defaults.complexityRange, [1, 5]);
+  next.ratingRange = parseRange(params, ["rmin", "rmax"], defaults.ratingRange, ratingBounds);
 
-  const cats = params.get("category");
-  if (cats) next.categories = cats.split(",").filter(Boolean);
+  next.categories = parseNames(params.get("category"), defaults.categories);
+  next.mechanics = parseNames(params.get("mechanic"), defaults.mechanics);
 
-  const mechs = params.get("mechanic");
-  if (mechs) next.mechanics = mechs.split(",").filter(Boolean);
+  const like = Number.parseInt(params.get("like") ?? "", 10);
+  if (like > 0) next.likeGameId = like;
 
   const sortBy = params.get("sort") as SortBy | null;
   if (sortBy && VALID_SORT_BY.has(sortBy)) next.sortBy = sortBy;
@@ -293,8 +309,8 @@ export function filtersToSearchParams(filters: Filters, defaults: Filters): URLS
   const params = new URLSearchParams();
   if (filters.search.trim()) params.set("search", filters.search.trim());
   if (filters.paretoFilter !== defaults.paretoFilter) params.set("show", filters.paretoFilter);
-  if (filters.playerCount !== defaults.playerCount && filters.playerCount !== null) {
-    params.set("players", String(filters.playerCount));
+  if (filters.playerCount !== defaults.playerCount) {
+    params.set("players", String(filters.playerCount ?? ANY));
   }
   if (filters.playerCount !== null && filters.bestPlayersOnly !== defaults.bestPlayersOnly) {
     params.set("best", filters.bestPlayersOnly ? "1" : "0");
@@ -309,11 +325,21 @@ export function filtersToSearchParams(filters: Filters, defaults: Filters): URLS
     filters.complexityRange[0] !== defaults.complexityRange[0] ||
     filters.complexityRange[1] !== defaults.complexityRange[1]
   ) {
-    params.set("cmin", filters.complexityRange[0].toFixed(1));
-    params.set("cmax", filters.complexityRange[1].toFixed(1));
+    params.set("cmin", String(filters.complexityRange[0]));
+    params.set("cmax", String(filters.complexityRange[1]));
   }
-  if (filters.categories.length > 0) params.set("category", filters.categories.join(","));
-  if (filters.mechanics.length > 0) params.set("mechanic", filters.mechanics.join(","));
+  if (
+    filters.ratingRange[0] !== defaults.ratingRange[0] ||
+    filters.ratingRange[1] !== defaults.ratingRange[1]
+  ) {
+    params.set("rmin", String(filters.ratingRange[0]));
+    params.set("rmax", String(filters.ratingRange[1]));
+  }
+  const categories = filters.categories.join(",");
+  if (categories !== defaults.categories.join(",")) params.set("category", categories || ANY);
+  const mechanics = filters.mechanics.join(",");
+  if (mechanics !== defaults.mechanics.join(",")) params.set("mechanic", mechanics || ANY);
+  if (filters.likeGameId !== null) params.set("like", String(filters.likeGameId));
   if (filters.sortBy !== defaults.sortBy) params.set("sort", filters.sortBy);
   if (filters.sortOrder !== defaults.sortOrder) params.set("order", filters.sortOrder);
   return params;

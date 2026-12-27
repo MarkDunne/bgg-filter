@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import type { Filters, Game } from "@/types/game";
+import {
+  createDefaultFilters,
+  filterGames,
+  filtersFromSearchParams,
+  filtersToSearchParams,
+  hasAttributeFilters,
+} from "./filter-games.ts";
+import { keepCountsOnBox } from "./player-counts.ts";
+import { PRESETS, togglePreset } from "./presets.ts";
+import { createGameSearch } from "./search-games.ts";
+
+// The real data, so run these after a data update too
+const rawGames: Game[] = JSON.parse(
+  readFileSync(new URL("../data/games.json", import.meta.url), "utf8")
+);
+const games = rawGames.map((game) => ({
+  ...game,
+  bestwith: keepCountsOnBox(game.bestwith, game),
+  recommendedwith: keepCountsOnBox(game.recommendedwith, game),
+}));
+const search = createGameSearch(games);
+const RATINGS: [number, number] = [1, 10];
+const home = createDefaultFilters(RATINGS);
+const twoPlayerPage: Filters = {
+  ...home,
+  playerCount: 2,
+  bestPlayersOnly: true,
+  paretoFilter: "all",
+};
+
+function list(filters: Filters): Game[] {
+  const matches = filters.search ? search(filters.search).games : undefined;
+  return filterGames(games, filters, 7, hasAttributeFilters(filters, RATINGS), matches);
+}
+const names = (found: Game[]) => found.map((game) => game.name);
+const findGame = (name: string) => games.find((game) => game.name === name)!;
+const press = (filters: Filters, ids: string[], page = home) =>
+  ids.reduce(
+    (current, id) => togglePreset(current, PRESETS.find((p) => p.id === id)!, page, home),
+    filters
+  );
+
+test("every game is found first by its own name, with the home page's settings", () => {
+  for (const game of games) {
+    assert.equal(list({ ...home, search: game.name })[0]?.name, game.name);
+  }
+});
+
+test("search puts the closest title first and forgives accents, signs and typing errors", () => {
+  assert.deepEqual(names(list({ ...home, search: "Catan" })), ["Catan"]);
+  assert.equal(names(list({ ...home, search: "ticket ride" }))[0], "Ticket to Ride");
+  assert.equal(names(list({ ...home, search: "orleans" }))[0], "Orléans");
+  assert.equal(names(list({ ...home, search: "brass birmingham" }))[0], "Brass: Birmingham");
+  for (const typo of ["Cataan", "Settlers of Catan"]) {
+    assert.equal(search(typo).isGuess, true);
+    assert.equal(names(list({ ...home, search: typo }))[0], "Catan");
+  }
+  assert.deepEqual(search("zzzzqqq").games, []);
+});
+
+test("search still respects the filters that a visitor chose", () => {
+  assert.deepEqual(list({ ...twoPlayerPage, search: "Catan" }), []);
+});
+
+test("a player-count page holds only games voted best at that number, which is on the box", () => {
+  for (const count of [1, 2, 3, 4, 5, 6]) {
+    const found = list({ ...twoPlayerPage, playerCount: count });
+    assert.ok(found.length >= 30, `only ${found.length} games for ${count}`);
+    for (const game of found) {
+      assert.ok(game.bestwith.includes(count));
+      assert.ok(game.min_players <= count && game.max_players >= count);
+    }
+  }
+  assert.ok(!names(list({ ...twoPlayerPage, playerCount: 6 })).some((n) => n.startsWith("Arkham")));
+});
+
+test("quick views add up in any order, and each can be turned off alone", () => {
+  const both = press(home, ["two-player", "light"]);
+  assert.deepEqual(press(home, ["light", "two-player"]), both);
+  assert.deepEqual(
+    [both.playerCount, both.bestPlayersOnly, both.complexityRange],
+    [2, true, [1, 2.2]]
+  );
+  assert.deepEqual(press(both, ["light"]), press(home, ["two-player"]));
+  assert.deepEqual(press(both, ["light", "two-player"]), home);
+});
+
+test("a quick view that a page starts with can be turned off there", () => {
+  assert.equal(press(twoPlayerPage, ["two-player"], twoPlayerPage).playerCount, null);
+  assert.deepEqual(press(twoPlayerPage, ["solo", "solo"], twoPlayerPage), twoPlayerPage);
+});
+
+test("filters survive the trip through the address, on every kind of page", () => {
+  const categoryPage: Filters = { ...home, categories: ["Card Game"], paretoFilter: "all" };
+  const chosen: Partial<Filters>[] = [
+    {},
+    { search: "Catan", paretoFilter: "pareto-only" },
+    { playerCount: null, bestPlayersOnly: false },
+    { playerCount: 4, bestPlayersOnly: true, maxPlayTime: 60, yearFilter: "2020+" },
+    { complexityRange: [2.75, 3.2] },
+    { complexityRange: [1, 2.2], ratingRange: [7, 8.5] },
+    { categories: [], mechanics: ["I Cut, You Choose", "Worker Placement"] },
+    { likeGameId: 13, sortBy: "similarity" },
+  ];
+  const mediumPage: Filters = { ...home, complexityRange: [2.75, 3.5], paretoFilter: "all" };
+  for (const page of [home, twoPlayerPage, categoryPage, mediumPage]) {
+    for (const choice of chosen) {
+      const filters = { ...page, ...choice };
+      const address = filtersToSearchParams(filters, page).toString();
+      const restored = filtersFromSearchParams(new URLSearchParams(address), page, RATINGS);
+      assert.deepEqual(restored, filters, address);
+    }
+    assert.equal(filtersToSearchParams(page, page).toString(), "");
+  }
+});
+
+test("a time limit leaves out games without a known playing time", () => {
+  assert.ok(list({ ...home, maxPlayTime: 60 }).every((game) => game.playing_time > 0));
+});
+
+test("games like Catan suit its group, share something with it and leave it out", () => {
+  const catan = findGame("Catan");
+  const found = list({ ...home, likeGameId: catan.id, sortBy: "similarity" });
+  assert.ok(found.length > 0 && found.length <= 40);
+  assert.ok(!names(found).includes("Catan"));
+  const traits = [...catan.categories, ...catan.mechanics];
+  for (const game of found) {
+    assert.ok(catan.bestwith.some((count) => game.recommendedwith.includes(count)));
+    assert.ok([...game.categories, ...game.mechanics].some((trait) => traits.includes(trait)));
+  }
+});

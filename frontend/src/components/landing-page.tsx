@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { Filters } from "@/types/game";
 import {
@@ -18,7 +17,6 @@ interface ExplorerPageLayoutProps {
   h1: string;
   subtitle: string;
   initialFilters?: Partial<Filters>;
-  syncUrl?: boolean;
   pageName?: string;
   breadcrumbLabel?: string;
   canonicalPath?: string;
@@ -29,7 +27,6 @@ export function ExplorerPageLayout({
   h1,
   subtitle,
   initialFilters,
-  syncUrl = false,
   pageName = "home",
   breadcrumbLabel,
   canonicalPath = "/",
@@ -44,7 +41,6 @@ export function ExplorerPageLayout({
     ALL_GAMES,
     mergedDefaults,
     MAX_GOLDILOCKS_RANK,
-    undefined,
     Boolean(initialFilters)
   ).slice(0, 15);
 
@@ -118,13 +114,7 @@ export function ExplorerPageLayout({
         </header>
 
         <main role="main">
-          <Suspense fallback={null}>
-            <GameExplorer
-              initialFilters={initialFilters}
-              syncUrl={syncUrl}
-              pageName={pageName}
-            />
-          </Suspense>
+          <GameExplorer initialFilters={initialFilters} pageName={pageName} />
         </main>
 
         <SeoFooter includeFaqSchema={includeFaqSchema} />

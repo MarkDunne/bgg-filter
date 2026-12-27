@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import { Game, Filters, ParetoFilter, SortBy, SortOrder, YearFilter } from "@/types/game";
-import { VALID_PLAY_TIMES, YEAR_FILTER_OPTIONS } from "@/lib/filter-games";
+import {
+  VALID_PLAY_TIMES,
+  YEAR_FILTER_OPTIONS,
+  createDefaultFilters,
+  effectiveTier,
+} from "@/lib/filter-games";
+import { GameSearch } from "@/lib/search-games";
+import { PRESETS, togglePreset } from "@/lib/presets";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
@@ -15,58 +22,15 @@ import {
 } from "@/components/ui/select";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { GameAnchorPicker } from "./game-anchor-picker";
-import { Search, RotateCcw, X, Sparkles } from "lucide-react";
+import { Check, Search, RotateCcw, X, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import posthog from "posthog-js";
 
-interface FilterPreset {
-  id: string;
-  label: string;
-  patch: Partial<Filters>;
-  isActive: (f: Filters) => boolean;
-}
-
-const PRESETS: FilterPreset[] = [
-  {
-    id: "optimal",
-    label: "Goldilocks #1",
-    patch: { paretoFilter: "pareto-only" },
-    isActive: (f) => f.paretoFilter === "pareto-only",
-  },
-  {
-    id: "two-player",
-    label: "Best at 2P",
-    patch: { playerCount: 2, bestPlayersOnly: true, paretoFilter: "pareto-and-near" },
-    isActive: (f) => f.playerCount === 2 && f.bestPlayersOnly,
-  },
-  {
-    id: "quick",
-    label: "Under 60m",
-    patch: { maxPlayTime: 60, paretoFilter: "pareto-and-near" },
-    isActive: (f) => f.maxPlayTime === 60,
-  },
-  {
-    id: "light",
-    label: "Light (< 2.2)",
-    patch: { complexityRange: [1, 2.2], paretoFilter: "all" },
-    isActive: (f) => f.complexityRange[0] === 1 && f.complexityRange[1] <= 2.2,
-  },
-  {
-    id: "heavy",
-    label: "Heavy (3.5+)",
-    patch: { complexityRange: [3.5, 5], paretoFilter: "all" },
-    isActive: (f) => f.complexityRange[0] >= 3.5 && f.complexityRange[1] === 5,
-  },
-  {
-    id: "solo",
-    label: "Solo Friendly",
-    patch: { playerCount: 1, paretoFilter: "all" },
-    isActive: (f) => f.playerCount === 1,
-  },
-];
-
 interface FilterControlsProps {
   games: Game[];
+  searchGames: GameSearch;
+  /** False in the served HTML, until the scripts have loaded. */
+  isReady: boolean;
   filters: Filters;
   defaults: Filters;
   anchorGame: Game | null;
@@ -85,6 +49,8 @@ interface FilterControlsProps {
 
 export function FilterControls({
   games,
+  searchGames,
+  isReady,
   filters,
   defaults,
   anchorGame,
@@ -106,6 +72,8 @@ export function FilterControls({
 
   const displayedComplexity = dragComplexity ?? filters.complexityRange;
   const displayedRating = dragRating ?? filters.ratingRange;
+  const tier = effectiveTier(filters);
+  const isNearTierOff = effectiveTier({ ...filters, paretoFilter: "pareto-and-near" }) === "all";
 
   return (
     <div className="rounded-xl border bg-card/95 shadow-xs p-4 space-y-3.5">
@@ -119,18 +87,19 @@ export function FilterControls({
               <button
                 key={preset.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => {
-                  const next = active ? defaults : { ...defaults, ...preset.patch };
-                  onChange(next);
+                  onChange(togglePreset(filters, preset, defaults, createDefaultFilters(ratingBounds)));
                   posthog.capture("preset_applied", { preset: preset.id, active: !active });
                 }}
                 className={cn(
-                  "px-2.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer border",
+                  "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer border",
                   active
                     ? "bg-primary text-primary-foreground border-primary shadow-2xs"
                     : "bg-muted/50 text-foreground/80 border-transparent hover:bg-accent hover:text-accent-foreground"
                 )}
               >
+                {active && <Check className="h-3 w-3" aria-hidden="true" />}
                 {preset.label}
               </button>
             );
@@ -186,6 +155,7 @@ export function FilterControls({
               type="text"
               placeholder="Search by title..."
               value={filters.search}
+              readOnly={!isReady} // What is typed before the scripts have loaded would be lost
               onChange={(e) => onChange({ ...filters, search: e.target.value })}
               className="pl-8 pr-7 h-9 bg-background/60"
             />
@@ -208,7 +178,7 @@ export function FilterControls({
             Goldilocks Tier
           </label>
           <Select
-            value={filters.paretoFilter}
+            value={tier}
             onValueChange={(value: ParetoFilter) => {
               onChange({ ...filters, paretoFilter: value });
               posthog.capture("filter_applied", { filter_type: "pareto", filter_value: value });
@@ -219,7 +189,12 @@ export function FilterControls({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="pareto-only">Goldilocks #1 only</SelectItem>
-              <SelectItem value="pareto-and-near">Goldilocks & Near</SelectItem>
+              <SelectItem
+                value="pareto-and-near"
+                disabled={isNearTierOff}
+              >
+                Goldilocks & Near
+              </SelectItem>
               <SelectItem value="all">All matching</SelectItem>
             </SelectContent>
           </Select>
@@ -391,6 +366,9 @@ export function FilterControls({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
+              {anchorGame && (
+                <SelectItem value="similarity-desc">Most like {anchorGame.name}</SelectItem>
+              )}
               <SelectItem value="pareto-desc">Goldilocks Score (best first)</SelectItem>
               <SelectItem value="bayesaverage-desc">Rating (high → low)</SelectItem>
               <SelectItem value="bayesaverage-asc">Rating (low → high)</SelectItem>
@@ -436,6 +414,7 @@ export function FilterControls({
           </span>
           <GameAnchorPicker
             games={games}
+            searchGames={searchGames}
             anchorGame={anchorGame}
             onSelect={onAnchorSelect}
             onClear={onAnchorClear}

@@ -38,7 +38,7 @@ export function ShortlistBar({
       posthog.capture("shortlist_shared", { game_count: games.length });
     } catch {
       // Fallback if clipboard is unavailable
-      window.history.replaceState(null, "", `/?shortlist=${ids}`);
+      window.prompt("Copy this link to share your shortlist:", url);
     }
   };
 

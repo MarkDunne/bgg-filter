@@ -19,24 +19,24 @@ export const PLAYER_PAGES: LandingPageConfig[] = [
     slug: "solo",
     group: "players",
     label: "Solo (1 Player)",
-    title: "Best Solo Board Games by Complexity",
+    title: "Best Solo Board Games, by Player Vote",
     h1: "Best Solo Board Games",
     description:
-      "Discover the highest-rated 1-player board games at every complexity level using our Goldilocks Score. Filter top solo-recommended BoardGameGeek titles.",
+      "Board games that BoardGameGeek voters call best for one player. Compare them by complexity, play time and rating, or add others that also play well solo.",
     intro:
-      "Every game below is community-recommended for solo play on BoardGameGeek, ranked by our Goldilocks Score so you can pick the exact rules weight you want for a solo session.",
-    initialFilters: { playerCount: 1, paretoFilter: "all" },
+      "We start with the games voted best for solo play on BoardGameGeek, ranked by our Goldilocks Score so you can pick the exact rules weight you want for a solo session.",
+    initialFilters: { playerCount: 1, bestPlayersOnly: true, paretoFilter: "all" },
   },
   ...[2, 3, 4, 5, 6].map((n) => ({
     path: `/players/${n}-players`,
     slug: `${n}-players`,
     group: "players" as const,
     label: `${n} Players`,
-    title: `Best ${n}-Player Board Games by Complexity`,
+    title: `Best ${n}-Player Board Games, by Player Vote`,
     h1: `Best ${n}-Player Board Games`,
-    description: `Find the best-rated board games recommended for ${n} players, balanced by complexity and BoardGameGeek rating with the Goldilocks Score.`,
-    intro: `Filtered to board games specifically recommended for ${n} players on BoardGameGeek. Use the scatter plot and filters below to dial in your group's preferred complexity, theme, and play time.`,
-    initialFilters: { playerCount: n, paretoFilter: "all" as const },
+    description: `Board games that BoardGameGeek voters call best with ${n} players. Compare them by complexity, play time and rating, or add others that also play well with ${n}.`,
+    intro: `We start with the games voted best with ${n} players on BoardGameGeek. Use the scatter plot and filters below to dial in your group's preferred complexity, theme, and play time.`,
+    initialFilters: { playerCount: n, bestPlayersOnly: true, paretoFilter: "all" as const },
   })),
 ];
 

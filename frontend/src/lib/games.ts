@@ -1,4 +1,5 @@
 import { Game, DatasetMeta } from "@/types/game";
+import { keepCountsOnBox } from "./player-counts";
 import rawGames from "@/data/games.json";
 import rawMeta from "@/data/meta.json";
 
@@ -15,6 +16,8 @@ export const ALL_GAMES: Game[] = (rawGames as Array<Record<string, unknown>>).ma
   return {
     ...game,
     yearpublished,
+    bestwith: keepCountsOnBox(game.bestwith, game),
+    recommendedwith: keepCountsOnBox(game.recommendedwith, game),
     goldilocks_score: Number(g.goldilocks_score ?? g.pareto_rank ?? MAX_GOLDILOCKS_RANK + 1),
   };
 });
