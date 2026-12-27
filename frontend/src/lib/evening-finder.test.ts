@@ -238,6 +238,19 @@ test("two to six people who want a deep game get three that fit", () => {
   }
 });
 
+test("nobody is offered a contest for a team game, a duel that needs a crowd, or quiet for a crowd that didn't ask", () => {
+  const names = (answers: Answers) => findGames(games, answers).picks.map(({ game }) => game.name);
+  const six = findGames(games, { players: "6", time: "evening", evening: "together", depth: "deep" });
+  assert.ok(six.picks.every(({ game }) => game.evenings.includes("together")), six.picks.map(({ game }) => game.name).join());
+  assert.ok(!names({ players: "2", time: "120", evening: "clash", depth: "deep" }).includes("Power Grid"));
+  assert.ok(!names({ time: "60", evening: "clash", depth: "medium" }).includes("Captain Sonar"));
+  for (const players of ["8", "9", "10"]) {
+    const { picks } = findGames(games, { players });
+    assert.ok(picks.every(({ game }) => game.evenings[0] !== "puzzle"), players);
+    assert.equal(findGames(games, { players, time: "60", evening: "puzzle" }).picks[0].evening, "puzzle");
+  }
+});
+
 test("picks that miss something come nearest first, and it is said when even the nearest is far off", () => {
   for (const answers of everyTable()) {
     const distances = findGames(games, answers).picks.map(({ distance }) => distance);
