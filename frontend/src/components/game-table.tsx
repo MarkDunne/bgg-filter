@@ -6,7 +6,8 @@ import { GameMetadata, PlayerRecommendations } from "./game-metadata";
 import { ExternalLink, ChevronDown, ChevronUp, Pin, Bookmark, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatYear } from "@/lib/games";
-import posthog from "posthog-js";
+import { TRACKED_DEPTHS } from "@/hooks/use-list-tracking";
+import { BggLink } from "./tracked-links";
 
 const MAX_DESCRIPTION_LENGTH = 420;
 
@@ -46,11 +47,16 @@ function GoldilocksBadge({ score }: { score: number }) {
   );
 }
 
+/** Lets useListTracking see how far down the list a visitor gets. */
+const depthMark = (position: number) =>
+  TRACKED_DEPTHS.includes(position) ? position : undefined;
+
 const truncate = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
 
 function MobileGameCard({
   game,
+  position,
   isExpanded,
   isShortlisted,
   onClick,
@@ -58,6 +64,7 @@ function MobileGameCard({
   onFindSimilar,
 }: {
   game: Game;
+  position: number;
   isExpanded: boolean;
   isShortlisted: boolean;
   onClick: () => void;
@@ -67,7 +74,10 @@ function MobileGameCard({
   const ChevronIcon = isExpanded ? ChevronUp : ChevronDown;
 
   return (
-    <div className="rounded-xl border bg-card shadow-2xs overflow-hidden">
+    <div
+      data-depth={depthMark(position)}
+      className="rounded-xl border bg-card shadow-2xs overflow-hidden"
+    >
       <div className="flex items-start p-3.5 gap-2">
         <button
           type="button"
@@ -147,23 +157,15 @@ function MobileGameCard({
           )}
           <GameMetadata game={game} showPlayersTime={false} />
           <div className="flex flex-wrap items-center gap-4 pt-1">
-            <a
-              href={game.link}
-              target="_blank"
-              rel="noopener noreferrer"
+            <BggLink
+              game={game}
+              location="mobile_card"
+              position={position}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-              onClick={(e) => {
-                e.stopPropagation();
-                posthog.capture("external_link_clicked", {
-                  game_id: game.id,
-                  game_name: game.name,
-                  link_location: "mobile_card",
-                });
-              }}
             >
               View on BoardGameGeek
               <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+            </BggLink>
             <button
               type="button"
               onClick={onFindSimilar}
@@ -198,10 +200,11 @@ export function GameTable({
     <>
       {/* Mobile list */}
       <div className="sm:hidden space-y-2.5">
-        {games.map((game) => (
+        {games.map((game, index) => (
           <MobileGameCard
             key={game.id}
             game={game}
+            position={index + 1}
             isExpanded={game.id === mobileSelectedGame}
             isShortlisted={shortlistSet.has(game.id)}
             onClick={() => onMobileClick(game.id)}
@@ -227,7 +230,7 @@ export function GameTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {games.map((game) => {
+              {games.map((game, index) => {
                 const isHighlighted = game.id === highlightedGame;
                 const isPinned = game.id === pinnedGame;
                 const isShortlisted = shortlistSet.has(game.id);
@@ -235,6 +238,7 @@ export function GameTable({
                   <TableRow
                     key={game.id}
                     ref={(el) => setRowRef(game.id, el)}
+                    data-depth={depthMark(index + 1)}
                     className={cn(
                       "cursor-pointer transition-colors group",
                       isHighlighted && "bg-accent/70",
@@ -256,23 +260,15 @@ export function GameTable({
                         )}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <a
-                              href={game.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                posthog.capture("external_link_clicked", {
-                                  game_id: game.id,
-                                  game_name: game.name,
-                                  link_location: "desktop_table",
-                                });
-                              }}
+                            <BggLink
+                              game={game}
+                              location="desktop_table"
+                              position={index + 1}
                               className="font-medium text-foreground truncate hover:text-primary transition-colors block min-w-0"
                               aria-label={`${game.name} — opens BoardGameGeek in new tab`}
                             >
                               {game.name}
-                            </a>
+                            </BggLink>
                             {isPinned && (
                               <Pin className="h-3 w-3 text-primary shrink-0" aria-label="Pinned" />
                             )}

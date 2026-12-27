@@ -1,5 +1,6 @@
 "use client";
 
+import type { Properties } from "posthog-js";
 import { Filters, Game } from "@/types/game";
 import { Button } from "@/components/ui/button";
 import { SearchResult } from "@/lib/search-games";
@@ -20,6 +21,8 @@ interface ResultsNoteProps {
   onChange: (patch: Partial<Filters>) => void;
   onClearSearch: () => void;
   onSearchEverything: () => void;
+  /** Reports a change to the list, with the number of games it leaves. */
+  onTrack: (event: string, properties: Properties) => void;
   onReset: () => void;
 }
 
@@ -35,7 +38,10 @@ function NoteButton({ onClick, children }: { onClick: () => void; children: Reac
   );
 }
 
-/** Says why the list holds what it holds, and offers the way out when that isn't what was meant. */
+/**
+ * Says why the list holds what it holds, and offers the way out when that isn't what was meant.
+ * "ph-mask" hides the visitor's own words in session replays.
+ */
 export function ResultsNote({
   games,
   filters,
@@ -48,8 +54,22 @@ export function ResultsNote({
   onChange,
   onClearSearch,
   onSearchEverything,
+  onTrack,
   onReset,
 }: ResultsNoteProps) {
+  const handleSearchEverything = (button: string) => {
+    onSearchEverything();
+    onTrack("search_widened", { button });
+  };
+  const handleBestOnly = (bestPlayersOnly: boolean) => {
+    onChange({ bestPlayersOnly });
+    onTrack("best_players_toggled", {
+      best_only: bestPlayersOnly,
+      player_count: filters.playerCount,
+      method: "list_note",
+    });
+  };
+
   const query = filters.search.trim();
   const shownIds = new Set(games.map((game) => game.id));
   const hidden = search?.games.filter((game) => !shownIds.has(game.id)) ?? [];
@@ -60,7 +80,9 @@ export function ResultsNote({
       : hidden.length > 0 && !search.isGuess
         ? [`Your other filters hide “${hidden[0].name}”`, "It’s in the list, but it doesn’t fit them."]
         : [
-            `No game called “${query}”`,
+            <>
+              No game called “<span className="ph-mask">{query}</span>”
+            </>,
             `Check the spelling. We only list BoardGameGeek’s top ${totalCount.toLocaleString()} games, so it may not be among them.${hidden.length > 0 ? " Your other filters hide the closest names." : ""}`,
           ];
     return (
@@ -69,7 +91,13 @@ export function ResultsNote({
         <p className="text-sm text-muted-foreground">{hint}</p>
         <div className="flex flex-wrap justify-center gap-2 pt-2">
           {hidden.length > 0 && (
-            <Button type="button" size="sm" onClick={onSearchEverything}>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() =>
+                handleSearchEverything(search?.isGuess ? "show_closest_names" : "show_it_anyway")
+              }
+            >
               {search?.isGuess ? "Show the closest names" : "Show it anyway"}
             </Button>
           )}
@@ -90,12 +118,19 @@ export function ResultsNote({
   if (search) {
     note = (
       <>
-        {search.isGuess && <>No title contains “{query}”. These are the closest names. </>}
+        {search.isGuess && (
+          <>
+            No title contains “<span className="ph-mask">{query}</span>”. These are the closest
+            names.{" "}
+          </>
+        )}
         {hidden.length > 0 && (
           <>
             Your other filters hide {hidden[0].name}
             {hidden.length > 1 && ` and ${hidden.length - 1} more`}.{" "}
-            <NoteButton onClick={onSearchEverything}>Search all games</NoteButton>
+            <NoteButton onClick={() => handleSearchEverything("search_all_games")}>
+              Search all games
+            </NoteButton>
           </>
         )}
         {isSearchingAll && (
@@ -114,14 +149,14 @@ export function ResultsNote({
     note = filters.bestPlayersOnly ? (
       <>
         Voted best with {players}.{" "}
-        <NoteButton onClick={() => onChange({ bestPlayersOnly: false })}>
+        <NoteButton onClick={() => handleBestOnly(false)}>
           Add games that also play well with {filters.playerCount}
         </NoteButton>
       </>
     ) : (
       <>
         Games that play well with {players}.{" "}
-        <NoteButton onClick={() => onChange({ bestPlayersOnly: true })}>
+        <NoteButton onClick={() => handleBestOnly(true)}>
           Only those voted best with {filters.playerCount}
         </NoteButton>
       </>
@@ -144,7 +179,16 @@ export function ResultsNote({
           {games.length === 1
             ? "The best rated for its weight."
             : `The ${games.length} best rated for their weight.`}{" "}
-          <NoteButton onClick={() => onChange({ paretoFilter: "all" })}>
+          <NoteButton
+            onClick={() => {
+              onChange({ paretoFilter: "all" });
+              onTrack("filter_applied", {
+                filter_type: "pareto",
+                filter_value: "all",
+                method: "list_note",
+              });
+            }}
+          >
             Show all {matchCount.toLocaleString()}
           </NoteButton>
           .{" "}
