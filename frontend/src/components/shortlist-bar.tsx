@@ -5,7 +5,7 @@ import { Game } from "@/types/game";
 import { Button } from "@/components/ui/button";
 import { Bookmark, Check, Share2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import posthog from "posthog-js";
+import { track } from "@/lib/analytics";
 
 interface ShortlistBarProps {
   games: Game[];
@@ -31,15 +31,17 @@ export function ShortlistBar({
   const handleCopyLink = async () => {
     const ids = games.map((g) => g.id).join(",");
     const url = `${window.location.origin}/?shortlist=${ids}`;
+    let method = "copied";
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-      posthog.capture("shortlist_shared", { game_count: games.length });
     } catch {
       // Fallback if clipboard is unavailable
+      method = "prompt";
       window.prompt("Copy this link to share your shortlist:", url);
     }
+    track("shortlist_shared", { game_count: games.length, method });
   };
 
   return (

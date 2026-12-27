@@ -258,6 +258,16 @@ export function hasActiveFilters(filters: Filters, defaults: Filters): boolean {
   return filtersToSearchParams(filters, defaults).toString() !== "";
 }
 
+/** Names the filters in force, other than the search and the order, that a visitor has changed. */
+export function changedFilters(filters: Filters, defaults: Filters): string[] {
+  if (filters.searchAll) return [];
+  return (Object.keys(filters) as Array<keyof Filters>).filter(
+    (name) =>
+      !["search", "sortBy", "sortOrder"].includes(name) &&
+      String(filters[name]) !== String(defaults[name])
+  );
+}
+
 /** Says in the address that a filter is off, where the page itself has it on by default. */
 const ANY = "any";
 

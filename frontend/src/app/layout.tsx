@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ExperimentScript } from "@/components/experiment-script";
 import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { SITE_URL, SITE_NAME, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/site";
+import { PageViews } from "@/components/page-views";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -134,6 +135,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
+        <PageViews />
         {children}
       </body>
     </html>

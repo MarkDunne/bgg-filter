@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { Filters, Game } from "@/types/game";
 import {
   appliedFilters,
+  changedFilters,
   createDefaultFilters,
   filterGames,
   filtersFromSearchParams,
@@ -166,6 +167,24 @@ test("filters survive the trip through the address, on every kind of page", () =
     }
     assert.equal(filtersToSearchParams(page, page).toString(), "");
   }
+});
+
+test("the filters that a visitor changed are named, but not the search or the order", () => {
+  assert.deepEqual(changedFilters(twoPlayerPage, twoPlayerPage), []);
+  const chosen: Filters = {
+    ...twoPlayerPage,
+    search: "Catan",
+    sortBy: "complexity",
+    bestPlayersOnly: false,
+    ratingRange: [7, 10],
+    mechanics: ["Dice Rolling"],
+  };
+  assert.deepEqual(changedFilters(chosen, twoPlayerPage).sort(), [
+    "bestPlayersOnly",
+    "mechanics",
+    "ratingRange",
+  ]);
+  assert.deepEqual(changedFilters({ ...chosen, searchAll: true }, twoPlayerPage), []);
 });
 
 test("a time limit leaves out games without a known playing time", () => {

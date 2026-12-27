@@ -24,7 +24,7 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import { GameAnchorPicker } from "./game-anchor-picker";
 import { Check, Search, RotateCcw, X, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import posthog from "posthog-js";
+import type { Properties } from "posthog-js";
 
 interface FilterControlsProps {
   games: Game[];
@@ -39,6 +39,8 @@ interface FilterControlsProps {
   onSearch: (text: string) => void;
   onChange: (filters: Filters) => void;
   onReset: () => void;
+  /** Reports a change to the filters, with the number of games it leaves. */
+  onTrack: (event: string, properties: Properties) => void;
   hasActive: boolean;
   isRecalculated: boolean;
   categories: string[];
@@ -60,6 +62,7 @@ export function FilterControls({
   onSearch,
   onChange,
   onReset,
+  onTrack,
   hasActive,
   isRecalculated,
   categories,
@@ -78,6 +81,16 @@ export function FilterControls({
   const isSearching = filters.search.trim() !== "";
   const isNearTierOff = effectiveTier({ ...filters, paretoFilter: "pareto-and-near" }) === "all";
 
+  const handleBestOnly = (bestPlayersOnly: boolean) => {
+    if (bestPlayersOnly === filters.bestPlayersOnly) return;
+    onChange({ ...filters, bestPlayersOnly });
+    onTrack("best_players_toggled", {
+      best_only: bestPlayersOnly,
+      player_count: filters.playerCount,
+      method: "switch",
+    });
+  };
+
   return (
     <div className="rounded-xl border bg-card/95 shadow-xs p-4 space-y-3.5">
       {/* Row 1: Quick presets + result counter + reset */}
@@ -93,7 +106,7 @@ export function FilterControls({
                 aria-pressed={active}
                 onClick={() => {
                   onChange(togglePreset(filters, preset, defaults, createDefaultFilters(ratingBounds)));
-                  posthog.capture("preset_applied", { preset: preset.id, active: !active });
+                  onTrack("preset_applied", { preset: preset.id, active: !active });
                 }}
                 className={cn(
                   "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer border",
@@ -109,10 +122,11 @@ export function FilterControls({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 ml-auto">
+        {/* Stays one line on phones, so that the filters below it never jump */}
+        <div className="flex min-h-7 flex-wrap items-center gap-2 ml-auto">
           {isRecalculated && (
             <span
-              className="inline-flex items-center gap-1 text-[11px] text-primary/90 bg-primary/8 px-2 py-0.5 rounded-full"
+              className="hidden sm:inline-flex items-center gap-1 text-[11px] text-primary/90 bg-primary/8 px-2 py-0.5 rounded-full"
               title="Goldilocks Scores are dynamically recalculated for your active filters"
             >
               <Sparkles className="h-3 w-3" />
@@ -184,7 +198,7 @@ export function FilterControls({
             value={tier}
             onValueChange={(value: ParetoFilter) => {
               onChange({ ...filters, paretoFilter: value });
-              posthog.capture("filter_applied", { filter_type: "pareto", filter_value: value });
+              onTrack("filter_applied", { filter_type: "pareto", filter_value: value });
             }}
           >
             <SelectTrigger className="w-full h-9 bg-background/60" aria-labelledby="pareto-label">
@@ -213,7 +227,7 @@ export function FilterControls({
               <div className="inline-flex rounded-md border border-border bg-muted/50 p-0.5 text-[10px]">
                 <button
                   type="button"
-                  onClick={() => onChange({ ...filters, bestPlayersOnly: false })}
+                  onClick={() => handleBestOnly(false)}
                   className={cn(
                     "px-1.5 py-0.2 rounded-xs transition-colors cursor-pointer",
                     !filters.bestPlayersOnly
@@ -225,7 +239,7 @@ export function FilterControls({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onChange({ ...filters, bestPlayersOnly: true })}
+                  onClick={() => handleBestOnly(true)}
                   className={cn(
                     "px-1.5 py-0.2 rounded-xs transition-colors cursor-pointer",
                     filters.bestPlayersOnly
@@ -247,7 +261,7 @@ export function FilterControls({
                 playerCount,
                 bestPlayersOnly: playerCount === null ? false : filters.bestPlayersOnly,
               });
-              posthog.capture("player_count_filtered", { player_count: playerCount });
+              onTrack("player_count_filtered", { player_count: playerCount });
             }}
           >
             <SelectTrigger className="w-full h-9 bg-background/60" aria-labelledby="players-label">
@@ -274,7 +288,7 @@ export function FilterControls({
             onValueChange={(value) => {
               const maxPlayTime = value === "any" ? null : parseInt(value, 10);
               onChange({ ...filters, maxPlayTime });
-              posthog.capture("filter_applied", {
+              onTrack("filter_applied", {
                 filter_type: "max_play_time",
                 max_minutes: maxPlayTime,
               });
@@ -303,7 +317,7 @@ export function FilterControls({
             value={filters.yearFilter}
             onValueChange={(value: YearFilter) => {
               onChange({ ...filters, yearFilter: value });
-              posthog.capture("filter_applied", {
+              onTrack("filter_applied", {
                 filter_type: "year",
                 filter_value: value,
               });
@@ -330,7 +344,10 @@ export function FilterControls({
             selected={filters.categories}
             onChange={(next) => {
               onChange({ ...filters, categories: next });
-              posthog.capture("category_filter_changed", { category_count: next.length });
+              onTrack("category_filter_changed", {
+                category_count: next.length,
+                names: next,
+              });
             }}
             placeholder="Any category"
             className="w-full h-9 bg-background/60"
@@ -345,7 +362,10 @@ export function FilterControls({
             selected={filters.mechanics}
             onChange={(next) => {
               onChange({ ...filters, mechanics: next });
-              posthog.capture("mechanic_filter_changed", { mechanic_count: next.length });
+              onTrack("mechanic_filter_changed", {
+                mechanic_count: next.length,
+                names: next,
+              });
             }}
             placeholder="Any mechanic"
             className="w-full h-9 bg-background/60"
@@ -363,7 +383,7 @@ export function FilterControls({
             onValueChange={(value) => {
               const [sortBy, sortOrder] = value.split("-") as [SortBy, SortOrder];
               onChange({ ...filters, sortBy, sortOrder });
-              posthog.capture("sort_changed", { sort_by: sortBy, sort_order: sortOrder });
+              onTrack("sort_changed", { sort_by: sortBy, sort_order: sortOrder });
             }}
           >
             <SelectTrigger className="w-full h-9 bg-background/60" aria-labelledby="sort-label">
@@ -401,7 +421,7 @@ export function FilterControls({
               const range = v as [number, number];
               setDragComplexity(null);
               onChange({ ...filters, complexityRange: range });
-              posthog.capture("filter_applied", {
+              onTrack("filter_applied", {
                 filter_type: "complexity",
                 min_value: range[0],
                 max_value: range[1],
@@ -440,7 +460,7 @@ export function FilterControls({
               const range = v as [number, number];
               setDragRating(null);
               onChange({ ...filters, ratingRange: range });
-              posthog.capture("filter_applied", {
+              onTrack("filter_applied", {
                 filter_type: "rating",
                 min_value: range[0],
                 max_value: range[1],
