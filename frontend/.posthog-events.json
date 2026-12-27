@@ -90,6 +90,31 @@
     "file_path": "src/components/scatter-plot.tsx"
   },
   {
+    "event_name": "finder_started",
+    "description": "User gives the evening finder a first answer (properties: finder_location, first_question)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
+    "event_name": "finder_answered",
+    "description": "User picks an answer in the evening finder (properties: question, answer, and all answers so far)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
+    "event_name": "finder_results_shown",
+    "description": "The first of the finder's three picks was in view for a second after an answer (properties: picks, results_count, and all answers)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
+    "event_name": "game_opened",
+    "description": "User opens a game's details in the evening finder (properties: game_name, method, list_position, and all answers)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
+    "event_name": "external_link_clicked",
+    "description": "User follows a link to where a game's facts came from in the evening finder, with the left or middle button (properties: game_name, link_location \"finder\", link_host, click_type)",
+    "file_path": "src/components/evening-finder.tsx"
+  },
+  {
     "event_name": "category_filter_changed",
     "description": "User selects or deselects game categories",
     "file_path": "src/components/filter-controls.tsx"
