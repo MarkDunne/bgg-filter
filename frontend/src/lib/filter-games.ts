@@ -292,6 +292,9 @@ export const FILTER_PARAMS = [
   "category", "mechanic", "like", "sort", "order",
 ];
 
+/** Finds an address with filters or a shared list, as a regular expression. */
+export const HAS_FILTERS = `[?&](${[...FILTER_PARAMS, "shortlist"].join("|")})=`;
+
 /** Says in the address that a filter is off, where the page itself has it on by default. */
 const ANY = "any";
 

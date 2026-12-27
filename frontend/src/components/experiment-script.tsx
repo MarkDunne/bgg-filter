@@ -1,15 +1,21 @@
 import { assignVariants, RUNNING } from "@/lib/experiments";
 
-/** Goes first in <body>. Adds nothing to the page while no test is running. */
+/**
+ * Goes first in <body>. Adds nothing to the page while no test is running. Its styles hide the
+ * normal version from visitors with the test one, who see a pale block until the page is awake.
+ */
 export function ExperimentScript() {
   const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   if (RUNNING.length === 0 || !posthogKey) return null;
 
   const args = JSON.stringify([RUNNING, `ph_${posthogKey}_posthog`]).slice(1, -1);
-  const css = RUNNING.map(
-    (key) =>
-      `[data-test~="${key}"] [data-experiment="${key}"][data-variant="control"]{visibility:hidden}`
-  ).join("");
+  const css = RUNNING.map((key) => {
+    const waiting = `[data-test~="${key}"] [data-experiment="${key}"][data-variant="served"]`;
+    return (
+      `${waiting}{visibility:hidden}` +
+      `${waiting}::before{content:"";visibility:visible;display:block;height:20rem;border-radius:1rem;background:var(--muted)}`
+    );
+  }).join("");
 
   return (
     <>

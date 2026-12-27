@@ -1,6 +1,4 @@
-import { FILTER_PARAMS } from "@/lib/filter-games";
-
-const HAS_FILTERS = `[?&](${[...FILTER_PARAMS, "shortlist"].join("|")})=`;
+import { HAS_FILTERS } from "@/lib/filter-games";
 
 /**
  * Marks a visit through a link with filters before the page is drawn. The served list is then the
