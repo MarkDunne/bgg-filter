@@ -21,7 +21,7 @@ test("every rulebook has the facts that the page shows", () => {
   }
 });
 
-test("the page's main claim is true: only the two games called The Crew take longer to read", () => {
+test("the page's main claim is true: only the two games called The Crew take longer to read than a first game takes to play", () => {
   const longer = rows.filter((row) => row.share >= 1).map((row) => row.name);
   assert.deepEqual(longer.sort(), [
     "The Crew: Mission Deep Sea",

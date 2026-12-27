@@ -92,8 +92,9 @@ export default function RulebooksPage() {
           {H1}
         </h1>
         <p className="mt-2 leading-relaxed text-foreground/90">
-          {FINDING} Mission Deep Sea takes about {wholeMinutes(DEEP_SEA.readMinutes)} minutes to read,
-          and its rulebook says that the first few missions rarely take more than five.
+          {FINDING} The rules for a first mission of Mission Deep Sea take about{" "}
+          {wholeMinutes(DEEP_SEA.readMinutes)} minutes to read, and its rulebook says that the first
+          few missions rarely take more than five.
         </p>
         <p className="mt-2 leading-relaxed text-foreground/90">
           The median reading time is {middleMinutes} minutes, and the median share of the playing time
@@ -115,8 +116,7 @@ export default function RulebooksPage() {
             <strong className="font-semibold">Not counted:</strong> solo games, variants, optional
             help, strategy tips, later missions, summaries, background stories, credits, and words in
             pictures. Lists that explain single cards or tokens are left out if a game usually shows
-            only some of them. With all its modes and lists, The Gang would join The Crew: 21 minutes
-            to read and 20 to play.
+            only some of them.
           </p>
           <p>
             <strong className="font-semibold">Reading speed:</strong> {WORDS_PER_MINUTE} words a
