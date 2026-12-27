@@ -2,14 +2,14 @@
 
 import { ReactNode, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import posthog from "posthog-js";
-import type { ExperimentName, Variant } from "@/lib/experiments";
+import { LONGEST_WAIT, type ExperimentName, type Variant } from "@/lib/experiments";
 import { HAS_FILTERS } from "@/lib/filter-games";
 
 const neverChanges = () => () => {};
 
 /**
  * This visitor's version of a test, and a record that they saw it. Undefined means the normal
- * version, and not counted.
+ * version, without that record.
  */
 export function useVariant(name: ExperimentName, takesPart = true): Variant | undefined {
   const assigned = useSyncExternalStore(
@@ -58,11 +58,15 @@ export function ExperimentArea({
   useLayoutEffect(() => {
     let isGone = false;
     const isLeftOut = skipFilteredLinks && new RegExp(HAS_FILTERS).test(window.location.search);
-    (isLeftOut ? Promise.resolve(null) : loadTest().catch(() => null)).then((loaded) => {
-      if (!isGone) setTest(loaded);
-    });
+    const show = (loaded: ReactNode) => {
+      if (!isGone) setTest((current) => (current === undefined ? loaded : current));
+    };
+    // After a click inside the site, the limit in ExperimentScript has long passed
+    const timer = window.setTimeout(show, LONGEST_WAIT, null);
+    (isLeftOut ? Promise.resolve(null) : loadTest().catch(() => null)).then(show);
     return () => {
       isGone = true;
+      window.clearTimeout(timer);
     };
     // Only when the page opens: later, the address holds the visitor's own filters
     // eslint-disable-next-line react-hooks/exhaustive-deps

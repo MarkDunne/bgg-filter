@@ -13,6 +13,9 @@ export const RUNNING = (Object.keys(EXPERIMENTS) as ExperimentName[]).filter(
   (name) => EXPERIMENTS[name]
 );
 
+/** The longest that anyone waits for a version, in milliseconds. Then the page stays the normal one. */
+export const LONGEST_WAIT = 3000;
+
 declare global {
   interface Window {
     /** Version of each running test. Unset without storage, and once a page is too slow. */
@@ -31,7 +34,7 @@ declare global {
  *
  * It is sent to the browser as text: it can't use anything outside itself.
  */
-export function assignVariants(running: ExperimentName[], storageKey: string) {
+export function assignVariants(running: ExperimentName[], storageKey: string, longestWait: number) {
   try {
     let id = JSON.parse(window.localStorage.getItem(storageKey) || "{}").distinct_id;
     if (!id) id = window.__newVisitorId = crypto.randomUUID();
@@ -52,13 +55,13 @@ export function assignVariants(running: ExperimentName[], storageKey: string) {
       .filter((key) => variants[key] === "test")
       .join(" ");
 
-    // On a slow connection, nobody should wait for a version: a page that isn't awake after
-    // 3 seconds stays the normal one, and neither side counts this page view.
+    // On a slow connection, nobody should wait for a version: a page that isn't awake by then stays
+    // the normal one, in both groups. Pages opened later have the same limit in ExperimentArea.
     window.setTimeout(() => {
       if (!document.querySelector('[data-variant="served"]')) return;
       delete window.__variants;
       delete document.documentElement.dataset.test;
-    }, 3000);
+    }, longestWait);
   } catch {
     // No storage or an old browser: the normal version, left out of the count.
   }

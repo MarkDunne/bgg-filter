@@ -1,4 +1,4 @@
-import { assignVariants, RUNNING } from "@/lib/experiments";
+import { assignVariants, LONGEST_WAIT, RUNNING } from "@/lib/experiments";
 
 /**
  * Goes first in <body>. Adds nothing to the page while no test is running. Its styles hide the
@@ -8,7 +8,7 @@ export function ExperimentScript() {
   const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   if (RUNNING.length === 0 || !posthogKey) return null;
 
-  const args = JSON.stringify([RUNNING, `ph_${posthogKey}_posthog`]).slice(1, -1);
+  const args = JSON.stringify([RUNNING, `ph_${posthogKey}_posthog`, LONGEST_WAIT]).slice(1, -1);
   const css = RUNNING.map((key) => {
     const waiting = `[data-test~="${key}"] [data-experiment="${key}"][data-variant="served"]`;
     return (
