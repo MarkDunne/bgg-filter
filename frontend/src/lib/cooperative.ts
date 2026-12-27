@@ -44,6 +44,7 @@ const SIGNS_OF_OPPONENTS = [
 
 /** Checked in the rules: cooperative in the normal game, although a label above suggests otherwise. */
 export const COOPERATIVE_AFTER_ALL = new Map([
+  [205059, "Mansions of Madness: Second Edition"], // One team, though a card can change a player's aim
   [146652, "Legendary Encounters: An Alien Deck Building Game"], // The traitor is optional
   [214887, "CO₂: Second Chance"], // The rules teach the cooperative game first
   [336382, "Marvel United: X-Men"], // One player as the villain is an optional mode
