@@ -350,7 +350,7 @@ export interface Results {
   fitCount: number;
   /** Games that were put aside and would have fitted in full. */
   asideThatFit: string[];
-  /** Whether some picks miss what was asked, and even the nearest of those misses it by a lot. */
+  /** Whether some picks miss what was asked, and none of our games is near it, not even one put aside. */
   isFarOff: boolean;
 }
 
@@ -723,7 +723,6 @@ export function findGames(
     picks.splice(place, 1, ...(next ? [next] : []));
   }
 
-  const missed = picks.filter((m) => m.misses.length > 0);
   const isLeft = (m: Match) => !picks.includes(m) && !aside.has(m.game.name);
   return {
     picks,
@@ -732,6 +731,6 @@ export function findGames(
     close: missing.filter((m) => isLeft(m) && m.distance <= CLOSE_ENOUGH).slice(0, CLOSE_SHOWN),
     fitCount: fits.filter((m) => !aside.has(m.game.name)).length,
     asideThatFit: fits.filter((m) => aside.has(m.game.name)).map((m) => m.game.name),
-    isFarOff: missed.length > 0 && missed.every((m) => m.distance > CLOSE_ENOUGH),
+    isFarOff: picks.some((m) => m.misses.length > 0) && missing.every((m) => m.distance > CLOSE_ENOUGH),
   };
 }
