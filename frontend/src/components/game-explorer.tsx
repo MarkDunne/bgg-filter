@@ -21,6 +21,7 @@ import {
 } from "@/lib/games";
 import {
   appliedFilters,
+  changeFilters,
   createDefaultFilters,
   effectiveTier,
   filterGames,
@@ -113,6 +114,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     () => appliedFilters(listed.filters, unfiltered),
     [listed.filters, unfiltered]
   );
+  const shownFilters = appliedFilters(filters, unfiltered);
   const resultsRef = useRef<HTMLElement>(null);
   const knownAddress = useRef<string | null>(null);
 
@@ -137,6 +139,15 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
 
   // Before anyone can click. AddressWatcher starts later, and then covers navigations.
   useLayoutEffect(handleAddress, [handleAddress]);
+
+  // The right list is in, after a visit through a link with filters. It shows one frame after it
+  // has taken its place, so that nobody sees it move there.
+  useEffect(() => {
+    if (listed.isServedView) return;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => delete document.documentElement.dataset.filteredLink)
+    );
+  }, [listed.isServedView]);
 
   /** Keeps the filters in the address, for a reload or a shared link, without a navigation. */
   const writeAddress = useCallback(
@@ -190,25 +201,40 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     if (window.location.search.includes("shortlist=")) writeAddress(filters);
   }, [isSharedView, updateShortlist, writeAddress, filters]);
 
+  /** The controls stay in view on phones, so a list can be replaced from far down it. */
+  const showListStart = useCallback(() => {
+    const results = resultsRef.current;
+    if (!results) return;
+    const covered = parseFloat(getComputedStyle(results).scrollMarginTop); // By the search bar
+    if (results.getBoundingClientRect().top < covered) results.scrollIntoView();
+  }, []);
+
+  const handleShowResults = useCallback(() => {
+    showListStart();
+    resultsRef.current?.focus({ preventScroll: true });
+  }, [showListStart]);
+
   const handleFilterChange = useCallback(
     (next: Filters) => {
       setFilters(next);
+      showListStart();
       writeAddress(next, isSharedView && shortlistOnly ? shortlistIds : []);
     },
-    [writeAddress, isSharedView, shortlistOnly, shortlistIds]
+    [showListStart, writeAddress, isSharedView, shortlistOnly, shortlistIds]
   );
 
   const handleToggleShortlistOnly = useCallback(() => {
     const isOn = !shortlistOnly;
     setShortlistOnly(isOn);
+    showListStart();
     writeAddress(filters, isSharedView && isOn ? shortlistIds : []);
-  }, [shortlistOnly, isSharedView, shortlistIds, filters, writeAddress]);
+  }, [showListStart, shortlistOnly, isSharedView, shortlistIds, filters, writeAddress]);
 
   const handleAnchorSelect = useCallback(
     (game: Game) => {
       setShortlistOnly(false);
       const next: Filters = {
-        ...withSearch(listed.filters, ""),
+        ...withSearch(listFilters, ""), // From a search of all games, all games are compared
         likeGameId: game.id,
         complexityRange: getComplexityBandForGame(game.complexity),
         sortBy: "similarity",
@@ -217,16 +243,14 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
       setFilters(next);
       writeAddress(next);
       // The button may be far down a list that is about to be replaced
-      const results = resultsRef.current;
-      if (results && results.getBoundingClientRect().top < 0) results.scrollIntoView();
-      results?.focus({ preventScroll: true });
+      handleShowResults();
       posthog.capture("weight_anchored_to_game", {
         game_id: game.id,
         game_name: game.name,
         complexity: game.complexity,
       });
     },
-    [listed.filters, writeAddress]
+    [listFilters, writeAddress, handleShowResults]
   );
 
   const handleAnchorClear = useCallback(() => {
@@ -254,8 +278,9 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
       setShortlistIds(readSavedShortlist());
     }
     setFilters(defaults);
+    showListStart();
     writeAddress(defaults);
-  }, [writeAddress, defaults, isSharedView]);
+  }, [showListStart, writeAddress, defaults, isSharedView]);
 
   useEffect(() => {
     posthog.capture("page_viewed", {
@@ -319,25 +344,27 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
   );
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-2.5 sm:gap-4">
       <Suspense fallback={null}>
         <AddressWatcher onAddress={handleAddress} />
       </Suspense>
 
-      <section aria-label="Game Filters" className="space-y-3">
+      <section aria-label="Game Filters" className="max-sm:contents flex flex-col gap-3">
         <FilterControls
           games={games}
           searchGames={searchGames}
           isReady={!isServedView}
-          filters={appliedFilters(filters, unfiltered)}
+          filters={shownFilters}
           defaults={defaults}
           anchorGame={anchorGame}
           onAnchorSelect={handleAnchorSelect}
           onAnchorClear={handleAnchorClear}
           onSearch={(text) => handleFilterChange(withSearch(filters, text))}
-          onChange={handleFilterChange}
+          onChange={(next) => handleFilterChange(changeFilters(filters, shownFilters, next))}
           onReset={handleReset}
+          onShowResults={handleShowResults}
           hasActive={isFiltered}
+          isShortlistShown={shortlistOnly}
           isRecalculated={isRecalculated}
           categories={categories}
           mechanics={mechanics}
@@ -359,6 +386,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
       <section
         ref={resultsRef}
         tabIndex={-1}
+        data-served-list
         aria-label="Game Results"
         className="outline-none grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
       >

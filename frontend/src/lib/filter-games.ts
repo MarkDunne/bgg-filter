@@ -137,6 +137,23 @@ export function appliedFilters(filters: Filters, unfiltered: Filters): Filters {
 }
 
 /**
+ * Takes a change that the controls made to the applied filters over to the visitor's own. During a
+ * `searchAll` those are still there, only set aside, and the change turns them back on.
+ */
+export function changeFilters(filters: Filters, applied: Filters, next: Filters): Filters {
+  const changed = (Object.keys(next) as Array<keyof Filters>).filter(
+    (key) => next[key] !== applied[key]
+  );
+  // "Best with" belongs to the number of players that was chosen along with it
+  if (changed.includes("playerCount")) changed.push("bestPlayersOnly");
+  return {
+    ...filters,
+    ...Object.fromEntries(changed.map((key) => [key, next[key]])),
+    searchAll: false,
+  };
+}
+
+/**
  * Whether the filters still list only what a landing page's heading promises. Games that play well
  * with its number of players count too, since the page itself offers to add them.
  */
@@ -257,6 +274,12 @@ export function filterGames(
 export function hasActiveFilters(filters: Filters, defaults: Filters): boolean {
   return filtersToSearchParams(filters, defaults).toString() !== "";
 }
+
+/** Every name that filtersToSearchParams puts in the address. */
+export const FILTER_PARAMS = [
+  "search", "all", "show", "players", "best", "time", "year", "cmin", "cmax", "rmin", "rmax",
+  "category", "mechanic", "like", "sort", "order",
+];
 
 /** Says in the address that a filter is off, where the page itself has it on by default. */
 const ANY = "any";
