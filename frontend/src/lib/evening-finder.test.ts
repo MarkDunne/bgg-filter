@@ -45,6 +45,15 @@ test("every table gets three different games that its players can play", () => {
   }
 });
 
+test("a reading time is measured in the minutes that the visitor sees", () => {
+  for (const game of games) {
+    if (game.ruleWords === null) continue;
+    const minutes = Number(/(\d+) min to read/.exec(rulesText(game))![1]);
+    const [{ misses }] = findGames([game], { rules: "10" }).picks;
+    assert.equal(misses.length > 0, minutes > 10, `${game.name}: ${rulesText(game)}`);
+  }
+});
+
 test("a game for two or four is never suggested to three", () => {
   const quoridor = findGame("Quoridor");
   assert.equal(playersText(quoridor), "2 or 4 players");
@@ -97,7 +106,7 @@ test("a pick never hides what it misses, and comes only when too few games fit",
 });
 
 test("games without a rules length stay in sight when someone asks for short rules", () => {
-  const { unsure } = findGames(games, { players: "4", time: "60", rules: "15" });
+  const { unsure } = findGames(games, { players: "4", time: "60", rules: "10" });
   assert.ok(unsure.some(({ game }) => game.ruleWords === null));
   assert.ok(unsure.every(({ unknowns }) => unknowns.length > 0));
 });

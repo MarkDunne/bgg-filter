@@ -47,7 +47,7 @@ export async function generateMetadata(
 
 /** Common tables, answered in the page's own text by the same rules as the finder. */
 const TABLES: { title: string; answers: Answers }[] = [
-  { title: "A first game to buy, for four", answers: { players: "4", time: "60", rules: "15" } },
+  { title: "A first game to buy, for four", answers: { players: "4", time: "60", rules: "10" } },
   { title: "Two people with 45 minutes", answers: { players: "2", time: "45" } },
   { title: "Two people on the same side", answers: { players: "2", time: "60", evening: "together" } },
   { title: "A family with an eight-year-old", answers: { players: "4", time: "45", youngest: "8" } },
@@ -162,8 +162,10 @@ export default function FinderPage() {
               sources. A fact that wasn&apos;t found says &ldquo;not known&rdquo;.
             </p>
             <p>
-              <strong className="font-semibold">Length of the rules</strong> is a computer&apos;s count
-              of the words in the English rulebook, read at 240 words a minute. It is known for{" "}
+              <strong className="font-semibold">Length of the rules</strong> counts what a new
+              group has to read in the English rulebook before its first game, at 238 words a
+              minute, the average for adults. It leaves out harder modes, later missions and lists
+              to look things up in. It is known for{" "}
               {GAMES.filter((game) => game.ruleWords !== null).length} games so far.
             </p>
             <p>

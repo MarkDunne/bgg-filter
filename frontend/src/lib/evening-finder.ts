@@ -98,7 +98,7 @@ export const EXTRA_QUESTIONS: Question[] = [
     text: "How long will you read rules for?",
     options: [
       { value: "5", label: "5 min" },
-      { value: "15", label: "15 min" },
+      { value: "10", label: "10 min" },
       { value: "any", label: "Any length" },
     ],
   },
@@ -138,7 +138,16 @@ const YOUR_TIME: Record<string, string> = {
   "120": "two hours",
 };
 
-const READING_WORDS_PER_MINUTE = 240;
+/** The average for adults reading non-fiction in English: https://doi.org/10.1016/j.jml.2019.104047 */
+const READING_WORDS_PER_MINUTE = 238;
+
+/**
+ * Minutes of reading up to which rules are short, medium and long. The first two each hold a third
+ * of the games whose rulebooks we counted, and match the answers to the question about rules.
+ */
+const SHORT_RULES = 5;
+const MEDIUM_RULES = 10;
+const LONG_RULES = 20;
 
 function span(low: number, high: number): string {
   return low === high ? String(low) : `${low}–${high}`;
@@ -172,12 +181,15 @@ export function ageText(game: FinderGame): string {
   return game.age === null ? "age not known" : `age ${game.age}+`;
 }
 
+function readingMinutes(words: number): number {
+  return Math.max(1, Math.round(words / READING_WORDS_PER_MINUTE));
+}
+
 export function rulesText(game: FinderGame): string {
   if (game.ruleWords === null) return "length not known";
   // Counts from scanned rulebooks are a few percent out, so none is shown as exact.
   const words = Math.max(100, Math.round(game.ruleWords / 100) * 100);
-  const minutes = Math.ceil(game.ruleWords / READING_WORDS_PER_MINUTE);
-  return `about ${words.toLocaleString("en-GB")} words, ${minutes} min to read`;
+  return `about ${words.toLocaleString("en-GB")} words, ${readingMinutes(game.ruleWords)} min to read`;
 }
 
 export function awardText({ name, year, result }: FinderGame["awards"][number]): string {
@@ -369,19 +381,23 @@ function match(game: FinderGame, answers: Answers): Match | null {
   if (forChildren) score += youngest && youngest <= 8 ? 1 : -3;
 
   // Rules
-  const words = game.ruleWords;
-  const mostWords = Number(answers.rules) * READING_WORDS_PER_MINUTE;
-  if (mostWords && words === null) {
+  const reading = game.ruleWords === null ? null : readingMinutes(game.ruleWords);
+  const mostReading = Number(answers.rules);
+  if (mostReading && reading === null) {
     unknowns.push("We don't know how long its rules are.");
-  } else if (mostWords && words! > mostWords) {
+  } else if (mostReading && reading! > mostReading) {
     misses.push(`The rules are longer: ${rulesText(game)}.`);
     missedOn.push("rules");
-    distance += 1 + (words! / mostWords - 1) / 2;
-  } else if (words !== null && (mostWords || words < 1500)) {
+    distance += 1 + (reading! / mostReading - 1) / 2;
+  } else if (reading !== null && reading <= SHORT_RULES) {
     reasons.push(`Short rules: ${rulesText(game)}.`);
+  } else if (mostReading) {
+    reasons.push(`Rules within your ${mostReading} minutes: ${rulesText(game)}.`);
   }
-  if (words !== null) score += words < 1500 ? 0.5 : words < 3000 ? 0.3 : 0;
-  if (words !== null && words > 6000 && limit <= 60) score -= 0.7;
+  if (reading !== null) {
+    score += reading <= SHORT_RULES ? 0.5 : reading <= MEDIUM_RULES ? 0.3 : 0;
+    if (reading > LONG_RULES && limit <= 60) score -= 0.7;
+  }
 
   // Awards: the only sign of quality in these facts
   const awards = bestAwardFirst(game);
