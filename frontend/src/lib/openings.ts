@@ -17,7 +17,9 @@ import {
 
 export interface OpeningPick {
   name: string;
-  /** Follows the name: "is easy to learn". */
+  /** Follows the name in brackets: "two players only". */
+  note?: string;
+  /** Follows the name, and the note: "is easy to learn". */
   says: string;
 }
 
@@ -56,6 +58,9 @@ export const WRONG_EXAMPLES: Record<string, ReadonlyMap<number, string>> = {
   "Worker Placement": NOT_ABOUT_WORKER_PLACEMENT,
   "Area Majority / Influence": new Map([
     [115746, "War of the Ring: Second Edition"], // You take places by force, not by a majority
+    [187645, "Star Wars: Rebellion"], // The same
+    [162886, "Spirit Island"], // You defend the island together
+    [418059, "SETI"], // A space race, where majorities are one small part
   ]),
   "Territory Building": new Map([
     [115746, "War of the Ring: Second Edition"], // You conquer, and build nothing
@@ -73,7 +78,43 @@ export const WRONG_EXAMPLES: Record<string, ReadonlyMap<number, string>> = {
   Economic: new Map([
     [163412, "Patchwork"], // A puzzle for two that you pay for with buttons
   ]),
+  Income: new Map([
+    [172287, "Champions of Midgard"], // You fight monsters for glory
+  ]),
+  "Variable Player Powers": new Map([
+    [414317, "Harmonies"], // Only in a variant
+  ]),
+  "Industry / Manufacturing": new Map([
+    [258779, "Planet Unknown"], // A puzzle of tiles on a planet
+  ]),
+  "Take That": new Map([
+    [182028, "Through the Ages"], // You build a civilization, and attacks are one small part
+    [25613, "Through the Ages"], // The older edition
+  ]),
 };
+
+/** What is sold under this name isn't enough for all the players that BoardGameGeek gives it. */
+export const NEEDS_ANOTHER_BOX: ReadonlyMap<number, string> = new Map([
+  [277659, "Final Girl Core Box"], // Needs a Feature Film box
+  [40834, "Dominion: Intrigue"], // Since 2016, needs Dominion or its base cards
+  [121288, "Dixit: Journey"], // Now sold as cards alone, for use with Dixit
+  [295564, "Unmatched Game System"], // The whole series, and no box of its own
+  [366161, "Wingspan Asia"], // Enough for two. More players need Wingspan
+  [77423, "The Lord of the Rings: The Card Game"], // Enough for two. More need a second copy
+  [243, "Advanced Squad Leader"], // A rulebook, to use with a module that has the maps and counters
+  [463, "Magic: The Gathering"], // Each player brings a deck
+  [387866, "Star Wars: Unlimited"], // The same. A starter box has two
+]);
+
+/** Without this, "Just One is easier than most of these" sounds like "only one is easier". */
+const NOTES: ReadonlyMap<number, string> = new Map([[254640, "a party game"]]);
+
+/** BoardGameGeek leaves "Pandemic" out of the names of these. */
+const FAMILIES: ReadonlyMap<string, string> = new Map([
+  ["Iberia", "Pandemic"],
+  ["Fall of Rome", "Pandemic"],
+  ["Reign of Cthulhu", "Pandemic"],
+]);
 
 const byRating = (a: Game, b: Game) => b.bayesaverage - a.bayesaverage;
 
@@ -83,7 +124,7 @@ const isNearlyAll = (games: Game[], fits: Fits) =>
 /** "Pandemic Legacy: Season 1" and "Pandemic" are one family. So are two games of one licence. */
 function isSameFamily(a: string, b: string): boolean {
   const [short, long] = [a, b]
-    .map((name) => name.split(/:| [–-] | \(/)[0].toLowerCase())
+    .map((name) => (FAMILIES.get(name) ?? name).split(/:| [–-] | \(/)[0].toLowerCase())
     .sort((x, y) => x.length - y.length);
   return long === short || long.startsWith(`${short} `);
 }
@@ -145,10 +186,25 @@ function quickRules(games: Game[]): Rule[] {
 /**
  * Up to three of a page's games, in the order to name them. A page with fewer games names fewer,
  * and one without games names none. `label` is what the page is about, if that is a label.
+ *
+ * `forFewPlayers` is for a page about playing alone or with two. On the others, a game that three
+ * can't play suits few readers. It's named only if it's the best rated, or if nothing else is left.
  */
-export function pickGames(games: Game[], label?: { field: Field; name: string }): OpeningPick[] {
+export function pickGames(
+  games: Game[],
+  label?: { field: Field; name: string },
+  forFewPlayers = false
+): OpeningPick[] {
   const ranked = games.toSorted(byRating);
-  const examples = ranked.filter((game) => !(label && WRONG_EXAMPLES[label.name]?.has(game.id)));
+  const examples = ranked.filter(
+    (game) => !NEEDS_ANOTHER_BOX.has(game.id) && !(label && WRONG_EXAMPLES[label.name]?.has(game.id))
+  );
+  const suitsGroup: Fits = (game) => forFewPlayers || game.max_players > 2;
+  const pick = (game: Game, says: string): OpeningPick => {
+    const forFew = game.max_players === 1 ? "one player only" : "two players only";
+    const note = suitsGroup(game) ? NOTES.get(game.id) : forFew;
+    return { name: game.name, ...(note && { note }), says };
+  };
   const isAboutLabel: Fits = (game) =>
     !label ||
     ALWAYS_THE_POINT.has(label.name) ||
@@ -167,24 +223,25 @@ export function pickGames(games: Game[], label?: { field: Field; name: string })
   const others: OpeningPick[] = [];
   /** Names the best rated game that fits, unless its family is named already. False if none does. */
   const add = (rules: Rule[], candidates: Game[]): boolean => {
-    const taken = [best.name, ...others.map((pick) => pick.name)];
+    const taken = [best.name, ...others.map((other) => other.name)];
     const free = candidates.filter((game) => !taken.some((name) => isSameFamily(name, game.name)));
     for (const { fits, says } of rules) {
       const game = free.find(fits);
       if (game) {
-        others.push({ name: game.name, says });
+        others.push(pick(game, says));
         return true;
       }
     }
     return false;
   };
-  const good = examples.filter((game) => isAboutLabel(game) && game.bayesaverage >= WELL_RATED);
+  const suitable = examples.filter(suitsGroup);
+  const good = suitable.filter((game) => isAboutLabel(game) && game.bayesaverage >= WELL_RATED);
   add(easyRules(games), good);
   add(quickRules(games), good.filter(isOneEvening));
   const anyOther = [{ fits: () => true, says: "is worth a look too" }];
-  while (others.length < 2 && add(anyOther, examples)) continue;
+  while (others.length < 2 && (add(anyOther, suitable) || add(anyOther, examples))) continue;
 
-  const first = { name: best.name, says: praise };
+  const first = pick(best, praise);
   return isLong ? [...others, first] : [first, ...others];
 }
 
@@ -195,12 +252,16 @@ export function pickForPage(games: Game[], filters: Partial<Filters>): OpeningPi
   const label = (["categories", "mechanics"] as const)
     .map((field) => ({ field, name: filters[field]?.[0] }))
     .find((found): found is { field: Field; name: string } => found.name !== undefined);
-  return pickGames(listed, label);
+  const forFewPlayers =
+    (filters.playerCount ?? 3) <= 2 || label?.name === "Solo / Solitaire Game";
+  return pickGames(listed, label, forFewPlayers);
 }
 
 /** For a "games like" page, whose list starts with the closest match. */
 export function pickMatches(list: GameList): OpeningPick[] {
-  const matches = list.sections.flatMap((section) => section.groups.flatMap((g) => g.games));
+  const matches = list.sections
+    .flatMap((section) => section.groups.flatMap((group) => group.games))
+    .filter((match) => !NEEDS_ANOTHER_BOX.has(match.game.id));
   const picks: OpeningPick[] = [];
   for (const { fits, says } of [
     { fits: () => true, says: "is the closest match" },

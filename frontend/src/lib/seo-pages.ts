@@ -80,7 +80,7 @@ const COMPLEXITY_TEXTS: PageTexts[] = [
     description:
       "Find the best gateway and medium-light board games (BGG complexity 2.0–2.75). Meaningful decisions without heavy rulebooks.",
     intro:
-      "Medium-light games (complexity 2.0 to 2.75) hit the sweet spot for many game nights: rewarding tactical depth that you can still explain in 10 minutes.",
+      "Medium-light games (complexity 2.0 to 2.75) hit the sweet spot for many game nights: rewarding tactical depth without a long rules explanation.",
     initialFilters: { complexityRange: [2.0, 2.75], paretoFilter: "all" },
   },
   {
@@ -114,7 +114,7 @@ const COMPLEXITY_TEXTS: PageTexts[] = [
 export const COMPLEXITY_PAGES: LandingPageConfig[] = COMPLEXITY_TEXTS.map(complete);
 
 /**
- * How titles and descriptions name a category or mechanic, where adding
+ * How titles, headings and descriptions name a category or mechanic, where adding
  * "Board Games" to BoardGameGeek's own name reads badly or isn't what people
  * search for. Any name not listed here gets "<name> Board Games".
  */
@@ -129,6 +129,7 @@ const SEARCH_NAMES: Record<string, string> = {
   "Science Fiction": "Sci-Fi Board Games",
   Wargame: "Wargames",
   // Mechanics
+  "Action Points": "Action Point Board Games",
   "Area Majority / Influence": "Area Control & Majority Board Games",
   Contracts: "Board Games with Contracts",
   "Cooperative Game": "Cooperative Board Games",
@@ -138,9 +139,20 @@ const SEARCH_NAMES: Record<string, string> = {
   "Modular Board": "Board Games with a Modular Board",
   "Scenario / Mission / Campaign Game": "Campaign & Scenario Board Games",
   "Solo / Solitaire Game": "Board Games with a Solo Mode",
+  "Take That": "“Take That” Board Games",
   "Variable Player Powers": "Board Games with Variable Player Powers",
   "Variable Set-up": "Board Games with Variable Setup",
 };
+
+/**
+ * For breadcrumbs and the links at the foot of the page: the part of a search name that tells it
+ * from the others, such as "Solo Mode", "Card Games" or "Fantasy".
+ */
+const shortName = (searchName: string) =>
+  searchName
+    .replace(/ Board Games$/, "")
+    .replace(/^Board Games (with (an? )?)?/, "")
+    .replace(/^Action Point$/, "Action Points");
 
 function buildFacetPages(
   field: "categories" | "mechanics",
@@ -173,9 +185,9 @@ function buildFacetPages(
         path: `/${group}/${slug}`,
         slug,
         group,
-        label: name,
+        label: shortName(searchName),
         title: `Best ${searchName}, by Complexity`,
-        h1: `Best ${name} Board Games`,
+        h1: `Best ${searchName}`,
         description: `Compare the top ${count} ${searchName.toLowerCase()} by BoardGameGeek rating and complexity, and find the best fit for your group.`,
         intro: `Below are all ${count} games in BoardGameGeek’s ${TOP_GAMES} that it labels “${name}”. Compare their ratings and complexity, or narrow them down by players and time.`,
         initialFilters:

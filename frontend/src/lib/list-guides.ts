@@ -198,7 +198,7 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
       advice: [
         {
           heading: "A board each, or one for everybody?",
-          text: "In some games you each fill a board of your own, and hardly get in each other’s way. In others you all add to the same map, and one tile can spoil somebody’s plan. Decide which would suit your group.",
+          text: "In some games you each fill a board of your own, and compete mainly for the tiles. In others you all add to the same map, and one tile can spoil somebody’s plan. Decide which would suit your group.",
         },
         {
           heading: "Does someone take long turns?",
@@ -224,6 +224,7 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
   "/category/animals": {
     title: "Best Animal-Themed Board Games, Easy to Heavy",
     h1: "Best Animal Board Games",
+    label: "Animals",
     description:
       "Board games about animals, from birds and sea life to whole zoos. Grouped from easy to heavy, with play time, rating and best player count for each.",
     intro: `There’s an animal game for nearly every table, from a quick card game to running a zoo all evening. These are from BoardGameGeek’s ${TOP_GAMES}.`,

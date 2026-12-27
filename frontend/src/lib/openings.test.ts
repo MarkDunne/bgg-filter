@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { Filters, Game } from "@/types/game";
 import { createDefaultFilters, filterGames } from "./filter-games.ts";
 import { gamesLike } from "./game-lists.ts";
-import { WRONG_EXAMPLES, pickForPage, pickGames, pickMatches } from "./openings.ts";
+import { NEEDS_ANOTHER_BOX, WRONG_EXAMPLES, pickForPage, pickGames, pickMatches } from "./openings.ts";
 import { keepCountsOnBox } from "./player-counts.ts";
 
 // The real data, so run these after a data update too
@@ -60,11 +60,19 @@ function checkClaims(filters: Partial<Filters>, from = games) {
   const picks = pickForPage(from, filters);
   const page = JSON.stringify(filters);
   assert.equal(new Set(picks.map((pick) => pick.name)).size, picks.length, page);
-  for (const { name, says } of picks) {
+  const isForGroups =
+    (filters.playerCount ?? 3) > 2 && filters.mechanics?.[0] !== "Solo / Solitaire Game";
+  for (const { name, note, says } of picks) {
     const claims = CLAIMS.filter(([words]) => words.test(says));
     assert.ok(claims.length > 0, `${page}: nothing checks "${says}"`);
     const named = listed.filter((game) => game.name === name);
-    assert.ok(named.some((g) => claims.every(([, holds]) => holds(g, listed))), `${page}: ${name} ${says}`);
+    const game = named.find((g) => claims.every(([, holds]) => holds(g, listed)));
+    assert.ok(game, `${page}: ${name} ${says}`);
+    assert.ok(!NEEDS_ANOTHER_BOX.has(game.id), `${page}: ${name} needs another box`);
+    const most = game.max_players;
+    const isForFew = isForGroups && most <= 2;
+    assert.equal(note === "two players only", isForFew && most === 2, `${page}: ${name}`);
+    assert.equal(note === "one player only", isForFew && most === 1, `${page}: ${name}`);
   }
   return { picks, listed };
 }
@@ -103,6 +111,13 @@ test("a game that isn't an example of the page's label is never named, whatever 
   }
 });
 
+test("what we know about a game's box goes with the right game", () => {
+  for (const [id, name] of NEEDS_ANOTHER_BOX) {
+    const game = games.find((other) => other.id === id);
+    if (game) assert.ok(game.name.startsWith(name), `${id} is ${game.name}, not ${name}`);
+  }
+});
+
 const made = (name: string, bayesaverage: number, more: Partial<Game> = {}) =>
   ({
     id: name.length * 1000 + bayesaverage * 10,
@@ -110,6 +125,7 @@ const made = (name: string, bayesaverage: number, more: Partial<Game> = {}) =>
     bayesaverage,
     complexity: 3,
     playing_time: 120,
+    max_players: 4,
     categories: [],
     mechanics: [],
     ...more,
@@ -134,12 +150,51 @@ test("boxes of one family aren't named together", () => {
   const names = pickGames([
     made("Pandemic Legacy: Season 1", 8.5),
     made("Pandemic", 8, { complexity: 1.5 }),
+    made("Iberia", 7.9, { complexity: 1.5 }), // Pandemic: Iberia
     made("Azul", 7.5, { complexity: 1.7 }),
     made("Azul: Summer Pavilion", 7.4, { playing_time: 45 }),
     made("Quick", 7.2, { playing_time: 45 }),
     ...fillers,
   ]).map((pick) => pick.name);
   assert.deepEqual(names, ["Pandemic Legacy: Season 1", "Azul", "Quick"]);
+});
+
+test("a game for two is named to groups only as the best rated, or for want of others", () => {
+  const two = { max_players: 2 };
+  const picks = (forFewPlayers: boolean) =>
+    pickGames(
+      [
+        made("Best duel", 8.5, two),
+        made("Easy duel", 8, { ...two, complexity: 1.5 }),
+        made("Quick solo", 7.9, { max_players: 1, playing_time: 45 }),
+        made("Easy", 7.5, { complexity: 1.6 }),
+        made("Quick", 7.4, { playing_time: 45 }),
+        ...fillers,
+      ],
+      undefined,
+      forFewPlayers
+    );
+  assert.deepEqual(picks(false), [
+    { name: "Best duel", note: "two players only", says: "is the best rated" },
+    { name: "Easy", says: "is easy to learn" },
+    { name: "Quick", says: "fits in an hour" },
+  ]);
+  assert.deepEqual(picks(true), [
+    { name: "Best duel", says: "is the best rated" },
+    { name: "Easy duel", says: "is easy to learn" },
+    { name: "Quick solo", says: "fits in an hour" },
+  ]);
+  assert.deepEqual(pickGames([made("Group", 8), made("Alone", 6, { max_players: 1 })]), [
+    { name: "Group", says: "is the best rated" },
+    { name: "Alone", note: "one player only", says: "is worth a look too" },
+  ]);
+});
+
+test("a box that needs another one isn't named, even as the best rated", () => {
+  const [[id, name]] = NEEDS_ANOTHER_BOX;
+  const box = made(name, 9, { id, complexity: 1.5, playing_time: 30 });
+  assert.deepEqual(pickGames([box]), []);
+  assert.deepEqual(pickGames([box, made("Whole", 8)]), [{ name: "Whole", says: "is among the five best rated" }]);
 });
 
 test("a very long game comes last, with its time", () => {
