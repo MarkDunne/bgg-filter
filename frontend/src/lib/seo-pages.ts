@@ -1,5 +1,6 @@
 import { Filters } from "@/types/game";
 import { ALL_GAMES, slugify } from "./games";
+import { GUIDED_PAGES, type FinderPageGuide } from "./list-guides";
 import { QUESTION_PAGES } from "./question-pages";
 
 export interface LandingPageConfig {
@@ -12,32 +13,35 @@ export interface LandingPageConfig {
   description: string;
   intro: string;
   initialFilters: Partial<Filters>;
+  /** Tables and advice above the finder. */
+  guide?: FinderPageGuide;
 }
+
+/** Puts the texts from list-guides.ts in place of the standard ones, on the pages that have them. */
+const withGuide = (page: LandingPageConfig): LandingPageConfig => ({
+  ...page,
+  ...GUIDED_PAGES[page.path],
+});
 
 export const PLAYER_PAGES: LandingPageConfig[] = [
   {
+    ...GUIDED_PAGES["/players/solo"],
     path: "/players/solo",
     slug: "solo",
     group: "players",
     label: "Solo (1 Player)",
-    title: "Best Solo Board Games, by Player Vote",
-    h1: "Best Solo Board Games",
-    description:
-      "Board games that BoardGameGeek voters call best for one player. Compare them by complexity, play time and rating, or add others that also play well solo.",
-    intro:
-      "We start with the games voted best for solo play on BoardGameGeek, ranked by our Goldilocks Score so you can pick the exact rules weight you want for a solo session.",
     initialFilters: { playerCount: 1, bestPlayersOnly: true, paretoFilter: "all" },
   },
-  ...[2, 3, 4, 5, 6].map((n) => ({
+  ...[2, 3, 4, 5, 6].map((n) => withGuide({
     path: `/players/${n}-players`,
     slug: `${n}-players`,
-    group: "players" as const,
+    group: "players",
     label: `${n} Players`,
     title: `Best ${n}-Player Board Games, by Player Vote`,
     h1: `Best ${n}-Player Board Games`,
     description: `Board games that BoardGameGeek voters call best with ${n} players. Compare them by complexity, play time and rating, or add others that also play well with ${n}.`,
     intro: `We start with the games voted best with ${n} players on BoardGameGeek. Use the scatter plot and filters below to dial in your group's preferred complexity, theme, and play time.`,
-    initialFilters: { playerCount: n, bestPlayersOnly: true, paretoFilter: "all" as const },
+    initialFilters: { playerCount: n, bestPlayersOnly: true, paretoFilter: "all" },
   })),
 ];
 
@@ -232,7 +236,7 @@ export const MECHANIC_PAGES: LandingPageConfig[] = buildFacetPages(
   "mechanics",
   "mechanic",
   PUBLISHED_MECHANICS
-);
+).map(withGuide);
 
 export const ALL_LANDING_PAGES: LandingPageConfig[] = [
   ...PLAYER_PAGES,

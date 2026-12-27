@@ -3,7 +3,7 @@ import { computeGoldilocksScores } from "./filter-games.ts";
 import { findSimilarGames } from "./similar-games.ts";
 
 /*
- * The lists on the pages in question-pages.ts. They are worked out from the game data at build
+ * The lists on the pages in question-pages.ts and list-guides.ts. They are worked out from the game data at build
  * time, and groups without games are left out, so a data update can't leave a gap.
  */
 
@@ -50,6 +50,8 @@ const COMPLEXITY_BANDS = [
 /** A longer list than this shows only the first few games of each group. */
 const MAX_FULL_LIST = 40;
 const GAMES_PER_GROUP = 8;
+/** The pages with the finder on them hold the whole list there, so their tables are shorter. */
+const GAMES_PER_GROUP_ABOVE_FINDER = 5;
 
 const roundTo = (value: number, decimals: number) => Number(value.toFixed(decimals));
 /** BoardGameGeek gives a playing time of 0 where it has none. */
@@ -78,17 +80,44 @@ export function newestEditions(games: Game[]): Game[] {
 }
 
 /**
+ * Series in which no box has just the series' name. The start of a name isn't enough to tell them,
+ * since games that only share a licence, such as Star Wars, start alike too.
+ */
+const SERIES = [
+  "azul",
+  "clank!",
+  "disney villainous",
+  "dixit",
+  "eclipse",
+  "exit: the game",
+  "imperium",
+  "pandemic legacy",
+  "shadows of brimstone",
+  "sherlock holmes consulting detective",
+  "the crew",
+  "through the ages",
+  "unlock!",
+  "zombicide",
+];
+
+const isBoxOf = (name: string, series: string) =>
+  name === series || name.startsWith(`${series}:`) || name.startsWith(`${series} –`);
+
+function seriesOrName(game: Game): string {
+  const name = nameWithoutEdition(game.name);
+  return SERIES.find((series) => isBoxOf(name, series)) ?? name;
+}
+
+/**
  * Keeps the first box of each series, so that one game doesn't fill a table. "Aeon's End: Legacy"
  * belongs to the series of "Aeon's End", if that is in the list too.
  */
 export function firstOfEachSeries(games: Game[]): Game[] {
   const kept: Game[] = [];
-  const isBoxOf = (name: string, series: string) =>
-    name === series || name.startsWith(`${series}:`) || name.startsWith(`${series} –`);
   for (const game of games) {
-    const name = nameWithoutEdition(game.name);
+    const name = seriesOrName(game);
     const isRepeat = kept.some((other) => {
-      const otherName = nameWithoutEdition(other.name);
+      const otherName = seriesOrName(other);
       return isBoxOf(name, otherName) || isBoxOf(otherName, name);
     });
     if (!isRepeat) kept.push(game);
@@ -153,6 +182,9 @@ export const NOT_ABOUT_WORKER_PLACEMENT = new Map([
   [422674, "Saltfjord"],
   [298383, "Golem"],
   [192836, "The Colonists"], // You walk one pawn from place to place
+  [332290, "Stardew Valley"], // You move one pawn between places, and can share a place
+  [269207, "The Taverns of Tiefenthal"], // You put dice on your own board
+  [220520, "Caverna: Cave vs Cave"], // You take action tiles, and have no workers to place
 ]);
 
 /** Players are opponents by default here, and playing together is a variant or an extra mode. */
@@ -206,6 +238,69 @@ export function coopForTwo(games: Game[]): GameList {
     sections: withoutGaps([
       { heading: "An hour or less", groups: groups(chosen.filter(isShort)) },
       { heading: "Longer evenings", groups: groups(chosen.filter((g) => !isShort(g))) },
+    ]),
+    total: chosen.length,
+  };
+}
+
+function bestWith(games: Game[], count: number): ListedGame[] {
+  return rank(games.filter((game) => game.bestwith.includes(count)));
+}
+
+/** The games voted best with a number of players, from easy to heavy. */
+export function bestWithByComplexity(games: Game[], count: number): GameList {
+  const chosen = bestWith(games, count);
+  const groups = groupByComplexity(chosen, GAMES_PER_GROUP_ABOVE_FINDER);
+  return { sections: withoutGaps([{ heading: "The games", groups }]), total: chosen.length };
+}
+
+/** Heaviest first, so that it doesn't open with the same games as the page for beginners. */
+export function bestSolo(games: Game[]): GameList {
+  const { sections, total } = bestWithByComplexity(games, 1);
+  return {
+    sections: sections.map((section) => ({ ...section, groups: section.groups.toReversed() })),
+    total,
+  };
+}
+
+/** Two groups instead of four, so each shows more games. */
+const GAMES_PER_GROUP_FOR_SIX = 10;
+
+/** Most games for six are light, so the others come first, where they can be found. */
+export function bestWithSix(games: Game[]): GameList {
+  const chosen = bestWith(games, 6);
+  const isLight = ({ game }: ListedGame) => roundTo(game.complexity, 2) < 2;
+  const group = (heading: string, part: ListedGame[]) =>
+    createGroup(heading, part, GAMES_PER_GROUP_FOR_SIX);
+  return {
+    sections: withoutGaps([
+      {
+        heading: "The games",
+        groups: [
+          group("More to think about (complexity 2.0 and up)", chosen.filter((g) => !isLight(g))),
+          group("Party and other light games (under 2.0)", chosen.filter(isLight)),
+        ],
+      },
+    ]),
+    total: chosen.length,
+  };
+}
+
+export function cooperativeGames(games: Game[]): GameList {
+  const chosen = rank(games.filter(isCooperative));
+  const groups = groupByComplexity(chosen, GAMES_PER_GROUP_ABOVE_FINDER);
+  return { sections: withoutGaps([{ heading: "The games", groups }]), total: chosen.length };
+}
+
+/** The games with a Goldilocks Score of 1, from easy to heavy. */
+export function bestAtEveryLevel(games: Game[]): GameList {
+  const chosen = games
+    .filter((game) => game.goldilocks_score === 1)
+    .sort((a, b) => a.complexity - b.complexity)
+    .map((game) => ({ game, isBestForWeight: false })); // Said once, above the table
+  return {
+    sections: withoutGaps([
+      { heading: "Best rated at every level", groups: [createGroup("From easy to heavy", chosen)] },
     ]),
     total: chosen.length,
   };

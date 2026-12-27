@@ -5,7 +5,12 @@ import type { Game } from "@/types/game";
 import {
   MAINLY_COMPETITIVE,
   NOT_ABOUT_WORKER_PLACEMENT,
+  bestAtEveryLevel,
+  bestSolo,
+  bestWithByComplexity,
+  bestWithSix,
   coopForTwo,
+  cooperativeGames,
   firstOfEachSeries,
   gamesLike,
   newestEditions,
@@ -31,6 +36,11 @@ const LISTS: Record<string, (from: Game[]) => GameList> = {
   "co-op for 2": coopForTwo,
   "solo for beginners": soloForBeginners,
   "games like Ark Nova": (from) => gamesLike(from, arkNova),
+  solo: bestSolo,
+  "3 players": (from) => bestWithByComplexity(from, 3),
+  "5 players": (from) => bestWithByComplexity(from, 5),
+  "6 players": bestWithSix,
+  cooperative: cooperativeGames,
 };
 const groupsOf = (list: GameList) => list.sections.flatMap((section) => section.groups);
 const shown = (list: GameList) => groupsOf(list).flatMap((group) => group.games);
@@ -73,6 +83,7 @@ test("the two-player lists hold only games voted best with two", () => {
 test("games that only have the label are left out", () => {
   const cases = [
     [coopForTwo, MAINLY_COMPETITIVE],
+    [cooperativeGames, MAINLY_COMPETITIVE],
     [workerPlacementForTwo, NOT_ABOUT_WORKER_PLACEMENT],
   ] as const;
   for (const [build, leftOut] of cases) {
@@ -82,6 +93,54 @@ test("games that only have the label are left out", () => {
       assert.ok(game.name.startsWith(name), `${id} is ${game.name}, not ${name}`);
       // Alone, so that a long group can't hide it
       assert.equal(build([{ ...game, bestwith: [2] }]).total, 0, name);
+    }
+  }
+});
+
+test("the player pages hold only games voted best with their number, in the right group", () => {
+  const byCount = [
+    [1, bestSolo(games)],
+    [3, bestWithByComplexity(games, 3)],
+    [5, bestWithByComplexity(games, 5)],
+    [6, bestWithSix(games)],
+  ] as const;
+  for (const [count, list] of byCount) {
+    assert.ok(shown(list).every(({ game }) => game.bestwith.includes(count)), `${count}`);
+  }
+  // Heaviest first for solo, and lightest first for the others
+  const firstWeights = (list: GameList) => groupsOf(list).map((g) => g.games[0].game.complexity);
+  const solo = firstWeights(byCount[0][1]);
+  assert.deepEqual(solo, solo.toSorted((a, b) => b - a));
+  const five = firstWeights(byCount[2][1]);
+  assert.deepEqual(five, five.toSorted((a, b) => a - b));
+
+  const [deeper, light] = groupsOf(bestWithSix(games));
+  const show = (value: number) => Number(value.toFixed(2));
+  assert.ok(deeper.games.every(({ game }) => show(game.complexity) >= 2));
+  assert.ok(light.games.every(({ game }) => show(game.complexity) < 2));
+});
+
+test("the home page's table has exactly the games with a Goldilocks Score of 1", () => {
+  const found = shown(bestAtEveryLevel(games)).map(({ game }) => game);
+  assert.equal(found.length, games.filter((game) => game.goldilocks_score === 1).length);
+  assert.ok(found.length >= 5);
+  for (const [index, game] of found.entries()) {
+    assert.ok(index === 0 || game.complexity >= found[index - 1].complexity, game.name);
+    assert.ok(
+      !games.some((o) => o.bayesaverage > game.bayesaverage && o.complexity <= game.complexity),
+      game.name
+    );
+  }
+});
+
+test("no two pages open with more than half the same games", () => {
+  const firstTen = Object.entries(LISTS).map(
+    ([name, build]) => [name, shown(build(games)).slice(0, 10).map(({ game }) => game.id)] as const
+  );
+  for (const [i, [name, ids]] of firstTen.entries()) {
+    for (const [other, otherIds] of firstTen.slice(i + 1)) {
+      const both = ids.filter((id) => otherIds.includes(id)).length;
+      assert.ok(both <= 5, `${name} and ${other} share ${both}`);
     }
   }
 });
@@ -157,10 +216,12 @@ test("only the first box of a series is kept, and a shared licence isn't a serie
       "MicroMacro: Crime City – Full House",
       "Star Wars: Rebellion",
       "Star Wars: The Clone Wars",
+      "Pandemic Legacy: Season 1",
+      "Pandemic Legacy: Season 2",
     ].map(named)
   );
   assert.deepEqual(
     kept.map((game) => game.name),
-    ["Aeon's End: Legacy", "MicroMacro: Crime City", "Star Wars: Rebellion", "Star Wars: The Clone Wars"]
+    ["Aeon's End: Legacy", "MicroMacro: Crime City", "Star Wars: Rebellion", "Star Wars: The Clone Wars", "Pandemic Legacy: Season 1"]
   );
 });
