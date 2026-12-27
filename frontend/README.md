@@ -62,22 +62,43 @@ When fewer than three games fit, the picks that miss something come nearest firs
 A test shows each visitor one of two versions and records which one they saw. None is running unless its key is `true` in `src/lib/experiments.ts`.
 
 1. Add the test's key there with the value `false`.
-2. Wrap everything that differs or moves:
+2. Wrap everything that differs or moves, in a client component:
 
    ```tsx
-   <Experiment name="my-test" control={<Today />} test={<New />} />
+   <Experiment
+     name="my-test"
+     control={<Today />}
+     loadTest={async () => {
+       const { New } = await import("./new");
+       return <New />;
+     }}
+   >
+     <WhatBothHaveBelowIt />
+   </Experiment>
    ```
 
-   Where only behaviour differs, use `useVariant("my-test")`, which returns `"control"` or `"test"`.
+   Where only behaviour differs, use `useVariant("my-test")`, which returns `"control"`, `"test"`, or `undefined` for the normal version, not seen as part of the test.
 3. To start, set the key to `true` and deploy. To stop, set it to `false`, or delete the key and the losing version.
 
 Good to know:
 
 - The version is worked out in the browser from the visitor ID that PostHog already keeps in localStorage, so it stays the same on every visit and nothing new is stored. No PostHog feature flag is involved.
-- Robots, visitors without localStorage and pages whose scripts take over 3 seconds to arrive get the normal version and aren't counted. The served HTML always shows the normal version.
+- A visitor with the test version sees a pale block in its place until it is there. If that takes over 3 seconds, on the first page or after a click inside the site, they get the normal version. Without localStorage everyone does, and isn't counted.
+- The served HTML always shows the normal version. Robots aren't singled out: Google asks sites not to treat its robot differently, and PostHog and our counting query leave robots out.
+- While a test is off, the page carries only its switch, about 1 KB. `loadTest` fetches the rest.
 - If PostHog can't be reached, visitors still get their version, but nothing about them is recorded.
-- `experiment_viewed` says who saw a test, with `experiment` and `variant`. While a test runs, every event also has `$feature/<key>`, the property that PostHog's own Experiments page reads.
+- **Count people from their first `$pageview` with `$feature/<key>` on a page with the test**, not from `experiment_viewed`. While a test runs, every event has that property. Visitors who leave before the test version appears never send `experiment_viewed`, so counting from there would hide them and favour the test version.
+- `experiment_viewed` says who really saw a version, with `experiment` and `variant`. PostHog's own Experiments page starts from an event like it, so its numbers aren't ours.
+- Clicks are only comparable if both versions ask the same number of them. `is_game_page` on `external_link_clicked` is false for the finder's links that only back up a fact, and those don't count as going on to a game.
 - Don't change a test while it runs. Give the changed test a new key.
+
+### three-questions
+
+The finder above the list, against only the list, on the pages in `SHORT_FINDERS` (`src/lib/evening-finder.ts`): home, players, complexity, cooperative and solo. It asks three questions, and none that the page has already answered. Pages about a theme or another mechanic aren't in it, because the finder can't ask about those. A visit through a link with filters or a shared list isn't either.
+
+Each of its games has one link to the game's own page, as many clicks away as in the list: on the name in a wide window, and inside the opened game on a phone. Keep it that way, or the count isn't fair.
+
+On `external_link_clicked`, a click on one of the three games has `finder_location` "home" or "list_page". On the finder's own page it is "finder_page", and in the list there is none. The counting query holds these pages and the filters in `HAS_FILTERS` by name, so change it with them.
 
 ## The page on rulebook lengths
 

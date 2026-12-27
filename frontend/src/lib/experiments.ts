@@ -2,20 +2,26 @@
  * A/B tests, by key. `true` shows the test to visitors from the next deploy;
  * `false` gives everyone the normal version. See "A/B tests" in the README.
  */
-export const EXPERIMENTS: Record<string, boolean> = {};
+export const EXPERIMENTS = {
+  "three-questions": false,
+} satisfies Record<string, boolean>;
 
+export type ExperimentName = keyof typeof EXPERIMENTS;
 export type Variant = "control" | "test";
 
-export const RUNNING = Object.keys(EXPERIMENTS).filter((key) => EXPERIMENTS[key]);
+export const RUNNING = (Object.keys(EXPERIMENTS) as ExperimentName[]).filter(
+  (name) => EXPERIMENTS[name]
+);
+
+/** The longest that anyone waits for a version, in milliseconds. Then the page stays the normal one. */
+export const LONGEST_WAIT = 3000;
 
 declare global {
   interface Window {
-    /** Version of each running test. Unset for robots, and while no test runs. */
-    __variants?: Record<string, Variant>;
+    /** Version of each running test. Unset without storage, and once a page is too slow. */
+    __variants?: Partial<Record<ExperimentName, Variant>>;
     /** ID made for a first-time visitor, which PostHog then takes over. */
     __newVisitorId?: string;
-    /** Calls the tests off for this page view. Cleared once the page's scripts run. */
-    __variantsTimeout?: number;
   }
 }
 
@@ -23,28 +29,17 @@ declare global {
  * Picks this visitor's versions. Runs inline, before the page is drawn, so
  * nothing flickers and nothing waits for PostHog. The choice is worked out from
  * the ID that PostHog already keeps in localStorage, so it stays the same on
- * every visit and stores nothing new.
+ * every visit and stores nothing new. Robots get a version like anyone else:
+ * PostHog and the counting query leave them out.
  *
  * It is sent to the browser as text: it can't use anything outside itself.
  */
-export function assignVariants(running: string[], storageKey: string) {
+export function assignVariants(running: ExperimentName[], storageKey: string, longestWait: number) {
   try {
-    // Robots get the normal version: the ones that say so, and the ones whose
-    // window fills the whole screen, which the visitor count leaves out too.
-    if (
-      navigator.webdriver ||
-      /bot|crawl|spider|slurp|compatible;|headless|lighthouse|claude-agent|externalhit|externalagent|inspectiontool|googleother|preview|-user\//i.test(
-        navigator.userAgent
-      ) ||
-      window.innerHeight >= window.screen.height
-    ) {
-      return;
-    }
-
     let id = JSON.parse(window.localStorage.getItem(storageKey) || "{}").distinct_id;
     if (!id) id = window.__newVisitorId = crypto.randomUUID();
 
-    const variants: Record<string, Variant> = {};
+    const variants: Window["__variants"] = {};
     for (const key of running) {
       // FNV-1a, then a final mix so that two tests split visitors independently.
       let hash = 2166136261;
@@ -60,12 +55,15 @@ export function assignVariants(running: string[], storageKey: string) {
       .filter((key) => variants[key] === "test")
       .join(" ");
 
-    // On a slow connection, nobody should wait for a version: after 3 seconds
-    // everyone gets the normal page, and neither side counts this page view.
-    window.__variantsTimeout = window.setTimeout(() => {
+    // On a slow connection, nobody should wait for a version: a page that isn't awake by then stays
+    // the normal one, in both groups. A page opened by a click has its own limit, in ExperimentArea.
+    const firstPage = window.location.pathname;
+    window.setTimeout(() => {
+      if (window.location.pathname !== firstPage) return;
+      if (!document.querySelector('[data-variant="served"]')) return;
       delete window.__variants;
       delete document.documentElement.dataset.test;
-    }, 3000);
+    }, longestWait);
   } catch {
     // No storage or an old browser: the normal version, left out of the count.
   }

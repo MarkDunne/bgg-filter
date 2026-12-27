@@ -13,8 +13,6 @@ if (internal !== null) {
   window.history.replaceState(window.history.state, "", address);
 }
 
-window.clearTimeout(window.__variantsTimeout);
-
 posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
   api_host: "/ingest",
   ui_host: "https://eu.posthog.com",

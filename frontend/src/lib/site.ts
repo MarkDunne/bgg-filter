@@ -6,3 +6,6 @@ export const SITE_DESCRIPTION =
 
 /** The evening finder: "What board game should I play?" */
 export const FINDER_PATH = "/what-board-game-should-i-play";
+
+/** The id of the list of games on a page with the finder above it. */
+export const FULL_LIST_ID = "full-list";

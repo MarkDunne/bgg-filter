@@ -7,10 +7,13 @@ import {
   EXTRA_QUESTIONS,
   DRAWS,
   findGames,
+  gamePage,
   MAIN_QUESTIONS,
   parsePutAside,
   playersText,
   rulesText,
+  SHORT_FINDERS,
+  shortQuestions,
   timeText,
   type Answers,
   type FinderGame,
@@ -285,4 +288,24 @@ test("answers survive the address, and anything else in it is ignored", () => {
     assert.equal(answersFromAddress(address).draw, undefined);
   }
   assert.equal(answersToAddress({}), "");
+});
+
+test("above a list, the finder asks three questions that the page hasn't answered", () => {
+  const asked = (path: string) => shortQuestions(SHORT_FINDERS[path]).map(({ id }) => id);
+  assert.deepEqual(asked("/"), ["players", "time", "depth"]);
+  assert.deepEqual(asked("/players/5-players"), ["time", "depth", "evening"]);
+  assert.deepEqual(asked("/complexity/heavy"), ["players", "time", "evening"]);
+  assert.deepEqual(asked("/mechanic/cooperative-game"), ["players", "time", "depth"]);
+  for (const [path, { given }] of Object.entries(SHORT_FINDERS)) {
+    const questions = asked(path);
+    assert.equal(questions.length, 3, path);
+    assert.ok(questions.every((id) => given[id] === undefined), path);
+    assert.ok(findGames(games, given).fitCount >= 3, path);
+  }
+});
+
+test("every game leads to one page, and never to a missing one", () => {
+  for (const game of games) assert.ok(gamePage(game), game.name);
+  assert.equal(gamePage(findGame("Wingspan"))!.text, "View on stonemaiergames.com");
+  assert.equal(gamePage(findGame("Sky Team"))!.text, "View its rulebook");
 });

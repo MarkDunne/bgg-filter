@@ -3,11 +3,14 @@
 import { ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import {
+  ArrowDown,
   Blocks,
   BookOpen,
   ChevronDown,
+  ChevronRight,
   CircleHelp,
   Dices,
+  ExternalLink,
   Handshake,
   Hourglass,
   LucideIcon,
@@ -19,6 +22,7 @@ import {
   Undo2,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import FINDER_GAMES from "@/data/finder-games.json";
 import { usePutAside } from "@/hooks/use-put-aside";
 import { ClickType, onFollow, SEND_NOW, track } from "@/lib/analytics";
@@ -36,6 +40,8 @@ import {
   EXTRA_QUESTIONS,
   findGames,
   FinderGame,
+  gamePage,
+  hostText,
   MAIN_QUESTIONS,
   Match,
   playersText,
@@ -43,8 +49,11 @@ import {
   QuestionId,
   Results,
   rulesText,
+  ShortFinder,
+  shortQuestions,
   timeText,
 } from "@/lib/evening-finder";
+import { FINDER_PATH, FULL_LIST_ID } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const GAMES = FINDER_GAMES as FinderGame[];
@@ -72,9 +81,13 @@ interface EveningFinderProps {
    * whose address already means something else, like the home page.
    */
   keepInAddress?: boolean;
+  /** Asks fewer questions and shows only the three games, for a page with a list of its own. */
+  short?: ShortFinder;
 }
 
-export function EveningFinder({ location, keepInAddress = false }: EveningFinderProps) {
+const NOTHING: Answers = {};
+
+export function EveningFinder({ location, keepInAddress = false, short }: EveningFinderProps) {
   // The served page has no answers in it. A shared address fills them in once the page is awake.
   const shared = useSyncExternalStore(
     neverChanges,
@@ -82,13 +95,19 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
     () => ""
   );
   const [chosen, setChosen] = useState<Answers | null>(null);
-  const answers = useMemo(() => chosen ?? answersFromAddress(shared), [chosen, shared]);
+  const given = short?.given ?? NOTHING;
+  const answers = useMemo(
+    () => chosen ?? { ...given, ...answersFromAddress(shared) },
+    [chosen, given, shared]
+  );
 
   const [putAside, setPutAside] = usePutAside();
   /** The game put aside last, until the answers change. Its place in the three offers an undo. */
   const [replaced, setReplaced] = useState<{ game: PutAside; place: number } | null>(null);
 
   const asked = countAnswers(answers);
+  /** Without what the page itself has answered. */
+  const ownCount = asked - countAnswers(given);
   const address = answersToAddress(answers);
   const results = useMemo(
     () => findGames(GAMES, asked > 0 ? answers : EXAMPLE, putAside.map(({ name }) => name)),
@@ -116,7 +135,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
 
   // The button that was pressed goes away, so the focus moves to the first question.
   const startAgain = () => {
-    update({});
+    update(given);
     formRef.current?.querySelector("input")?.focus();
   };
 
@@ -128,7 +147,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
       hasStarted.current = true;
       track("finder_started", { finder_location: location, first_question: question });
     }
-    track("finder_answered", { finder_location: location, question, answer, ...describe(next) });
+    track("finder_answered", { finder_location: location, question, answer, ...describe(next, given) });
   };
 
   /** Changes the list, then puts the focus back in the three, because the pressed button is gone. */
@@ -150,7 +169,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
       reason: why,
       list_position: place + 1,
       put_aside_count: putAside.length + 1,
-      ...describe(answers),
+      ...describe(answers, given),
     });
   };
 
@@ -172,9 +191,10 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
       game_name: match.game.name,
       method,
       list_position: position,
-      ...describe(answers),
+      ...describe(answers, given),
     });
 
+  // `is_game_page` tells going on to a game from looking up a fact about it. A/B tests count the first.
   const handleSource = (game: FinderGame, url: string, clickType: ClickType) =>
     track(
       "external_link_clicked",
@@ -183,6 +203,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
         game_name: game.name,
         link_location: "finder",
         link_host: new URL(url).hostname,
+        is_game_page: url === gamePage(game)?.url,
         click_type: clickType,
       },
       SEND_NOW
@@ -191,7 +212,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
   // Counts results once someone has really had them in view, and not while they are still choosing.
   useEffect(() => {
     const firstPick = picksRef.current?.firstElementChild;
-    if (asked === 0 || !firstPick) return;
+    if (ownCount === 0 || !firstPick) return;
     let timer: number | undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -204,7 +225,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
             picks: results.picks.map((m) => m.game.name),
             results_count: results.fitCount,
             put_aside_count: putAside.length,
-            ...describe(answers),
+            ...describe(answers, given),
           });
         }, 1000);
       },
@@ -215,10 +236,10 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
       window.clearTimeout(timer);
       observer.disconnect();
     };
-  }, [asked, answers, results, putAside, location]);
+  }, [ownCount, answers, given, results, putAside, location]);
 
   const isSurprise = answers.evening === "any";
-  const [heading, explanation] = resultsHeading(asked, results, isSurprise);
+  const [heading, explanation] = resultsHeading(ownCount, asked, results, isSurprise);
 
   return (
     <div>
@@ -228,8 +249,27 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
         aria-label="About your table"
         className="rounded-2xl border bg-card p-4 shadow-xs sm:p-6"
       >
-        <div className="grid gap-5 lg:grid-cols-2 lg:gap-x-10">
-          {MAIN_QUESTIONS.map(({ id, text, options }) => (
+        {short && (
+          <div className="mb-3 flex items-center justify-between gap-x-4 sm:mb-4">
+            <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+              {short.heading}
+            </h2>
+            <a
+              href={`#${FULL_LIST_ID}`}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Full list
+              <ArrowDown className="size-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        )}
+        <div
+          className={cn(
+            "grid lg:gap-x-10",
+            short ? "gap-4 lg:grid-cols-3" : "gap-5 lg:grid-cols-2"
+          )}
+        >
+          {(short ? shortQuestions(short) : MAIN_QUESTIONS).map(({ id, text, options }) => (
             <Choices
               key={id}
               id={id}
@@ -242,36 +282,41 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
           ))}
         </div>
 
-        <div className="mt-3 border-t border-border/70 pt-1">
-          <details className="group" open={answers.youngest !== undefined || undefined}>
-            <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-foreground/80 hover:text-primary [&::-webkit-details-marker]:hidden">
-              <ChevronDown
-                className="size-4 transition-transform group-open:rotate-180"
-                aria-hidden="true"
-              />
-              Children playing?
-            </summary>
-            <div className="max-w-md pb-2 pt-1">
-              {EXTRA_QUESTIONS.map(({ id, text, options }) => (
-                <Choices
-                  key={id}
-                  id={id}
-                  text={text}
-                  options={options}
-                  chosen={answers[id]}
-                  onChoose={handleAnswer}
-                  layout="grid grid-cols-5"
+        {!short && (
+          <div className="mt-3 border-t border-border/70 pt-1">
+            <details className="group" open={answers.youngest !== undefined || undefined}>
+              <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-foreground/80 hover:text-primary [&::-webkit-details-marker]:hidden">
+                <ChevronDown
+                  className="size-4 transition-transform group-open:rotate-180"
+                  aria-hidden="true"
                 />
-              ))}
-            </div>
-          </details>
-        </div>
+                Children playing?
+              </summary>
+              <div className="max-w-md pb-2 pt-1">
+                {EXTRA_QUESTIONS.map(({ id, text, options }) => (
+                  <Choices
+                    key={id}
+                    id={id}
+                    text={text}
+                    options={options}
+                    chosen={answers[id]}
+                    onChoose={handleAnswer}
+                    layout="grid grid-cols-5"
+                  />
+                ))}
+              </div>
+            </details>
+          </div>
+        )}
 
-        {asked > 0 && (
+        {ownCount > 0 && (
           <button
             type="button"
             onClick={showResults}
-            className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-foreground lg:hidden"
+            className={cn(
+              "flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-foreground lg:hidden",
+              short ? "mt-4" : "mt-1"
+            )}
           >
             See your three games
             <ChevronDown className="size-4" aria-hidden="true" />
@@ -291,11 +336,11 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
               {heading}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground sm:text-base">{explanation}</p>
-            {asked > 0 && (
+            {ownCount > 0 && (
               <p className="sr-only">{results.picks.map(({ game }) => game.name).join(", ")}</p>
             )}
           </div>
-          {asked > 0 && (
+          {ownCount > 0 && (
             <button
               type="button"
               onClick={startAgain}
@@ -323,6 +368,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
             <li key={match.game.name} className="flex">
               <PickCard
                 match={match}
+                isShort={short !== undefined}
                 replaced={replaced?.place === index ? replaced.game : null}
                 onUndo={(name) => handleBringBack("undo", name)}
                 onPutAside={(why) => handlePutAside(match, why, index)}
@@ -342,7 +388,34 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
           />
         )}
 
-        {asked > 0 && (
+        {short && (
+          <div className="mt-4 space-y-1.5 text-sm">
+            <Link
+              href={`${FINDER_PATH}${address}`}
+              prefetch={false}
+              className="inline-flex min-h-11 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {asked > 0 && results.fitCount > 3
+                ? `See all ${results.fitCount} that fit, or answer more questions`
+                : "Answer more questions"}
+              <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+            </Link>
+            <p className="text-muted-foreground">
+              An AI collected the facts from publishers and rulebooks. It wrote the descriptions and
+              reasons too, partly from what it already knew, so a detail may be wrong. It hasn’t
+              played the games.{" "}
+              <Link
+                href={`${FINDER_PATH}#facts`}
+                prefetch={false}
+                className="underline underline-offset-2 hover:text-primary"
+              >
+                Where the facts come from
+              </Link>
+            </p>
+          </div>
+        )}
+
+        {!short && asked > 0 && (
           // The key folds long lists up again when the answers change.
           <div key={address}>
             <GameList
@@ -377,14 +450,14 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
 }
 
 /** The answers as event properties. All of them are fixed options, never typed text. */
-function describe(answers: Answers) {
+function describe(answers: Answers, given: Answers) {
   return {
     players: answers.players ?? null,
     time: answers.time ?? null,
     evening: answers.evening ?? null,
     depth: answers.depth ?? null,
     youngest: answers.youngest ?? null,
-    answers_count: countAnswers(answers),
+    answers_count: countAnswers(answers) - countAnswers(given),
   };
 }
 
@@ -395,6 +468,7 @@ function newDraw(current = 0): number {
 }
 
 function resultsHeading(
+  ownCount: number,
   asked: number,
   { picks, fitCount, isFarOff }: Results,
   isSurprise: boolean
@@ -407,6 +481,10 @@ function resultsHeading(
   }
   if (picks.length === 0) {
     return ["Nothing left to suggest", "Bring back a game that you put aside to see it here."];
+  }
+  if (ownCount === 0) {
+    // Not "Three games": the page's opening has just named three others, from its list
+    return ["For example", "Answer a question above and these change to suit your table."];
   }
   if (fitCount === 0 && isFarOff) {
     return [
@@ -510,6 +588,8 @@ function Caveats({ match }: { match: Match }) {
 
 interface PickCardProps {
   match: Match;
+  /** Leaves everything but the essentials for "More about this game". */
+  isShort: boolean;
   /** The game that stood here until the visitor put it aside. */
   replaced: PutAside | null;
   onUndo: (name: string) => void;
@@ -518,9 +598,28 @@ interface PickCardProps {
   onSource: (game: FinderGame, url: string, clickType: ClickType) => void;
 }
 
-function PickCard({ match, replaced, onUndo, onPutAside, onOpen, onSource }: PickCardProps) {
+function PickCard(props: PickCardProps) {
+  const { match, isShort, replaced, onUndo, onPutAside, onOpen, onSource } = props;
   const { game, reasons, tableNote, extras, evening } = match;
   const why = tableNote && !tableNote.isWarning ? [...reasons, tableNote.text] : reasons;
+  const extrasLine = extras.length > 0 && (
+    <p className="text-sm leading-relaxed text-muted-foreground">{extras.join(" · ")}</p>
+  );
+  const asideButtons = (
+    <div className="mt-3 grid grid-cols-2 gap-1.5">
+      {ASIDE_BUTTONS.map(({ why, label }) => (
+        <button
+          key={why}
+          type="button"
+          onClick={() => onPutAside(why)}
+          className="min-h-11 rounded-lg border border-foreground/20 bg-background px-1 text-sm font-medium hover:border-primary hover:text-primary"
+        >
+          {label}
+          <span className="sr-only">: {game.name}</span>
+        </button>
+      ))}
+    </div>
+  );
   return (
     <article className="flex w-full flex-col rounded-2xl border bg-card p-4 shadow-xs sm:p-5">
       {replaced && (
@@ -550,7 +649,7 @@ function PickCard({ match, replaced, onUndo, onPutAside, onOpen, onSource }: Pic
             data-takes-focus={replaced ? undefined : true}
             className="scroll-mt-20 font-display text-xl font-bold leading-tight outline-none"
           >
-            {game.name}
+            {isShort ? <GameName game={game} onSource={onSource} /> : game.name}
           </h3>
         </div>
       </div>
@@ -562,32 +661,45 @@ function PickCard({ match, replaced, onUndo, onPutAside, onOpen, onSource }: Pic
           {why.join(" ")}
         </p>
         <Caveats match={match} />
-        {extras.length > 0 && (
-          <p className="text-sm leading-relaxed text-muted-foreground">{extras.join(" · ")}</p>
-        )}
+        {!isShort && extrasLine}
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-1.5">
-        {ASIDE_BUTTONS.map(({ why, label }) => (
-          <button
-            key={why}
-            type="button"
-            onClick={() => onPutAside(why)}
-            className="min-h-11 rounded-lg border border-foreground/20 bg-background px-1 text-sm font-medium hover:border-primary hover:text-primary"
-          >
-            {label}
-            <span className="sr-only">: {game.name}</span>
-          </button>
-        ))}
-      </div>
+      {!isShort && asideButtons}
       <Opener
         label="More about this game"
         name={game.name}
         onOpen={onOpen}
         className="mt-1 pt-1 text-sm font-medium text-primary"
       >
-        <GameFacts game={game} onSource={onSource} />
+        {isShort && extrasLine}
+        <GameFacts game={game} hasOneLink={isShort} onSource={onSource} />
+        {isShort && asideButtons}
       </Opener>
     </article>
+  );
+}
+
+/**
+ * A game's name above a list. As in that list, it's a link in a wide window only, and phones have
+ * the link one tap further. An A/B test compares the two, so the same number of clicks has to lead
+ * to a game from both.
+ */
+function GameName({ game, onSource }: Pick<GameFactsProps, "game" | "onSource">) {
+  const page = gamePage(game);
+  if (!page) return game.name;
+  return (
+    <>
+      <span className="sm:hidden">{game.name}</span>
+      <a
+        href={page.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${game.name}: ${page.text}, opens in a new tab`}
+        {...onFollow((clickType) => onSource(game, page.url, clickType))}
+        className="hover:text-primary max-sm:hidden"
+      >
+        {game.name}
+      </a>
+    </>
   );
 }
 
@@ -696,12 +808,15 @@ function Opener({ label, name, onOpen, className, children }: OpenerProps) {
 
 interface GameFactsProps {
   game: FinderGame;
+  /** Names the sources without linking to them, and has one link, to the game's page. */
+  hasOneLink?: boolean;
   onSource: (game: FinderGame, url: string, clickType: ClickType) => void;
 }
 
-function GameFacts({ game, onSource }: GameFactsProps) {
+function GameFacts({ game, hasOneLink = false, onSource }: GameFactsProps) {
+  const page = gamePage(game);
   const links = [
-    ...game.sources.map((url) => ({ url, text: new URL(url).hostname.replace(/^www\./, "") })),
+    ...game.sources.map((url) => ({ url, text: hostText(url) })),
     ...(game.rulebook ? [{ url: game.rulebook, text: "the rulebook" }] : []),
   ];
   const facts: [string, ReactNode][] = [
@@ -719,7 +834,7 @@ function GameFacts({ game, onSource }: GameFactsProps) {
     ...(game.note ? [["Good to know", game.note] as [string, ReactNode]] : []),
     [
       "Facts from",
-      links.map(({ url, text }, index) => (
+      hasOneLink ? links.map(({ text }) => text).join(", ") : links.map(({ url, text }, index) => (
         <span key={url}>
           {index > 0 && ", "}
           <a
@@ -736,14 +851,28 @@ function GameFacts({ game, onSource }: GameFactsProps) {
     ],
   ];
   return (
-    <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1.5 pb-2 pt-1 text-sm">
-      {facts.map(([name, value]) => (
-        <div key={name} className="contents">
-          <dt className="text-muted-foreground">{name}</dt>
-          <dd className="min-w-0">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1.5 pb-2 pt-1 text-sm">
+        {facts.map(([name, value]) => (
+          <div key={name} className="contents">
+            <dt className="text-muted-foreground">{name}</dt>
+            <dd className="min-w-0">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {hasOneLink && page && (
+        <a
+          href={page.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          {...onFollow((clickType) => onSource(game, page.url, clickType))}
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+        >
+          {page.text}
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+      )}
+    </>
   );
 }
 

@@ -5,6 +5,7 @@ import { BEST_FOR_WEIGHT, type ListGuide } from "@/lib/question-pages";
 import type { GameList } from "@/lib/game-lists";
 import type { OpeningPick } from "@/lib/openings";
 import { SITE_URL } from "@/lib/site";
+import { SHORT_FINDERS } from "@/lib/evening-finder";
 import { FilteredLinkScript } from "./filtered-link-script";
 import { GameExplorer } from "./game-explorer";
 import { GameTables, LINK_STYLE, ListSchemas, TextBlocks } from "./list-parts";
@@ -12,6 +13,7 @@ import { PageHeader } from "./page-header";
 import { PageIntro } from "./page-intro";
 import { SeeAlso } from "./see-also";
 import { SeoFooter } from "./seo-footer";
+import { ThreeQuestions } from "./three-questions";
 
 const TABLES_ID = "tables";
 
@@ -93,6 +95,10 @@ export function ExplorerPageLayout({
   tableBelow,
 }: ExplorerPageLayoutProps) {
   const list = (guide ?? tableBelow)?.list;
+  const shortFinder = SHORT_FINDERS[canonicalPath];
+  const explorer = (
+    <GameExplorer initialFilters={initialFilters} pageName={pageName} pageTitle={h1} />
+  );
 
   return (
     <div className="min-h-screen">
@@ -112,7 +118,13 @@ export function ExplorerPageLayout({
 
         <main role="main" className="space-y-12">
           <FilteredLinkScript />
-          <GameExplorer initialFilters={initialFilters} pageName={pageName} pageTitle={h1} />
+          {shortFinder ? (
+            <ThreeQuestions location={pageName === "home" ? "home" : "list_page"} short={shortFinder}>
+              {explorer}
+            </ThreeQuestions>
+          ) : (
+            explorer
+          )}
 
           {guide && (
             // On phones the search bar stays at the top of the screen, so a jump stops below it
