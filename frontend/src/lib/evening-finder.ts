@@ -455,8 +455,9 @@ const NOT_TOGETHER = 6;
 const CROWD = 8;
 
 /** Measured like a depth: half by the kind that is nearest, and half by the one that suits the game best. */
-function eveningMiss(game: FinderGame, asked: Evening): number {
-  if (asked === "together") return NOT_TOGETHER;
+function eveningMiss(game: FinderGame, asked: Evening, withYoungChild: boolean): number {
+  // A young child is better off in a contest they can play than on a team they are too young for.
+  if (asked === "together" && !withYoungChild) return NOT_TOGETHER;
   const steps = game.evenings.map((kind) => NEAR_EVENINGS[asked].includes(kind) ? NEAR_EVENING : FAR_EVENING);
   return (Math.min(...steps) + steps[0]) / 2;
 }
@@ -587,7 +588,7 @@ function match(game: FinderGame, answers: Answers): Match | null {
     } else {
       misses.push(`It's more ${EVENINGS[game.evenings[0]].phrase}.`);
       missedOn.push("evening");
-      distance += eveningMiss(game, evening);
+      distance += eveningMiss(game, evening, Number(answers.youngest) <= 10);
     }
   } else if (players !== null && players >= CROWD && game.evenings[0] === "puzzle") {
     score -= 2; // So many people have probably come to talk, so quiet waits until someone asks for it.

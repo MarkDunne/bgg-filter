@@ -51,7 +51,7 @@ It runs only on `src/data/finder-games.json`: facts that we collected from publi
 - `playedOnce` is a sentence shown on the card of a game that is used up once it's played or solved. Such a game ranks lower and is left out of the page's advice on what to buy.
 - `note` is shown to visitors: the edition, or where two sources disagree.
 
-When fewer than three games fit, the picks that miss something come nearest first. A step in depth counts for more than a kind of evening that is near (`DEPTH_STEP`, `NEAR_EVENING`). Not playing on the same side, when that was asked, counts for most (`NOT_TOGETHER`). When even the nearest is further off than `CLOSE_ENOUGH`, the page says that nothing comes close.
+When fewer than three games fit, the picks that miss something come nearest first. A step in depth counts for more than a kind of evening that is near (`DEPTH_STEP`, `NEAR_EVENING`). Not playing on the same side, when that was asked, counts for most (`NOT_TOGETHER`), unless a child of ten or younger is playing, because then the age on the box matters more. When even the nearest is further off than `CLOSE_ENOUGH`, the page says that nothing comes close.
 
 "We have this one" and "Not this one" keep a list in the visitor's own browser, in localStorage under `finder-put-aside`. `findGames` takes the games out one by one in the order in which they were put aside, so that each press changes one pick and leaves the other two.
 

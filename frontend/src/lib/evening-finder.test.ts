@@ -251,6 +251,15 @@ test("nobody is offered a contest for a team game, a duel that needs a crowd, or
   }
 });
 
+test("a family that wants to play together gets a game that its youngest can play, if need be a contest", () => {
+  for (const players of ["5", "6"]) {
+    for (const time of ["45", "60", "120", "evening"]) {
+      const { picks } = findGames(games, { players, time, evening: "together", youngest: "6" });
+      assert.ok(picks.some(({ missedOn }) => !missedOn.includes("youngest")), `${players} for ${time}`);
+    }
+  }
+});
+
 test("picks that miss something come nearest first, and it is said when even the nearest is far off", () => {
   for (const answers of everyTable()) {
     const distances = findGames(games, answers).picks.map(({ distance }) => distance);
