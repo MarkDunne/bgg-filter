@@ -11,7 +11,9 @@ import { SeoFooter } from "./seo-footer";
 
 interface ExplorerPageLayoutProps {
   h1: string;
-  subtitle: React.ReactNode;
+  subtitle: string;
+  /** Shown in full under the opening, which phones cut to two lines. */
+  introLink?: React.ReactNode;
   initialFilters?: Partial<Filters>;
   pageName?: string;
   breadcrumbLabel?: string;
@@ -22,6 +24,7 @@ interface ExplorerPageLayoutProps {
 export function ExplorerPageLayout({
   h1,
   subtitle,
+  introLink,
   initialFilters,
   pageName = "home",
   breadcrumbLabel,
@@ -64,6 +67,7 @@ export function ExplorerPageLayout({
       <div className="container mx-auto px-3.5 sm:px-6 py-5 sm:py-8 max-w-[1480px]">
         <PageHeader h1={h1} breadcrumbLabel={breadcrumbLabel}>
           <PageIntro text={subtitle} />
+          {introLink}
           <SeeAlso path={canonicalPath} />
         </PageHeader>
 
