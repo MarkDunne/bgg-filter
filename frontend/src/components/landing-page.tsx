@@ -15,7 +15,7 @@ import { ChevronRight } from "lucide-react";
 
 interface ExplorerPageLayoutProps {
   h1: string;
-  subtitle: string;
+  subtitle: React.ReactNode;
   initialFilters?: Partial<Filters>;
   pageName?: string;
   breadcrumbLabel?: string;

@@ -35,6 +35,18 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+## The evening finder
+
+`/what-board-game-should-i-play` asks who is at the table, how long they have and what kind of evening they want, and answers with three games. The `EveningFinder` component can stand on any page. The matching is in `src/lib/evening-finder.ts`, with tests beside it.
+
+It runs only on `src/data/finder-games.json`: facts that we collected from publishers, distributors and rulebooks. **Keep BoardGameGeek's data, pictures and links out of it**, and don't import `src/lib/games.ts` on its page. To add a game, copy an entry and fill in every field from the sources that you list in it:
+
+- `null` means not known, and the page says so. Never guess.
+- `minutesEach` replaces `minMinutes` and `maxMinutes` when the publisher gives a time for each player.
+- `ruleWords` counts the words in the English rulebook.
+- `line` is our own sentence, true to the source. `evenings` (best match first) and `tags` are our own labels. The tags `children` and `teams` change who a game is suggested to.
+- `note` is shown to visitors: the edition, or where two sources disagree.
+
 ## A/B tests
 
 A test shows each visitor one of two versions and records which one they saw. None is running unless its key is `true` in `src/lib/experiments.ts`.

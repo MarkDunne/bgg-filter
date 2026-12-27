@@ -1,5 +1,5 @@
 import { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/site";
+import { FINDER_PATH, SITE_URL } from "@/lib/site";
 import { DATASET_META } from "@/lib/games";
 import { ALL_LANDING_PAGES } from "@/lib/seo-pages";
 
@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1.0,
     },
+    { url: `${SITE_URL}${FINDER_PATH}`, changeFrequency: "monthly", priority: 0.9 },
     ...ALL_LANDING_PAGES.map((page) => ({
       url: `${SITE_URL}${page.path}`,
       lastModified,
