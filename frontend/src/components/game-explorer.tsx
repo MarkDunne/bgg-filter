@@ -10,7 +10,6 @@ import {
   useDeferredValue,
   useRef,
 } from "react";
-import { flushSync } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { Game, Filters } from "@/types/game";
 import {
@@ -39,7 +38,7 @@ import { createGameSearch } from "@/lib/search-games";
 import { cn } from "@/lib/utils";
 import { FilterControls } from "./filter-controls";
 import { ShortlistBar } from "./shortlist-bar";
-import { LazyScatterPlot } from "./lazy-scatter-plot";
+import { ScatterPlot } from "./scatter-plot";
 import { GameTable } from "./game-table";
 import { GameDetailCard } from "./game-detail-card";
 import { ResultsNote } from "./results-note";
@@ -49,11 +48,8 @@ import { track } from "@/lib/analytics";
 
 const SHORTLIST_STORAGE_KEY = "fmab_shortlist_v1";
 
-/**
- * The list starts with this many games, in the served HTML too, and grows by as many at a time.
- * Drawing hundreds takes a slow phone over a second.
- */
-const LIST_STEP = 30;
+/** The served HTML holds this many games, and the browser adds the rest. Each adds about 5 KB of HTML. */
+const SERVED_GAMES = 30;
 
 function readSavedShortlist(): number[] {
   try {
@@ -108,7 +104,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
   const [isServedView, setIsServedView] = useState(true);
   const anchorGame = filters.likeGameId ? gamesById.get(filters.likeGameId) ?? null : null;
 
-  // Drawing the list and the chart takes a slow phone a while. So the controls answer at once,
+  // Drawing hundreds of games takes a slow phone over a second. So the controls answer at once,
   // and the list follows. Whatever is drawn with the list must depend on `listed` alone.
   const latest = useMemo(
     () => ({ filters, shortlistOnly, isServedView }),
@@ -120,23 +116,8 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     [listed.filters, unfiltered]
   );
   const shownFilters = appliedFilters(filters, unfiltered);
-
-  // How far the visitor has gone down this list. Other filters make another list, from its top.
-  const [extent, setExtent] = useState({ filters: listFilters, count: LIST_STEP });
-  const drawnCount = extent.filters === listFilters ? extent.count : LIST_STEP;
-  const drawAtLeast = useCallback(
-    (count: number) =>
-      setExtent({ filters: listFilters, count: Math.max(drawnCount, count) }),
-    [listFilters, drawnCount]
-  );
-  const handleShowMore = useCallback(
-    () => drawAtLeast(drawnCount + LIST_STEP),
-    [drawAtLeast, drawnCount]
-  );
-
   const resultsRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const tableBoxRef = useRef<HTMLDivElement>(null);
   const knownAddress = useRef<string | null>(null);
   const linkedSearch = useRef("");
 
@@ -234,7 +215,6 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
 
   /** The controls stay in view on phones, so a list can be replaced from far down it. */
   const showListStart = useCallback(() => {
-    tableBoxRef.current?.scrollTo(0, 0); // The table scrolls on its own
     const results = resultsRef.current;
     if (!results) return;
     const covered = parseFloat(getComputedStyle(results).scrollMarginTop); // By the search bar
@@ -364,15 +344,6 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     [displayedGames, activeGameId]
   );
 
-  const handleDotClick = useCallback(
-    (id: number) => {
-      // Its row has to be there before the list can scroll to it
-      flushSync(() => drawAtLeast(displayedGames.findIndex((g) => g.id === id) + 1));
-      handleScatterClick(id);
-    },
-    [drawAtLeast, displayedGames, handleScatterClick]
-  );
-
   const isFiltered = useMemo(
     () => hasActiveFilters(filters, defaults) || shortlistOnly,
     [filters, defaults, shortlistOnly]
@@ -388,7 +359,6 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     search,
     linkedSearch,
     games: displayedGames,
-    drawnCount,
     totalGames: games.length,
     listRef,
   });
@@ -469,10 +439,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
           )}
           <GameTable
             key={listFilters.likeGameId} // Starts a list of similar games at its top
-            games={displayedGames}
-            drawnCount={drawnCount}
-            onShowMore={handleShowMore}
-            tableBoxRef={tableBoxRef}
+            games={listed.isServedView ? displayedGames.slice(0, SERVED_GAMES) : displayedGames}
             highlightedGame={activeGameId}
             pinnedGame={pinnedGame}
             mobileSelectedGame={mobileSelectedGame}
@@ -489,12 +456,12 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
           className="lg:col-span-5 space-y-4 lg:sticky lg:top-4"
           aria-label="Game Visualization"
         >
-          <LazyScatterPlot
+          <ScatterPlot
             games={displayedGames}
             maxRank={maxRank}
             highlightedGame={activeGameId}
             onHover={handleHover}
-            onClick={handleDotClick}
+            onClick={handleScatterClick}
           />
           <div className="hidden sm:block">
             <GameDetailCard

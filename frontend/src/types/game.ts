@@ -1,10 +1,11 @@
-/** A game as the browser has it. Its description is loaded by use-description.ts. */
 export interface Game {
   id: number;
   name: string;
+  description: string;
   thumbnail: string;
   yearpublished: number;
   bayesaverage: number;
+  average: number;
   usersrated: number;
   link: string;
   complexity: number;
@@ -13,6 +14,7 @@ export interface Game {
   playing_time: number;
   categories: string[];
   mechanics: string[];
+  types: string[];
   bestwith: number[];
   recommendedwith: number[];
   goldilocks_score: number;

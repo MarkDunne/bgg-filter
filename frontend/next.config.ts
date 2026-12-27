@@ -1,16 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  /* config options here */
   reactCompiler: true,
-  turbopack: {
-    rules: {
-      "**/data/games.json": {
-        condition: "browser",
-        loaders: ["./slim-games-loader.cjs"],
-        as: "*.json",
-      },
-    },
-  },
   async rewrites() {
     return [
       {

@@ -20,7 +20,7 @@ import { RotateCcw } from "lucide-react";
 import { useChartZoom } from "@/hooks/use-chart-zoom";
 import posthog from "posthog-js";
 
-export interface ScatterPlotProps {
+interface ScatterPlotProps {
   games: Game[];
   maxRank: number;
   highlightedGame: number | null;

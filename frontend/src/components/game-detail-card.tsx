@@ -2,7 +2,6 @@
 
 import { Game } from "@/types/game";
 import { Bookmark, ExternalLink, Pin, SlidersHorizontal } from "lucide-react";
-import { GameDescription } from "./game-description";
 import { GameMetadata, formatPlayers } from "./game-metadata";
 import { cn } from "@/lib/utils";
 import { formatYear } from "@/lib/games";
@@ -111,7 +110,11 @@ export function GameDetailCard({
         </div>
       </div>
 
-      <GameDescription key={game.id} gameId={game.id} className="line-clamp-5" />
+      {game.description && (
+        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-5 whitespace-pre-line">
+          {game.description}
+        </p>
+      )}
 
       <GameMetadata game={game} showPlayersTime={false} />
 
