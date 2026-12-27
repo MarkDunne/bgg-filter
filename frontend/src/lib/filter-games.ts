@@ -275,6 +275,16 @@ export function hasActiveFilters(filters: Filters, defaults: Filters): boolean {
   return filtersToSearchParams(filters, defaults).toString() !== "";
 }
 
+/** Names the filters in force, other than the search and the order, that a visitor has changed. */
+export function changedFilters(filters: Filters, defaults: Filters): string[] {
+  if (filters.searchAll) return [];
+  return (Object.keys(filters) as Array<keyof Filters>).filter(
+    (name) =>
+      !["search", "sortBy", "sortOrder"].includes(name) &&
+      String(filters[name]) !== String(defaults[name])
+  );
+}
+
 /** Every name that filtersToSearchParams puts in the address. */
 export const FILTER_PARAMS = [
   "search", "all", "show", "players", "best", "time", "year", "cmin", "cmax", "rmin", "rmax",

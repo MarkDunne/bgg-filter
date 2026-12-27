@@ -6,6 +6,7 @@ import {
   FILTER_PARAMS,
   appliedFilters,
   withChange,
+  changedFilters,
   createDefaultFilters,
   filterGames,
   filtersFromSearchParams,
@@ -182,6 +183,24 @@ test("a filter set during a search of all games adds to the ones that were set a
   });
   const solo = withChange(kept, shown, { ...shown, playerCount: 1, bestPlayersOnly: false });
   assert.deepEqual([solo.playerCount, solo.bestPlayersOnly], [1, false]);
+});
+
+test("the filters that a visitor changed are named, but not the search or the order", () => {
+  assert.deepEqual(changedFilters(twoPlayerPage, twoPlayerPage), []);
+  const chosen: Filters = {
+    ...twoPlayerPage,
+    search: "Catan",
+    sortBy: "complexity",
+    bestPlayersOnly: false,
+    ratingRange: [7, 10],
+    mechanics: ["Dice Rolling"],
+  };
+  assert.deepEqual(changedFilters(chosen, twoPlayerPage).sort(), [
+    "bestPlayersOnly",
+    "mechanics",
+    "ratingRange",
+  ]);
+  assert.deepEqual(changedFilters({ ...chosen, searchAll: true }, twoPlayerPage), []);
 });
 
 test("a time limit leaves out games without a known playing time", () => {

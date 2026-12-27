@@ -22,7 +22,7 @@ export function PageIntro({ text }: { text: string }) {
         aria-expanded={isOpen}
         aria-label={isOpen ? "Show less about this page" : "Show more about this page"}
         onClick={() => setIsOpen(!isOpen)}
-        className="min-[481px]:hidden shrink-0 -my-1 py-1 text-sm leading-relaxed font-medium text-primary underline underline-offset-2"
+        className="min-[480px]:hidden shrink-0 -my-1 py-1 text-sm leading-relaxed font-medium text-primary underline underline-offset-2"
       >
         {isOpen ? "Less" : "More"}
       </button>

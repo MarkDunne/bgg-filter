@@ -13,6 +13,9 @@ interface DragCoords {
   y: number
 }
 
+/** Less movement than this between pressing and releasing is a click, not a drag. */
+const MIN_DRAG_PX = 4
+
 const CHART_MARGINS = { left: 40, right: 10, top: 10, bottom: 30 }
 
 export function useChartZoom(naturalBounds: Bounds) {
@@ -24,6 +27,9 @@ export function useChartZoom(naturalBounds: Bounds) {
   const currentBounds = zoom ?? naturalBounds
   const isZoomed = zoom !== null
   const isSelecting = dragStart !== null && dragEnd !== null
+  // Not state: drawing the chart again replaces every dot, and a dot that is replaced between
+  // pressing and releasing gets no click
+  const pressed = useRef<{ clientX: number; clientY: number; coords: DragCoords } | null>(null)
 
   const getDataCoords = useCallback(
     (e: React.MouseEvent<HTMLDivElement>): DragCoords | null => {
@@ -52,25 +58,28 @@ export function useChartZoom(naturalBounds: Bounds) {
   const handleMouseDown = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       const coords = getDataCoords(e)
-      if (coords) {
-        setDragStart(coords)
-        setDragEnd(null)
-      }
+      pressed.current = coords && { clientX: e.clientX, clientY: e.clientY, coords }
     },
     [getDataCoords]
   )
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
-      if (dragStart) {
-        const coords = getDataCoords(e)
-        if (coords) setDragEnd(coords)
+      if (!pressed.current) return
+      const { clientX, clientY, coords: start } = pressed.current
+      const isDrag = Math.hypot(e.clientX - clientX, e.clientY - clientY) >= MIN_DRAG_PX
+      if (!dragStart && !isDrag) return
+      const coords = getDataCoords(e)
+      if (coords) {
+        setDragStart(start)
+        setDragEnd(coords)
       }
     },
     [dragStart, getDataCoords]
   )
 
   const handleMouseUp = useCallback(() => {
+    pressed.current = null
     if (dragStart && dragEnd) {
       const x1 = Math.min(dragStart.x, dragEnd.x)
       const x2 = Math.max(dragStart.x, dragEnd.x)
@@ -92,6 +101,7 @@ export function useChartZoom(naturalBounds: Bounds) {
   }, [dragStart, dragEnd])
 
   const handleMouseLeave = useCallback(() => {
+    pressed.current = null
     setDragStart(null)
     setDragEnd(null)
   }, [])
