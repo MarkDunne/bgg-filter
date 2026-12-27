@@ -6,16 +6,31 @@
 
 export type Evening = "together" | "party" | "puzzle" | "build" | "clash";
 
+/** How much there is to learn and to plan. Our own judgement, not anybody's score. */
+export type Depth = "easy" | "medium" | "deep";
+
+/** What a number of players does to a game, such as a bluffing game that is thin with two. */
+export interface TableNote {
+  players: number[];
+  /** Added to the game's score at that number. Below 0 is a warning, and the page shows it as one. */
+  fit: number;
+  /** A full sentence. "{n}" stands for the number, as a word. */
+  text: string;
+}
+
 export interface FinderGame {
   name: string;
   publisher: string;
   line: string;
+  /** Why it suits the people that it suits. */
+  why: string;
   minPlayers: number;
   maxPlayers: number;
   /** The publisher says "or more" after the highest number. */
   orMore: boolean;
   /** Numbers inside that range that it can't be played with: 3, for a game for two or four. */
   exceptPlayers?: number[];
+  tableNotes?: TableNote[];
   minMinutes: number | null;
   maxMinutes: number | null;
   /** Set instead of the two above when the publisher gives a time for each player. */
@@ -23,7 +38,8 @@ export interface FinderGame {
   age: number | null;
   /** Words in the English rulebook. */
   ruleWords: number | null;
-  /** Best match first. */
+  /** Best match first, as in `evenings`. */
+  depths: Depth[];
   evenings: Evening[];
   tags: string[];
   awards: { name: string; year: number; result: "winner" | "nominated" | "recommended" }[];
@@ -42,8 +58,21 @@ export const EVENINGS: Record<Evening, { label: string; phrase: string }> = {
   clash: { label: "Beat each other", phrase: "a contest" },
 };
 
-export type QuestionId = "players" | "time" | "evening" | "youngest" | "rules";
-export type Answers = Partial<Record<QuestionId, string>>;
+export const DEPTHS: Record<Depth, { label: string; phrase: string }> = {
+  easy: { label: "Easy to learn", phrase: "easy to learn" },
+  medium: { label: "Some thinking", phrase: "some thinking" },
+  deep: { label: "The deeper the better", phrase: "deep" },
+};
+
+export type QuestionId = "players" | "time" | "evening" | "depth" | "youngest";
+
+export interface Answers extends Partial<Record<QuestionId, string>> {
+  /** With "Surprise me": which surprise it is, so that a shared address shows the same games. */
+  draw?: number;
+}
+
+/** Surprises are numbered from 1 to this. */
+export const DRAWS = 999;
 
 interface Question {
   id: QuestionId;
@@ -79,6 +108,11 @@ export const MAIN_QUESTIONS: Question[] = [
       { value: "any", label: "Surprise me" },
     ],
   },
+  {
+    id: "depth",
+    text: "How deep a game?",
+    options: Object.entries(DEPTHS).map(([value, { label }]) => ({ value, label })),
+  },
 ];
 
 export const EXTRA_QUESTIONS: Question[] = [
@@ -93,15 +127,6 @@ export const EXTRA_QUESTIONS: Question[] = [
       { value: "adult", label: "All adults" },
     ],
   },
-  {
-    id: "rules",
-    text: "How long will you read rules for?",
-    options: [
-      { value: "5", label: "5 min" },
-      { value: "10", label: "10 min" },
-      { value: "any", label: "Any length" },
-    ],
-  },
 ];
 
 const QUESTIONS = [...MAIN_QUESTIONS, ...EXTRA_QUESTIONS];
@@ -114,7 +139,15 @@ export function answersFromAddress(search: string): Answers {
     const value = params.get(id);
     if (options.some((option) => option.value === value)) answers[id] = value!;
   }
+  const draw = Number(params.get("draw"));
+  if (answers.evening === "any" && Number.isInteger(draw) && draw >= 1 && draw <= DRAWS) {
+    answers.draw = draw;
+  }
   return answers;
+}
+
+export function countAnswers(answers: Answers): number {
+  return QUESTIONS.filter(({ id }) => answers[id]).length;
 }
 
 /** The answers as an address: "?players=4&time=60", or "" when there are none. */
@@ -124,8 +157,33 @@ export function answersToAddress(answers: Answers): string {
     const value = answers[id];
     if (value) params.set(id, value);
   }
+  if (answers.draw) params.set("draw", String(answers.draw));
   const query = params.toString();
   return query ? `?${query}` : "";
+}
+
+// ---------------------------------------------------------------- Games put aside
+
+/** A game that the visitor took out of the finder: they have it, or they don't want it. */
+export interface PutAside {
+  name: string;
+  why: "have" | "no";
+}
+
+/** Reads a saved list. Whatever isn't one of ours is dropped, since visitors can change it. */
+export function parsePutAside(text: string): PutAside[] {
+  let saved: unknown;
+  try {
+    saved = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(saved)) return [];
+  const names = new Set<string>();
+  return saved
+    .filter((item) => typeof item?.name === "string" && (item.why === "have" || item.why === "no"))
+    .filter(({ name }) => !names.has(name) && names.add(name))
+    .map(({ name, why }) => ({ name, why }));
 }
 
 // ---------------------------------------------------------------- Facts as text
@@ -141,13 +199,8 @@ const YOUR_TIME: Record<string, string> = {
 /** The average for adults reading non-fiction in English: https://doi.org/10.1016/j.jml.2019.104047 */
 const READING_WORDS_PER_MINUTE = 238;
 
-/**
- * Minutes of reading up to which rules are short, medium and long. The first two each hold a third
- * of the games whose rulebooks we counted, and match the answers to the question about rules.
- */
+/** Rules that take no longer than this don't get in the way of an evening. */
 const SHORT_RULES = 5;
-const MEDIUM_RULES = 10;
-const LONG_RULES = 20;
 
 function span(low: number, high: number): string {
   return low === high ? String(low) : `${low}–${high}`;
@@ -192,6 +245,12 @@ export function rulesText(game: FinderGame): string {
   return `about ${words.toLocaleString("en-GB")} words, ${readingMinutes(game.ruleWords)} min to read`;
 }
 
+const NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten or more"];
+
+function tableNoteText({ text }: TableNote, players: number): string {
+  return text.replace("{n}", NUMBER_WORDS[players]);
+}
+
 export function awardText({ name, year, result }: FinderGame["awards"][number]): string {
   if (result === "winner") return `Won the ${name} in ${year}`;
   if (result === "nominated") return `Nominated for the ${name} in ${year}`;
@@ -204,8 +263,16 @@ export interface Match {
   game: FinderGame;
   /** The kind of evening it stands for here: the one asked for, if it suits that. */
   evening: Evening;
+  /** The same for its depth. */
+  depth: Depth;
   /** Why it suits this table, as full sentences. */
   reasons: string[];
+  /** What this number of players does to it, if that is worth saying. */
+  tableNote: { text: string; isWarning: boolean } | null;
+  /** Said when the game fits the time, but not together with reading its rules. */
+  firstTime: string | null;
+  /** Short facts that the box doesn't show, such as "Time for two games". */
+  extras: string[];
   /** What the visitor asked for and this game doesn't give. */
   misses: string[];
   /** What the visitor asked about and we don't know. */
@@ -218,7 +285,7 @@ export interface Match {
 }
 
 export interface Results {
-  /** Always three: the ones that fit, then the nearest. */
+  /** Three, unless nearly every game was put aside: the ones that fit, then the nearest. */
   picks: Match[];
   /** Everything below leaves out the picks. */
   fits: Match[];
@@ -226,6 +293,8 @@ export interface Results {
   close: Match[];
   /** How many fit in full, picks included. */
   fitCount: number;
+  /** Games that were put aside and would have fitted in full. */
+  asideThatFit: string[];
 }
 
 const CLOSE_ENOUGH = 3;
@@ -264,65 +333,103 @@ function timePoints(minutes: number, limit: number, playsAgain: boolean): number
     if (minutes >= 90) return 2;
     if (minutes >= 60) return 1;
     if (playsAgain) return minutes >= 30 ? 0.5 : 0;
-    if (minutes >= 45) return -0.5;
+    if (minutes >= 45) return -1;
     return minutes >= 30 ? -2 : -3.5;
   }
   const used = minutes / limit;
   if (used >= 0.6) return 2;
   if (used >= 0.4) return 1.2;
-  if (used >= 0.3 || playsAgain) return 0.3;
-  return -1;
+  if (playsAgain) return 1.2;
+  return used >= 0.3 ? 0.3 : -1;
 }
 
-function tableReason(game: FinderGame, players: number | null): string {
-  const { minPlayers: min, maxPlayers: max, orMore } = game;
-  if (players === null) return `For ${playersText(game)}.`;
-  if (min === max && !orMore) {
-    return max === 1 ? "Made for playing alone." : `Made for exactly ${max === 2 ? "two" : max}.`;
-  }
-  if (players > max) return `The publisher says ${max} or more players.`;
-  if (players === 1) return "Can be played alone.";
-  if (players === 10) return `Plays up to ${max}.`;
-  if (game.exceptPlayers) return `For ${playersText(game)}.`;
-  if (players === max) return `Plays up to ${max}, so nobody sits out.`;
-  if (max - players === 1) return `Plays up to ${max}, so there's room for one more.`;
-  return `Plays ${min} to ${max}.`;
+/** How many games fit in the time, when that is more than one. */
+function roundsText(minutes: number, limit: number): string | null {
+  if (limit === Infinity) return minutes <= 45 ? "Time for a few games" : null;
+  const rounds = Math.floor(limit / minutes);
+  if (rounds < 2) return null;
+  return `Time for ${rounds === 2 ? "two" : "a few"} games`;
 }
 
-function timeReason([low, high]: [number, number], limit: number, yourTime: string): string {
-  const length = minutesText(low, high);
-  if (limit === Infinity) {
-    if (low >= 90) return `Fills an evening: ${length}.`;
-    return high <= 45 ? `${length} a game, so play a few.` : `Takes ${length}.`;
+/** Someone who gets a suggestion has often never played it, so the rules need time as well. */
+function firstTimeText(game: FinderGame, minutes: number, limit: number): string | null {
+  if (game.ruleWords === null) {
+    const isTight = game.depths[0] !== "easy" && minutes > limit * 0.75;
+    return isTight ? "New to it? Allow some extra time for the rules." : null;
   }
-  const rounds = Math.floor(limit / high);
-  if (rounds === 1) return `Takes ${length}, so it fits in your ${yourTime}.`;
-  return `${length} a game, so there's time for ${rounds === 2 ? "two" : "a few"}.`;
+  const reading = readingMinutes(game.ruleWords);
+  if (reading <= SHORT_RULES || minutes + reading <= limit) return null;
+  return `New to it? Reading the rules takes about ${reading} minutes more.`;
 }
+
+const DEPTH_ORDER: Depth[] = ["easy", "medium", "deep"];
+
+function depthMiss(game: FinderGame, asked: Depth): { text: string; steps: number } | null {
+  if (game.depths.includes(asked)) return null;
+  const steps = game.depths.map((d) => DEPTH_ORDER.indexOf(d) - DEPTH_ORDER.indexOf(asked));
+  const nearest = steps.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a));
+  const text =
+    nearest < 0
+      ? asked === "deep" ? "It isn't as deep as you asked for." : "It's lighter than you asked for."
+      : asked === "easy" ? "There's more to learn than you asked for." : "It goes deeper than you asked for.";
+  return { text, steps: Math.abs(nearest) };
+}
+
+/** Points for a game's depth when nobody asked about it. */
+function depthPoints(game: FinderGame, answers: Answers, limit: number): number {
+  const [depth] = game.depths;
+  const youngest = Number(answers.youngest);
+  if (youngest && youngest <= 10 && depth !== "easy") return depth === "deep" ? -2 : -0.5;
+  if (answers.time && limit >= 120) return depth === "easy" ? -0.7 : 0.3;
+  return depth === "deep" ? -1 : 0;
+}
+
+/** From 0 to 1: always the same for the same game and surprise. */
+function chance(name: string, draw: number): number {
+  let hash = 2166136261;
+  for (const char of `${draw} ${name}`) {
+    hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619);
+  }
+  hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
+  return ((hash ^ (hash >>> 13)) >>> 0) / 2 ** 32;
+}
+
+/** How far luck can lift a game when someone asks for a surprise. An award is worth up to 2.7. */
+const SURPRISE = 4;
 
 function match(game: FinderGame, answers: Answers): Match | null {
   const reasons: string[] = [];
+  const extras: string[] = [];
   const misses: string[] = [];
   const missedOn: QuestionId[] = [];
   const unknowns: string[] = [];
+  let firstTime: string | null = null;
   let distance = 0;
   let score = 0;
 
   // Players. The only answer that is never bent: every number has games of its own.
   const players = answers.players ? Number(answers.players) : null;
+  const note = game.tableNotes?.find((n) => players !== null && n.players.includes(players));
   if (players !== null) {
     if (players < game.minPlayers) return null;
     if (players > game.maxPlayers && !game.orMore) return null;
     if (game.exceptPlayers?.includes(players)) return null;
-    if (players > game.maxPlayers) score -= 1;
+    if (players > game.maxPlayers) {
+      score -= 1;
+      extras.push(`For ${game.maxPlayers} or more, says the publisher`);
+    }
     if (players <= 2 && game.maxPlayers === players) score += 1.5;
-    if (players < 4 && game.tags.includes("teams")) score -= 2;
-    if (players === 1 && game.evenings[0] === "clash") score -= 0.5;
-    // Four people at a game for up to twelve are at its edge, not in its middle.
-    const spare = game.maxPlayers - players;
-    if (players > 1 && spare > 2) score -= Math.min((spare - 2) * 0.3, 1.2);
+    if (note) {
+      score += note.fit;
+    } else {
+      // Four people at a game for up to twelve are at its edge, not in its middle.
+      const spare = game.maxPlayers - players;
+      if (players > 1 && spare > 2) score -= Math.min((spare - 2) * 0.3, 1.2);
+    }
+  } else if (game.minPlayers > 4 || game.maxPlayers < 4) {
+    // Nobody said how many are playing, so a game for a special number is a long shot.
+    score -= 2;
   }
-  reasons.push(tableReason(game, players));
 
   // Time
   const limit = answers.time === "evening" ? Infinity : Number(answers.time ?? Infinity);
@@ -334,7 +441,10 @@ function match(game: FinderGame, answers: Answers): Match | null {
       const [low, high] = length;
       const yourTime = YOUR_TIME[answers.time];
       if (high <= limit) {
-        reasons.push(timeReason(length, limit, yourTime));
+        const rounds = roundsText(high, limit);
+        if (rounds) extras.push(rounds);
+        firstTime = firstTimeText(game, high, limit);
+        if (firstTime) score -= game.depths[0] === "deep" ? 1.5 : 0.8;
       } else if (low <= limit) {
         misses.push(`It can run past your ${yourTime}: ${minutesText(low, high)}.`);
         missedOn.push("time");
@@ -344,24 +454,41 @@ function match(game: FinderGame, answers: Answers): Match | null {
         missedOn.push("time");
         distance += 1 + (high / limit - 1) * 1.2;
       }
-      // A larger group, or one that came to laugh, plays a short party game again and again.
+      // A large group, or one that came to laugh, plays a short party game again and again.
       const playsAgain =
         game.evenings.includes("party") &&
-        (answers.evening === "party" || (players !== null && players >= 5));
+        (answers.evening === "party" || (players !== null && players >= 7));
       score += timePoints(high, limit, playsAgain);
+      if (low >= 240) score -= 1.5; // More than most evenings hold
     }
   }
 
   // Kind of evening
   const evening = answers.evening as Evening | "any" | undefined;
-  if (evening && evening !== "any") {
+  if (evening === "any") {
+    score += SURPRISE * chance(game.name, answers.draw ?? 0);
+  } else if (evening) {
     if (game.evenings.includes(evening)) {
-      if (game.evenings[0] === evening) score += 0.5;
+      if (game.evenings[0] === evening) score += 1;
     } else {
       misses.push(`It's more ${EVENINGS[game.evenings[0]].phrase}.`);
       missedOn.push("evening");
       distance += 2;
     }
+  }
+
+  // Depth
+  if (answers.depth) {
+    const miss = depthMiss(game, answers.depth as Depth);
+    if (miss) {
+      misses.push(miss.text);
+      missedOn.push("depth");
+      distance += miss.steps * 1.5;
+    } else if (game.depths[0] === answers.depth) {
+      score += 1;
+    }
+  } else {
+    score += depthPoints(game, answers, limit);
   }
 
   // Youngest player
@@ -374,36 +501,19 @@ function match(game: FinderGame, answers: Answers): Match | null {
       misses.push(`The box says age ${game.age} and up.`);
       missedOn.push("youngest");
       distance += 1 + (game.age - youngest) / 2;
-    } else {
-      reasons.push(`The box says age ${game.age} and up.`);
     }
   }
   if (forChildren) score += youngest && youngest <= 8 ? 1 : -3;
 
-  // Rules
-  const reading = game.ruleWords === null ? null : readingMinutes(game.ruleWords);
-  const mostReading = Number(answers.rules);
-  if (mostReading && reading === null) {
-    unknowns.push("We don't know how long its rules are.");
-  } else if (mostReading && reading! > mostReading) {
-    misses.push(`The rules are longer: ${rulesText(game)}.`);
-    missedOn.push("rules");
-    distance += 1 + (reading! / mostReading - 1) / 2;
-  } else if (reading !== null && reading <= SHORT_RULES) {
-    reasons.push(`Short rules: ${rulesText(game)}.`);
-  } else if (mostReading) {
-    reasons.push(`Rules within your ${mostReading} minutes: ${rulesText(game)}.`);
-  }
-  if (reading !== null) {
-    score += reading <= SHORT_RULES ? 0.5 : reading <= MEDIUM_RULES ? 0.3 : 0;
-    if (reading > LONG_RULES && limit <= 60) score -= 0.7;
+  if (game.ruleWords !== null) {
+    extras.push(`Rules: ${readingMinutes(game.ruleWords)} min to read`);
   }
 
-  // Awards: the only sign of quality in these facts
+  // Awards: the only outside sign of quality in these facts
   const awards = bestAwardFirst(game);
   if (awards.length > 0) {
-    reasons.push(`${awardText(awards[0])}.`);
-    score += awardPoints(awards[0]) + 0.4 * Math.min(awards.length - 1, 2);
+    extras.push(awardText(awards[0]));
+    score += 0.7 * (awardPoints(awards[0]) + 0.4 * Math.min(awards.length - 1, 2));
   }
   if (game.playedOnce) score -= 1.5;
 
@@ -412,9 +522,25 @@ function match(game: FinderGame, answers: Answers): Match | null {
 
   const suited = game.evenings.find((kind) => kind === evening) ?? game.evenings[0];
   if (misses.length > 0 && suited === evening) {
-    reasons.unshift(`It's ${EVENINGS[suited].phrase}, as you asked.`);
+    reasons.push(`It's ${EVENINGS[suited].phrase}, as you asked.`);
   }
-  return { game, evening: suited, reasons, misses, unknowns, missedOn, distance, score };
+  reasons.push(game.why);
+  return {
+    game,
+    evening: suited,
+    depth: game.depths.find((depth) => depth === answers.depth) ?? game.depths[0],
+    reasons,
+    tableNote: note
+      ? { text: tableNoteText(note, players!), isWarning: note.fit < 0 }
+      : null,
+    firstTime,
+    extras,
+    misses,
+    unknowns,
+    missedOn,
+    distance,
+    score,
+  };
 }
 
 /** "Codenames" and "Codenames: Duet" are one family, and so are "Splendor" and "Splendor Duel". */
@@ -427,19 +553,30 @@ function sameFamily(a: FinderGame, b: FinderGame): boolean {
 
 /**
  * Lowers a game's chance when it is much like one already picked, so that three picks are a real
- * choice. When nothing fits, that means one pick that keeps the time and one that keeps the mood.
+ * choice. A mood or depth that was asked for is no likeness. When nothing fits, that means one pick that keeps the time and one that keeps the mood.
  */
-function likeness({ game, missedOn }: Match, picked: Match[]): number {
+function likeness({ game, missedOn }: Match, picked: Match[], answers: Answers): number {
+  const wantsOneMood = answers.evening !== undefined && answers.evening !== "any";
   return picked.reduce((total, other) => {
     if (sameFamily(game, other.game)) return total + 100;
     const sharedTags = game.tags.filter((tag) => other.game.tags.includes(tag)).length;
-    const sameEvening = game.evenings[0] === other.game.evenings[0];
+    const sameEvening = !wantsOneMood && game.evenings[0] === other.game.evenings[0];
+    const sameDepth = !answers.depth && game.depths[0] === other.game.depths[0];
     const sameMiss = missedOn.length > 0 && missedOn.join() === other.missedOn.join();
-    return total + (sameEvening ? 2 : 0) + sharedTags * 0.7 + (sameMiss ? 4 : 0);
+    return total + (sameEvening ? 1.5 : 0) + (sameDepth ? 1 : 0) + sharedTags * 0.5 + (sameMiss ? 4 : 0);
   }, 0);
 }
 
-export function findGames(games: FinderGame[], answers: Answers): Results {
+/**
+ * The three picks and everything else that suits the answers. `putAside` holds the names of games
+ * that the visitor has or doesn't want, oldest first. Each is taken out in that order, so that the
+ * next best game takes its place and the other two picks stay where they are.
+ */
+export function findGames(
+  games: FinderGame[],
+  answers: Answers,
+  putAside: readonly string[] = []
+): Results {
   const matches = games
     .map((game) => match(game, answers))
     .filter((found) => found !== null)
@@ -451,22 +588,36 @@ export function findGames(games: FinderGame[], answers: Answers): Results {
     .filter((m) => m.misses.length > 0)
     .sort((a, b) => a.distance - b.distance || b.score - a.score);
 
-  const picks: Match[] = [];
-  for (const pool of [fits, unsure, missing]) {
-    while (picks.length < 3) {
-      const worth = (m: Match) => m.score - likeness(m, picks) - m.distance * 3;
-      const left = pool.filter((m) => !picks.includes(m));
-      if (left.length === 0) break;
-      picks.push(left.reduce((best, m) => (worth(m) > worth(best) ? m : best)));
+  const aside = new Set<string>();
+  const bestBeside = (others: Match[]): Match | undefined => {
+    const worth = (m: Match) => m.score - likeness(m, others, answers) - m.distance * 3;
+    for (const pool of [fits, unsure, missing]) {
+      const left = pool.filter((m) => !others.includes(m) && !aside.has(m.game.name));
+      if (left.length > 0) return left.reduce((best, m) => (worth(m) > worth(best) ? m : best));
     }
+  };
+
+  const picks: Match[] = [];
+  while (picks.length < 3) {
+    const next = bestBeside(picks);
+    if (!next) break;
+    picks.push(next);
+  }
+  for (const name of putAside) {
+    aside.add(name);
+    const place = picks.findIndex((m) => m.game.name === name);
+    if (place === -1) continue;
+    const next = bestBeside(picks.filter((m) => m.game.name !== name));
+    picks.splice(place, 1, ...(next ? [next] : []));
   }
 
-  const notPicked = (m: Match) => !picks.includes(m);
+  const isLeft = (m: Match) => !picks.includes(m) && !aside.has(m.game.name);
   return {
     picks,
-    fits: fits.filter(notPicked),
-    unsure: unsure.filter(notPicked),
-    close: missing.filter((m) => notPicked(m) && m.distance <= CLOSE_ENOUGH).slice(0, CLOSE_SHOWN),
-    fitCount: fits.length,
+    fits: fits.filter(isLeft),
+    unsure: unsure.filter(isLeft),
+    close: missing.filter((m) => isLeft(m) && m.distance <= CLOSE_ENOUGH).slice(0, CLOSE_SHOWN),
+    fitCount: fits.filter((m) => !aside.has(m.game.name)).length,
+    asideThatFit: fits.filter((m) => aside.has(m.game.name)).map((m) => m.game.name),
   };
 }
