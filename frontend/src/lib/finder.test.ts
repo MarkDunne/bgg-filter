@@ -13,7 +13,7 @@ import { keepCountsOnBox } from "./player-counts.ts";
 import { PRESETS, togglePreset } from "./presets.ts";
 import { createGameSearch } from "./search-games.ts";
 
-// The real data, so that a weekly update that breaks a rule shows up here
+// The real data, so run these after a data update too
 const rawGames: Game[] = JSON.parse(
   readFileSync(new URL("../data/games.json", import.meta.url), "utf8")
 );
@@ -67,10 +67,13 @@ test("search still respects the filters that a visitor chose", () => {
 });
 
 test("a player-count page holds only games voted best at that number, which is on the box", () => {
-  const found = list(twoPlayerPage);
-  assert.ok(found.length > 100);
-  for (const game of found) {
-    assert.ok(game.bestwith.includes(2) && game.min_players <= 2 && game.max_players >= 2);
+  for (const count of [1, 2, 3, 4, 5, 6]) {
+    const found = list({ ...twoPlayerPage, playerCount: count });
+    assert.ok(found.length >= 30, `only ${found.length} games for ${count}`);
+    for (const game of found) {
+      assert.ok(game.bestwith.includes(count));
+      assert.ok(game.min_players <= count && game.max_players >= count);
+    }
   }
   assert.ok(!names(list({ ...twoPlayerPage, playerCount: 6 })).some((n) => n.startsWith("Arkham")));
 });
@@ -98,11 +101,13 @@ test("filters survive the trip through the address, on every kind of page", () =
     { search: "Catan", paretoFilter: "pareto-only" },
     { playerCount: null, bestPlayersOnly: false },
     { playerCount: 4, bestPlayersOnly: true, maxPlayTime: 60, yearFilter: "2020+" },
+    { complexityRange: [2.75, 3.2] },
     { complexityRange: [1, 2.2], ratingRange: [7, 8.5] },
     { categories: [], mechanics: ["I Cut, You Choose", "Worker Placement"] },
     { likeGameId: 13, sortBy: "similarity" },
   ];
-  for (const page of [home, twoPlayerPage, categoryPage]) {
+  const mediumPage: Filters = { ...home, complexityRange: [2.75, 3.5], paretoFilter: "all" };
+  for (const page of [home, twoPlayerPage, categoryPage, mediumPage]) {
     for (const choice of chosen) {
       const filters = { ...page, ...choice };
       const address = filtersToSearchParams(filters, page).toString();

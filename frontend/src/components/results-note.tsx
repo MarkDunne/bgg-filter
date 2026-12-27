@@ -46,20 +46,20 @@ export function ResultsNote({
   if (games.length === 0) {
     const [title, hint] = !search
       ? ["No board games match these filters", "Try turning one of them off."]
-      : hidden.length > 0
+      : hidden.length > 0 && !search.isGuess
         ? [`Your other filters hide “${hidden[0].name}”`, "It’s in the list, but it doesn’t fit them."]
         : [
             `No game called “${query}”`,
-            `Check the spelling. We only list BoardGameGeek’s top ${totalCount.toLocaleString()} games, so it may not be among them.`,
+            `Check the spelling. We only list BoardGameGeek’s top ${totalCount.toLocaleString()} games, so it may not be among them.${hidden.length > 0 ? " Your other filters hide the closest names." : ""}`,
           ];
     return (
-      <div className="rounded-xl border bg-card p-10 text-center space-y-1.5">
+      <div role="status" className="rounded-xl border bg-card p-10 text-center space-y-1.5">
         <p className="font-medium text-foreground">{title}</p>
         <p className="text-sm text-muted-foreground">{hint}</p>
         <div className="flex flex-wrap justify-center gap-2 pt-2">
           {hidden.length > 0 && (
             <Button type="button" size="sm" onClick={onSearchEverything}>
-              Show it anyway
+              {search?.isGuess ? "Show the closest names" : "Show it anyway"}
             </Button>
           )}
           <Button
@@ -103,7 +103,7 @@ export function ResultsNote({
       </>
     ) : (
       <>
-        All games that play well with {players}.{" "}
+        Games that play well with {players}.{" "}
         <NoteButton onClick={() => onChange({ ...filters, bestPlayersOnly: true })}>
           Only those voted best with {filters.playerCount}
         </NoteButton>

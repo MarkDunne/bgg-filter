@@ -73,6 +73,7 @@ export function FilterControls({
   const displayedComplexity = dragComplexity ?? filters.complexityRange;
   const displayedRating = dragRating ?? filters.ratingRange;
   const tier = effectiveTier(filters);
+  const isNearTierOff = effectiveTier({ ...filters, paretoFilter: "pareto-and-near" }) === "all";
 
   return (
     <div className="rounded-xl border bg-card/95 shadow-xs p-4 space-y-3.5">
@@ -190,7 +191,7 @@ export function FilterControls({
               <SelectItem value="pareto-only">Goldilocks #1 only</SelectItem>
               <SelectItem
                 value="pareto-and-near"
-                disabled={tier !== filters.paretoFilter}
+                disabled={isNearTierOff}
               >
                 Goldilocks & Near
               </SelectItem>

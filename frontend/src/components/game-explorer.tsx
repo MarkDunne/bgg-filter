@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { Suspense, useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Game, Filters } from "@/types/game";
 import {
@@ -81,6 +81,7 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
   const [isSharedView, setIsSharedView] = useState(false);
   const [isServedView, setIsServedView] = useState(true);
   const anchorGame = filters.likeGameId ? gamesById.get(filters.likeGameId) ?? null : null;
+  const resultsRef = useRef<HTMLElement>(null);
   const knownAddress = useRef<string | null>(null);
 
   const handleAddress = useCallback(() => {
@@ -90,8 +91,11 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
 
     const params = new URLSearchParams(query);
     const next = filtersFromSearchParams(params, defaults, ratingBounds);
-    if (next.likeGameId !== null && !gamesById.has(next.likeGameId)) next.likeGameId = null;
-    const shared = parseShortlistParam(params);
+    if (next.likeGameId !== null && !gamesById.has(next.likeGameId)) {
+      next.likeGameId = null; // It has left the list since the link was made
+      next.sortBy = defaults.sortBy;
+    }
+    const shared = parseShortlistParam(params).filter((id) => gamesById.has(id));
     setFilters(next);
     setShortlistIds(shared.length > 0 ? shared : readSavedShortlist());
     setShortlistOnly(shared.length > 0);
@@ -99,11 +103,16 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
     setIsServedView(false);
   }, [defaults, ratingBounds, gamesById]);
 
+  // Before anyone can click. AddressWatcher starts later, and then covers navigations. The rule
+  // guards against needless renders, but only the browser knows the address and the shortlist.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useLayoutEffect(handleAddress, [handleAddress]);
+
   /** Keeps the filters in the address, for a reload or a shared link, without a navigation. */
   const writeAddress = useCallback(
-    (next: Filters, shortlist: number[]) => {
+    (next: Filters, sharedIds: number[] = []) => {
       const params = filtersToSearchParams(next, defaults);
-      if (shortlist.length > 0) params.set("shortlist", shortlist.join(","));
+      if (sharedIds.length > 0) params.set("shortlist", sharedIds.join(","));
       const query = params.toString();
       window.history.replaceState(
         null,
@@ -142,16 +151,22 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
   const handleClearShortlist = useCallback(() => {
     updateShortlist(() => []);
     setIsSharedView(false);
-    if (window.location.search.includes("shortlist=")) writeAddress(filters, []);
+    if (window.location.search.includes("shortlist=")) writeAddress(filters);
   }, [updateShortlist, writeAddress, filters]);
 
   const handleFilterChange = useCallback(
     (next: Filters) => {
       setFilters(next);
-      writeAddress(next, shortlistOnly ? shortlistIds : []);
+      writeAddress(next, isSharedView && shortlistOnly ? shortlistIds : []);
     },
-    [writeAddress, shortlistOnly, shortlistIds]
+    [writeAddress, isSharedView, shortlistOnly, shortlistIds]
   );
+
+  const handleToggleShortlistOnly = useCallback(() => {
+    const isOn = !shortlistOnly;
+    setShortlistOnly(isOn);
+    writeAddress(filters, isSharedView && isOn ? shortlistIds : []);
+  }, [shortlistOnly, isSharedView, shortlistIds, filters, writeAddress]);
 
   const handleAnchorSelect = useCallback(
     (game: Game) => {
@@ -165,7 +180,11 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
         sortOrder: "desc",
       };
       setFilters(next);
-      writeAddress(next, []);
+      writeAddress(next);
+      // The button may be far down a list that is about to be replaced
+      const results = resultsRef.current;
+      if (results && results.getBoundingClientRect().top < 0) results.scrollIntoView();
+      results?.focus({ preventScroll: true });
       posthog.capture("weight_anchored_to_game", {
         game_id: game.id,
         game_name: game.name,
@@ -199,9 +218,13 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
 
   const handleReset = useCallback(() => {
     setShortlistOnly(false);
+    if (isSharedView) {
+      setIsSharedView(false);
+      setShortlistIds(readSavedShortlist());
+    }
     setFilters(defaults);
-    writeAddress(defaults, []);
-  }, [writeAddress, defaults]);
+    writeAddress(defaults);
+  }, [writeAddress, defaults, isSharedView]);
 
   useEffect(() => {
     posthog.capture("page_viewed", {
@@ -286,15 +309,17 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
           games={shortlistedGames}
           shortlistOnly={shortlistOnly}
           isSharedView={isSharedView}
-          onToggleShortlistOnly={() => setShortlistOnly((v) => !v)}
+          onToggleShortlistOnly={handleToggleShortlistOnly}
           onRemove={(id) => updateShortlist((prev) => prev.filter((item) => item !== id))}
           onClear={handleClearShortlist}
         />
       </section>
 
       <section
+        ref={resultsRef}
+        tabIndex={-1}
         aria-label="Game Results"
-        className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
+        className="outline-none grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
       >
         <div className="lg:col-span-7" aria-label="Game List">
           {!shortlistOnly && (
@@ -310,6 +335,7 @@ export function GameExplorer({ initialFilters, pageName = "home" }: GameExplorer
             />
           )}
           <GameTable
+            key={filters.likeGameId} // Starts a list of similar games at its top
             games={isServedView ? displayedGames.slice(0, SERVED_GAMES) : displayedGames}
             highlightedGame={activeGameId}
             pinnedGame={pinnedGame}

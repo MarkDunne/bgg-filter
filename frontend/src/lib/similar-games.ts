@@ -35,6 +35,7 @@ export function findSimilarGames(games: Game[], like: Game, candidates: Game[]):
         game.id !== like.id && groupSizes.some((count) => game.recommendedwith.includes(count))
     )
     .map((game) => ({ game, score: similarity(like, game) }))
+    .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || b.game.bayesaverage - a.game.bayesaverage)
     .slice(0, MAX_SIMILAR)
     .map(({ game }) => game);

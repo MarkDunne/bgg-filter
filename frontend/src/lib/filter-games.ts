@@ -325,15 +325,15 @@ export function filtersToSearchParams(filters: Filters, defaults: Filters): URLS
     filters.complexityRange[0] !== defaults.complexityRange[0] ||
     filters.complexityRange[1] !== defaults.complexityRange[1]
   ) {
-    params.set("cmin", filters.complexityRange[0].toFixed(1));
-    params.set("cmax", filters.complexityRange[1].toFixed(1));
+    params.set("cmin", String(filters.complexityRange[0]));
+    params.set("cmax", String(filters.complexityRange[1]));
   }
   if (
     filters.ratingRange[0] !== defaults.ratingRange[0] ||
     filters.ratingRange[1] !== defaults.ratingRange[1]
   ) {
-    params.set("rmin", filters.ratingRange[0].toFixed(1));
-    params.set("rmax", filters.ratingRange[1].toFixed(1));
+    params.set("rmin", String(filters.ratingRange[0]));
+    params.set("rmax", String(filters.ratingRange[1]));
   }
   const categories = filters.categories.join(",");
   if (categories !== defaults.categories.join(",")) params.set("category", categories || ANY);
