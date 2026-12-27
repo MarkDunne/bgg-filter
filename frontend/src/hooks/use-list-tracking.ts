@@ -4,6 +4,7 @@ import { Filters, Game } from "@/types/game";
 import { track } from "@/lib/analytics";
 import { changedFilters } from "@/lib/filter-games";
 import { SearchResult, normalizeTitle } from "@/lib/search-games";
+import { searchForEvent } from "@/lib/typed-text";
 
 /** Long enough that a visitor has stopped typing. */
 const SETTLED_MS = 800;
@@ -52,6 +53,11 @@ export function useListTracking({
   const query = filters.search.trim();
   const isEmpty = games.length === 0;
 
+  // With the search that made this list. The address may already hold the next one.
+  const trackList = useEffectEvent((event: string, properties: Properties) => {
+    track(event, { search_query: searchForEvent(query), ...properties });
+  });
+
   const waiting = useRef<Array<[event: string, properties: Properties]>>([]);
   const trackChange = useCallback((event: string, properties: Properties = {}) => {
     waiting.current.push([event, properties]);
@@ -59,7 +65,7 @@ export function useListTracking({
   useEffect(() => {
     if (!isSettled) return;
     for (const [event, properties] of waiting.current.splice(0)) {
-      track(event, { ...properties, results_count: games.length });
+      trackList(event, { ...properties, results_count: games.length });
     }
   });
 
@@ -67,7 +73,7 @@ export function useListTracking({
   const reportPage = useEffectEvent(() => {
     if (reportedPage.current === pageName) return;
     reportedPage.current = pageName;
-    track("page_viewed", {
+    trackList("page_viewed", {
       page: pageName,
       page_type: pageName.split("_")[0],
       total_games: totalGames,
@@ -84,7 +90,7 @@ export function useListTracking({
     const sameTitle = search.games.filter((game) => normalizeTitle(game.name) === title);
     if (query.length < MIN_SEARCH_LENGTH && sameTitle.length === 0) return; // "Go" is a game
     const shownIds = new Set(games.map((game) => game.id));
-    track("search_performed", {
+    trackList("search_performed", {
       results_count: games.length,
       title_found: !search.isGuess,
       exact_title_hidden: sameTitle.some((game) => !shownIds.has(game.id)),
@@ -99,7 +105,7 @@ export function useListTracking({
   const isEmptyReported = useRef(false);
   const reportEmpty = useEffectEvent(() => {
     isEmptyReported.current = true;
-    track("no_results_shown", {
+    trackList("no_results_shown", {
       has_search: query !== "",
       active_filters: changedFilters(filters, defaults),
     });
@@ -120,7 +126,7 @@ export function useListTracking({
         // A visitor who jumps down the list has passed the ones before too
         for (const passed of TRACKED_DEPTHS) {
           if (passed > reachedDepth.current && passed <= depth) {
-            track("list_depth_reached", { depth: passed });
+            trackList("list_depth_reached", { depth: passed });
           }
         }
         reachedDepth.current = depth;

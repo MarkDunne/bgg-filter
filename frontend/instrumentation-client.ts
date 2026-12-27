@@ -1,7 +1,7 @@
 import posthog from "posthog-js";
 // Otherwise PostHog fetches this after the page has started, and misses the errors until then
 import "posthog-js/dist/exception-autocapture";
-import { hideTypedSearch } from "@/lib/analytics";
+import { dropWrongTitle, hideTypedSearch } from "@/lib/analytics";
 import { hideSearchInAddresses } from "@/lib/typed-text";
 
 // ?internal=1 marks every later visit from this browser as our own, and ?internal=0 undoes it.
@@ -43,6 +43,7 @@ posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
       }
       return event;
     },
+    dropWrongTitle,
     hideTypedSearch,
   ],
 });
