@@ -3,6 +3,7 @@ import { ALL_GAMES, RATING_BOUNDS, MAX_GOLDILOCKS_RANK } from "@/lib/games";
 import { createDefaultFilters, filterGames } from "@/lib/filter-games";
 import { BEST_FOR_WEIGHT, type ListGuide } from "@/lib/question-pages";
 import type { GameList } from "@/lib/game-lists";
+import type { OpeningPick } from "@/lib/openings";
 import { SITE_URL } from "@/lib/site";
 import { FilteredLinkScript } from "./filtered-link-script";
 import { GameExplorer } from "./game-explorer";
@@ -16,6 +17,8 @@ const TABLES_ID = "tables";
 
 interface ExplorerPageLayoutProps {
   h1: string;
+  /** The games that the opening names, before the subtitle. */
+  picks?: OpeningPick[];
   subtitle: string;
   initialFilters?: Partial<Filters>;
   pageName?: string;
@@ -77,6 +80,7 @@ function TablesLink({ list }: { list: GameList }) {
 
 export function ExplorerPageLayout({
   h1,
+  picks,
   subtitle,
   initialFilters,
   pageName = "home",
@@ -97,7 +101,7 @@ export function ExplorerPageLayout({
 
       <div className="container mx-auto px-3.5 sm:px-6 py-5 sm:py-8 max-w-[1480px]">
         <PageHeader h1={h1} breadcrumbLabel={breadcrumbLabel}>
-          <PageIntro text={subtitle} />
+          <PageIntro picks={picks} text={subtitle} />
           {guide && <TablesLink list={guide.list} />}
           <SeeAlso path={canonicalPath} />
         </PageHeader>

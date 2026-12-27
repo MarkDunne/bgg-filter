@@ -98,6 +98,7 @@ const SERIES = [
   "the crew",
   "through the ages",
   "unlock!",
+  "wingspan",
   "zombicide",
 ];
 
@@ -106,7 +107,8 @@ const isBoxOf = (name: string, series: string) =>
 
 function seriesOrName(game: Game): string {
   const name = nameWithoutEdition(game.name);
-  return SERIES.find((series) => isBoxOf(name, series)) ?? name;
+  // "Wingspan Asia" has no colon. Only a listed series can be told by its first words alone
+  return SERIES.find((series) => isBoxOf(name, series) || name.startsWith(`${series} `)) ?? name;
 }
 
 /**
@@ -188,6 +190,39 @@ export const NOT_ABOUT_WORKER_PLACEMENT = new Map([
   [220520, "Caverna: Cave vs Cave"], // You take action tiles, and have no workers to place
 ]);
 
+/** Laying tiles is a side element here, or there are none to lay side by side. */
+export const NOT_ABOUT_TILE_PLACEMENT = new Map([
+  [224517, "Brass: Birmingham"], // The tiles stand for businesses, and go on marked spaces
+  [28720, "Brass: Lancashire"],
+  [365717, "Clank!: Catacombs"], // A deck builder, in which the cave is laid out as you go
+  [416851, "Castle Combo"], // Cards, not tiles
+  [350184, "Earth"], // Cards too
+  [285192, "Destinies"], // The tiles are the map that an app has you turn over
+  [132531, "Roll for the Galaxy"], // The tiles are planets and technologies in a row
+  [82222, "Xia: Legends of a Drift System"], // They are the space that you fly into
+  [72125, "Eclipse: New Dawn for the Galaxy"],
+  [12493, "Twilight Imperium: Third Edition"],
+  [121921, "Robinson Crusoe: Adventures on the Cursed Island"],
+  [163068, "Trickerion: Legends of Illusion"],
+  [262211, "Cloudspire"],
+]);
+
+/** Animals are one good among many here, or hardly appear. */
+export const NOT_ABOUT_ANIMALS = new Map([
+  [84876, "The Castles of Burgundy"],
+  [177736, "A Feast for Odin"],
+  [102794, "Caverna: The Cave Farmers"], // Farms, with animals as one part
+  [31260, "Agricola"],
+  [200680, "Agricola (Revised Edition)"],
+  [300322, "Hallertau"],
+  [332290, "Stardew Valley"],
+  [350184, "Earth"], // Mostly plants
+  [266524, "Parks"], // A hike, on which wildlife is a kind of token
+  [437306, "Parks"],
+  [247367, "Air, Land, & Sea"], // The Second World War
+  [454103, "Magical Athlete"], // A race between all sorts of odd characters
+]);
+
 export function workerPlacementForTwo(games: Game[]): GameList {
   const chosen = rank(
     games.filter(
@@ -220,18 +255,19 @@ export function coopForTwo(games: Game[]): GameList {
   };
 }
 
-function bestWith(games: Game[], count: number): ListedGame[] {
-  return rank(games.filter((game) => game.bestwith.includes(count)));
+/** The best rated few at each level of complexity, from easy to heavy, for under a full list. */
+function bestAtEachLevel(games: Game[]): GameList {
+  const chosen = rank(games);
+  const groups = groupByComplexity(chosen, GAMES_PER_GROUP_BELOW_FINDER);
+  return {
+    sections: withoutGaps([{ heading: "Best rated at each level", groups }]),
+    total: chosen.length,
+  };
 }
-
-/** Heads the tables under a full list, where "The games" would say nothing. */
-const BEST_AT_EACH_LEVEL = "Best rated at each level";
 
 /** The games voted best with a number of players, from easy to heavy. */
 export function bestWithByComplexity(games: Game[], count: number): GameList {
-  const chosen = bestWith(games, count);
-  const groups = groupByComplexity(chosen, GAMES_PER_GROUP_BELOW_FINDER);
-  return { sections: withoutGaps([{ heading: BEST_AT_EACH_LEVEL, groups }]), total: chosen.length };
+  return bestAtEachLevel(games.filter((game) => game.bestwith.includes(count)));
 }
 
 /** Heaviest first, so that it doesn't open with the same games as the page for beginners. */
@@ -248,7 +284,7 @@ const GAMES_PER_GROUP_FOR_SIX = 10;
 
 /** Most games for six are light, so the others come first, where they can be found. */
 export function bestWithSix(games: Game[]): GameList {
-  const chosen = bestWith(games, 6);
+  const chosen = rank(games.filter((game) => game.bestwith.includes(6)));
   const isLight = ({ game }: ListedGame) => roundTo(game.complexity, 2) < 2;
   const group = (heading: string, part: ListedGame[]) =>
     createGroup(heading, part, GAMES_PER_GROUP_FOR_SIX);
@@ -267,9 +303,22 @@ export function bestWithSix(games: Game[]): GameList {
 }
 
 export function cooperativeGames(games: Game[]): GameList {
-  const chosen = rank(games.filter(isCooperative));
-  const groups = groupByComplexity(chosen, GAMES_PER_GROUP_BELOW_FINDER);
-  return { sections: withoutGaps([{ heading: BEST_AT_EACH_LEVEL, groups }]), total: chosen.length };
+  return bestAtEachLevel(games.filter(isCooperative));
+}
+
+export function tilePlacementGames(games: Game[]): GameList {
+  return bestAtEachLevel(
+    games.filter(
+      (game) =>
+        game.mechanics.includes("Tile Placement") && !NOT_ABOUT_TILE_PLACEMENT.has(game.id)
+    )
+  );
+}
+
+export function animalGames(games: Game[]): GameList {
+  return bestAtEachLevel(
+    games.filter((game) => game.categories.includes("Animals") && !NOT_ABOUT_ANIMALS.has(game.id))
+  );
 }
 
 /** The games with a Goldilocks Score of 1, from easy to heavy. */

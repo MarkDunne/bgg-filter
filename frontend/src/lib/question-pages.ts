@@ -1,5 +1,6 @@
 import type { LandingPageConfig } from "./seo-pages";
 import { ALL_GAMES, DATASET_META } from "./games";
+import { pickForPage, pickMatches } from "./openings";
 import {
   coopForTwo,
   gamesLike,
@@ -13,7 +14,7 @@ import {
  * Pages that answer one narrow question with a list and advice, without the interactive finder.
  *
  * The game data changes every week, so the texts name no game from a list and hold no number that
- * isn't worked out here. BoardGameGeek's terms don't allow its texts to be used by an AI, so
+ * isn't worked out here. The games named before the opening come from openings.ts. BoardGameGeek's terms don't allow its texts to be used by an AI, so
  * nothing here may be written from its descriptions.
  */
 
@@ -49,7 +50,7 @@ if (!arkNova) {
 }
 const arkNovaGroupSizes = arkNova.bestwith.length > 0 ? arkNova.bestwith : arkNova.recommendedwith;
 
-export const QUESTION_PAGES: QuestionPage[] = [
+const QUESTION_TEXTS: Omit<QuestionPage, "picks">[] = [
   {
     path: "/best/worker-placement-games-for-2-players",
     slug: "worker-placement-games-for-2-players",
@@ -59,7 +60,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     h1: "Best Worker Placement Games for 2 Players",
     description:
       "Worker placement games that players voted best with two, not just playable. Sorted from easier to heavier, with play time and rating for each.",
-    intro: `Many worker placement games let two people play. Fewer are at their best that way. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with two players. They run from easier to heavier, so you can start at the level you like.`,
+    intro: `Many worker placement games let two people play, but fewer are at their best that way. BoardGameGeek’s users voted these best with two, out of its ${TOP_GAMES}.`,
     initialFilters: {
       playerCount: 2,
       bestPlayersOnly: true,
@@ -117,7 +118,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     h1: "Best Co-op Board Games for 2 Players",
     description:
       "Cooperative board games voted best with two players, with the ones that fit in an hour listed first. Compare complexity, play time and rating.",
-    intro: `In a cooperative game you’re both on the same side, which makes for a friendly evening for two. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with two players. Those that fit in an hour come first.`,
+    intro: `You’re both on the same side, which makes for a friendly evening. BoardGameGeek’s users voted these best with two, out of its ${TOP_GAMES}. Those that fit in an hour come first.`,
     initialFilters: {
       playerCount: 2,
       bestPlayersOnly: true,
@@ -166,7 +167,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     h1: "Best Solo Board Games for Beginners",
     description:
       "Easy board games you can play alone, all rated 2 or under for complexity, out of 5. See which were voted best solo and which take 30 minutes or less.",
-    intro: `Some solo games take an evening just to learn. These are at the easy end: each is rated 2 or under for complexity, on a scale that goes to 5. BoardGameGeek users recommend every one of them for playing alone.`,
+    intro: `Every game here is rated 2 or under for complexity, out of 5, and BoardGameGeek’s users recommend it for playing alone.`,
     initialFilters: { playerCount: 1, complexityRange: [1, 2], paretoFilter: "all" },
     finderLinkText: "See more games like these in the finder",
     howToRead: `${COMPLEXITY_SCALE} ${BEST_FOR_WEIGHT}`,
@@ -206,7 +207,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     h1: "Board Games Like Ark Nova",
     description:
       "Games that share the most with Ark Nova: the closest matches first, then quicker and lighter ones. Compare complexity, play time and best player count.",
-    intro: `Want more of what you love about Ark Nova? Start with the closest matches. If you can’t always give a game the whole evening, or want something gentler to share, look at the lighter ones below them. All of them are recommended with ${arkNovaGroupSizes.join(" or ")} players, the number that suits Ark Nova best.`,
+    intro: `The closest matches come first, then lighter games for when you can’t give one the whole evening. All of them are recommended with ${arkNovaGroupSizes.join(" or ")} players, the number that suits Ark Nova best.`,
     initialFilters: { likeGameId: ARK_NOVA_ID, sortBy: "similarity", paretoFilter: "all" },
     finderLinkText: "See the closest matches in the finder, and filter them",
     howToRead: `${COMPLEXITY_SCALE} For comparison, Ark Nova is rated ${arkNova.complexity.toFixed(2)} and takes ${arkNova.playing_time} minutes. Each group starts with its closest match. Rare labels in common count for more, so the closest match isn’t always the one that shares the most.`,
@@ -239,6 +240,11 @@ export const QUESTION_PAGES: QuestionPage[] = [
     comparedWith: { name: arkNova.name, traitCount: traitsOf(arkNova).length },
   },
 ];
+
+export const QUESTION_PAGES: QuestionPage[] = QUESTION_TEXTS.map((page) => ({
+  ...page,
+  picks: page.comparedWith ? pickMatches(page.list) : pickForPage(ALL_GAMES, page.initialFilters),
+}));
 
 for (const page of QUESTION_PAGES) {
   if (page.list.total === 0) {

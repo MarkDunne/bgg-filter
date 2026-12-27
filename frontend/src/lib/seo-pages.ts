@@ -1,7 +1,8 @@
 import { Filters } from "@/types/game";
 import { ALL_GAMES, slugify } from "./games";
 import { GUIDED_PAGES } from "./list-guides";
-import { QUESTION_PAGES, type ListGuide } from "./question-pages";
+import { pickForPage, type OpeningPick } from "./openings";
+import { QUESTION_PAGES, TOP_GAMES, type ListGuide } from "./question-pages";
 
 export interface LandingPageConfig {
   path: string;
@@ -11,19 +12,27 @@ export interface LandingPageConfig {
   title: string;
   h1: string;
   description: string;
+  /** The games that the opening names, before `intro`. */
+  picks: OpeningPick[];
   intro: string;
   initialFilters: Partial<Filters>;
   /** Tables and advice below the finder. */
   guide?: ListGuide;
 }
 
-/** Puts the texts from list-guides.ts in place of the standard ones, on the pages that have them. */
-const withGuide = (page: LandingPageConfig): LandingPageConfig => ({
+type PageTexts = Omit<LandingPageConfig, "picks">;
+
+/**
+ * Adds the games that the opening names, and puts the texts from list-guides.ts in place of the
+ * standard ones on the pages that have them.
+ */
+const complete = (page: PageTexts): LandingPageConfig => ({
   ...page,
+  picks: pickForPage(ALL_GAMES, page.initialFilters),
   ...GUIDED_PAGES[page.path],
 });
 
-export const PLAYER_PAGES: LandingPageConfig[] = [
+const PLAYER_TEXTS: PageTexts[] = [
   {
     ...GUIDED_PAGES["/players/solo"],
     path: "/players/solo",
@@ -32,7 +41,7 @@ export const PLAYER_PAGES: LandingPageConfig[] = [
     label: "Solo (1 Player)",
     initialFilters: { playerCount: 1, bestPlayersOnly: true, paretoFilter: "all" },
   },
-  ...[2, 3, 4, 5, 6].map((n) => withGuide({
+  ...[2, 3, 4, 5, 6].map((n): PageTexts => ({
     path: `/players/${n}-players`,
     slug: `${n}-players`,
     group: "players",
@@ -40,12 +49,14 @@ export const PLAYER_PAGES: LandingPageConfig[] = [
     title: `Best ${n}-Player Board Games, by Player Vote`,
     h1: `Best ${n}-Player Board Games`,
     description: `Board games that BoardGameGeek voters call best with ${n} players. Compare them by complexity, play time and rating, or add others that also play well with ${n}.`,
-    intro: `We start with the games voted best with ${n} players on BoardGameGeek. Use the scatter plot and filters below to dial in your group's preferred complexity, theme, and play time.`,
+    intro: `These are the games in BoardGameGeek’s ${TOP_GAMES} that its users voted best with ${n} players. Narrow them down by time, complexity or theme.`,
     initialFilters: { playerCount: n, bestPlayersOnly: true, paretoFilter: "all" },
   })),
 ];
 
-export const COMPLEXITY_PAGES: LandingPageConfig[] = [
+export const PLAYER_PAGES: LandingPageConfig[] = PLAYER_TEXTS.map(complete);
+
+const COMPLEXITY_TEXTS: PageTexts[] = [
   {
     path: "/complexity/light",
     slug: "light",
@@ -56,7 +67,7 @@ export const COMPLEXITY_PAGES: LandingPageConfig[] = [
     description:
       "Explore the highest-rated light board games (BGG complexity 1.0–2.0). Easy to teach, quick to play, and top-rated for their rules weight.",
     intro:
-      "Light board games (complexity 1.0 to 2.0) are quick to teach and welcoming for mixed groups or weeknight play. Games with a Goldilocks Score of 1 deliver the highest BGG ratings at this approachable weight.",
+      "Light board games (complexity 1.0 to 2.0) are quick to teach and welcoming for mixed groups or weeknight play.",
     initialFilters: { complexityRange: [1.0, 2.0], paretoFilter: "all" },
   },
   {
@@ -100,6 +111,8 @@ export const COMPLEXITY_PAGES: LandingPageConfig[] = [
   },
 ];
 
+export const COMPLEXITY_PAGES: LandingPageConfig[] = COMPLEXITY_TEXTS.map(complete);
+
 /**
  * How titles and descriptions name a category or mechanic, where adding
  * "Board Games" to BoardGameGeek's own name reads badly or isn't what people
@@ -133,7 +146,7 @@ function buildFacetPages(
   field: "categories" | "mechanics",
   group: "category" | "mechanic",
   publishedNames: string[]
-): LandingPageConfig[] {
+): PageTexts[] {
   const counts = new Map<string, number>();
   for (const game of ALL_GAMES) {
     for (const item of game[field]) {
@@ -156,7 +169,6 @@ function buildFacetPages(
     .map(([name, count]) => {
       const slug = slugify(name);
       const searchName = SEARCH_NAMES[name] ?? `${name} Board Games`;
-      const kind = group === "category" ? "category" : "mechanic";
       return {
         path: `/${group}/${slug}`,
         slug,
@@ -165,7 +177,7 @@ function buildFacetPages(
         title: `Best ${searchName}, by Complexity`,
         h1: `Best ${name} Board Games`,
         description: `Compare the top ${count} ${searchName.toLowerCase()} by BoardGameGeek rating and complexity, and find the best fit for your group.`,
-        intro: `Explore ${count} top-ranked board games featuring the ${name} ${kind}, plotted by BoardGameGeek rating vs. complexity so you can spot the standout titles at any rules weight.`,
+        intro: `Below are all ${count} games in BoardGameGeek’s ${TOP_GAMES} that it labels “${name}”. Compare their ratings and complexity, or narrow them down by players and time.`,
         initialFilters:
           group === "category"
             ? { categories: [name], paretoFilter: "all" }
@@ -231,12 +243,12 @@ export const CATEGORY_PAGES: LandingPageConfig[] = buildFacetPages(
   "categories",
   "category",
   PUBLISHED_CATEGORIES
-);
+).map(complete);
 export const MECHANIC_PAGES: LandingPageConfig[] = buildFacetPages(
   "mechanics",
   "mechanic",
   PUBLISHED_MECHANICS
-).map(withGuide);
+).map(complete);
 
 export const ALL_LANDING_PAGES: LandingPageConfig[] = [
   ...PLAYER_PAGES,
