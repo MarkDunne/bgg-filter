@@ -148,7 +148,7 @@ export default function FinderPage() {
           </div>
         </section>
 
-        <section className="mt-12 border-t pt-10">
+        <section id="facts" className="mt-12 border-t pt-10">
           <h2 className="font-display text-2xl font-bold tracking-tight">
             Where these facts come from
           </h2>

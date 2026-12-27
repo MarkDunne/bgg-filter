@@ -118,6 +118,37 @@ export const MAIN_QUESTIONS: Question[] = [
   },
 ];
 
+/** The finder above a list of games asks three questions, and none that the page has answered. */
+export interface ShortFinder {
+  heading: string;
+  given: Answers;
+}
+
+/** The pages for it. Pages about a theme are missing, because the finder can't ask about themes. */
+export const SHORT_FINDERS: Record<string, ShortFinder> = {
+  "/": { heading: "Get three games for your table", given: {} },
+  "/players/solo": { heading: "Get three games to play alone", given: { players: "1" } },
+  "/players/2-players": { heading: "Get three games for two", given: { players: "2" } },
+  "/players/3-players": { heading: "Get three games for three", given: { players: "3" } },
+  "/players/4-players": { heading: "Get three games for four", given: { players: "4" } },
+  "/players/5-players": { heading: "Get three games for five", given: { players: "5" } },
+  "/players/6-players": { heading: "Get three games for six", given: { players: "6" } },
+  "/complexity/light": { heading: "Get three easy games", given: { depth: "easy" } },
+  "/complexity/medium-light": { heading: "Get three games that aren’t too deep", given: { depth: "medium" } },
+  "/complexity/medium": { heading: "Get three games with some thinking", given: { depth: "medium" } },
+  "/complexity/heavy": { heading: "Get three deep games", given: { depth: "deep" } },
+  "/mechanic/cooperative-game": { heading: "Get three games to win together", given: { evening: "together" } },
+  "/mechanic/solo-solitaire-game": { heading: "Get three games to play alone", given: { players: "1" } },
+};
+
+const SHORT_ORDER: QuestionId[] = ["players", "time", "depth", "evening"];
+
+export function shortQuestions({ given }: ShortFinder): Question[] {
+  return SHORT_ORDER.filter((id) => !given[id])
+    .slice(0, 3)
+    .map((id) => MAIN_QUESTIONS.find((question) => question.id === id)!);
+}
+
 export const EXTRA_QUESTIONS: Question[] = [
   {
     id: "youngest",
@@ -260,6 +291,16 @@ const TOO_THIN = -1.5;
 
 function noteText({ text }: TableNote, players: number): string {
   return text.replace("{n}", NUMBER_WORDS[players]);
+}
+
+/** The one page that a game's name leads to: the publisher's or distributor's, or else its rulebook. */
+export function gamePage({ sources, rulebook }: FinderGame): { url: string; text: string } | null {
+  if (sources.length > 0) return { url: sources[0], text: `View on ${hostText(sources[0])}` };
+  return rulebook ? { url: rulebook, text: "View its rulebook" } : null;
+}
+
+export function hostText(url: string): string {
+  return new URL(url).hostname.replace(/^www\./, "");
 }
 
 export function awardText({ name, year, result }: FinderGame["awards"][number]): string {
