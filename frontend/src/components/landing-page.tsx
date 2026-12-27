@@ -114,10 +114,10 @@ export function ExplorerPageLayout({
         </header>
 
         <main role="main">
-          <GameExplorer initialFilters={initialFilters} pageName={pageName} />
+          <GameExplorer initialFilters={initialFilters} pageName={pageName} pageTitle={h1} />
         </main>
 
-        <SeoFooter includeFaqSchema={includeFaqSchema} />
+        <SeoFooter includeFaqSchema={includeFaqSchema} isListPage={Boolean(initialFilters)} />
       </div>
     </div>
   );

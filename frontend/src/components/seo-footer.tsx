@@ -22,7 +22,17 @@ const FAQ_ITEMS = [
   },
 ];
 
-export function SeoFooter({ includeFaqSchema = false }: { includeFaqSchema?: boolean }) {
+/** The served pages score the games within their own list, unlike the home page. */
+const LIST_PAGE_SCORES =
+  "On this page, the scores are worked out within the page’s own list. So #1 here means that no other game in this list has both a higher rating and lower complexity.";
+
+interface SeoFooterProps {
+  includeFaqSchema?: boolean;
+  /** True on the pages for a player count, weight, category or mechanic. */
+  isListPage?: boolean;
+}
+
+export function SeoFooter({ includeFaqSchema = false, isListPage = false }: SeoFooterProps) {
   const faqSchema = includeFaqSchema
     ? {
         "@context": "https://schema.org",
@@ -49,10 +59,13 @@ export function SeoFooter({ includeFaqSchema = false }: { includeFaqSchema?: boo
 
       {/* FAQ / Guide Section */}
       <section aria-label="How the Goldilocks Score works" className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {FAQ_ITEMS.map((item) => (
+        {FAQ_ITEMS.map((item, index) => (
           <div key={item.q} className="space-y-1.5">
             <h2 className="font-display font-semibold text-base text-foreground">{item.q}</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">{item.a}</p>
+            {index === 0 && isListPage && (
+              <p className="text-sm text-muted-foreground leading-relaxed">{LIST_PAGE_SCORES}</p>
+            )}
           </div>
         ))}
       </section>

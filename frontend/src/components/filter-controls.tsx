@@ -36,6 +36,7 @@ interface FilterControlsProps {
   anchorGame: Game | null;
   onAnchorSelect: (game: Game) => void;
   onAnchorClear: () => void;
+  onSearch: (text: string) => void;
   onChange: (filters: Filters) => void;
   onReset: () => void;
   hasActive: boolean;
@@ -56,6 +57,7 @@ export function FilterControls({
   anchorGame,
   onAnchorSelect,
   onAnchorClear,
+  onSearch,
   onChange,
   onReset,
   hasActive,
@@ -73,6 +75,7 @@ export function FilterControls({
   const displayedComplexity = dragComplexity ?? filters.complexityRange;
   const displayedRating = dragRating ?? filters.ratingRange;
   const tier = effectiveTier(filters);
+  const isSearching = filters.search.trim() !== "";
   const isNearTierOff = effectiveTier({ ...filters, paretoFilter: "pareto-and-near" }) === "all";
 
   return (
@@ -156,13 +159,13 @@ export function FilterControls({
               placeholder="Search by title..."
               value={filters.search}
               readOnly={!isReady} // What is typed before the scripts have loaded would be lost
-              onChange={(e) => onChange({ ...filters, search: e.target.value })}
+              onChange={(e) => onSearch(e.target.value)}
               className="pl-8 pr-7 h-9 bg-background/60"
             />
             {filters.search && (
               <button
                 type="button"
-                onClick={() => onChange({ ...filters, search: "" })}
+                onClick={() => onSearch("")}
                 aria-label="Clear search"
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
@@ -355,7 +358,8 @@ export function FilterControls({
             Sort By
           </label>
           <Select
-            value={`${filters.sortBy}-${filters.sortOrder}`}
+            value={isSearching ? "closest-title" : `${filters.sortBy}-${filters.sortOrder}`}
+            disabled={isSearching}
             onValueChange={(value) => {
               const [sortBy, sortOrder] = value.split("-") as [SortBy, SortOrder];
               onChange({ ...filters, sortBy, sortOrder });
@@ -366,6 +370,7 @@ export function FilterControls({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
+              {isSearching && <SelectItem value="closest-title">Closest title first</SelectItem>}
               {anchorGame && (
                 <SelectItem value="similarity-desc">Most like {anchorGame.name}</SelectItem>
               )}

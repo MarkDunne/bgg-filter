@@ -22,7 +22,7 @@ export function PlayerRecommendations({ game }: { game: Game }) {
     <span className="text-sm">
       {game.bestwith.length > 0 && <span className="font-medium">{game.bestwith.join(", ")}</span>}
       {game.recommendedwith.length > 0 && (
-        <span className="text-muted-foreground text-xs ml-1">({game.recommendedwith.join(", ")})</span>
+        <span className="text-muted-foreground text-xs"> ({game.recommendedwith.join(", ")})</span>
       )}
     </span>
   );

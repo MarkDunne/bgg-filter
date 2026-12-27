@@ -43,6 +43,7 @@ function matchesYearFilter(year: number, filter: YearFilter): boolean {
 export function createDefaultFilters(ratingRange: [number, number]): Filters {
   return {
     search: "",
+    searchAll: false,
     paretoFilter: "pareto-and-near",
     complexityRange: [1, 5],
     ratingRange,
@@ -123,6 +124,32 @@ export function getComplexityBandForGame(complexity: number, delta = 0.4): [numb
   const min = Math.max(1, Math.round((complexity - delta) * 10) / 10);
   const max = Math.min(5, Math.round((complexity + delta) * 10) / 10);
   return [min, max];
+}
+
+/** Changes the search text. Clearing it brings back the filters that `searchAll` left off. */
+export function withSearch(filters: Filters, search: string): Filters {
+  return { ...filters, search, searchAll: filters.searchAll && search.trim() !== "" };
+}
+
+/** The filters that count right now: `unfiltered` and the search text, during a `searchAll`. */
+export function appliedFilters(filters: Filters, unfiltered: Filters): Filters {
+  return filters.searchAll ? { ...unfiltered, search: filters.search } : filters;
+}
+
+/**
+ * Whether the filters still list only what a landing page's heading promises. Games that play well
+ * with its number of players count too, since the page itself offers to add them.
+ */
+export function staysOnPage(filters: Filters, page: Filters): boolean {
+  const holdsNames = (chosen: string[], own: string[]) =>
+    own.length === 0 || (chosen.length > 0 && chosen.every((name) => own.includes(name)));
+  return (
+    (page.playerCount === null || filters.playerCount === page.playerCount) &&
+    filters.complexityRange[0] >= page.complexityRange[0] &&
+    filters.complexityRange[1] <= page.complexityRange[1] &&
+    holdsNames(filters.categories, page.categories) &&
+    holdsNames(filters.mechanics, page.mechanics)
+  );
 }
 
 /**
@@ -262,6 +289,7 @@ export function filtersFromSearchParams(
 
   const search = params.get("search");
   if (search) next.search = search;
+  next.searchAll = next.search.trim() !== "" && params.get("all") === "1";
 
   const show = params.get("show") as ParetoFilter | null;
   if (show && VALID_PARETO.has(show)) next.paretoFilter = show;
@@ -308,6 +336,7 @@ export function filtersFromSearchParams(
 export function filtersToSearchParams(filters: Filters, defaults: Filters): URLSearchParams {
   const params = new URLSearchParams();
   if (filters.search.trim()) params.set("search", filters.search.trim());
+  if (filters.searchAll) params.set("all", "1");
   if (filters.paretoFilter !== defaults.paretoFilter) params.set("show", filters.paretoFilter);
   if (filters.playerCount !== defaults.playerCount) {
     params.set("players", String(filters.playerCount ?? ANY));

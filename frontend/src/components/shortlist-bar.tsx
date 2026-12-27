@@ -108,7 +108,7 @@ export function ShortlistBar({
           onClick={onClear}
           className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
         >
-          Clear
+          {isSharedView ? "Close" : "Clear"}
         </Button>
       </div>
     </div>
