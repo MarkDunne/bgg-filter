@@ -1,0 +1,107 @@
+"use client";
+
+import { useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { track } from "@/lib/analytics";
+import {
+  percentText,
+  playText,
+  sortRows,
+  wholeMinutes,
+  type RulebookRow,
+  type SortKey,
+} from "@/lib/rulebooks";
+
+const COLUMNS: { key: SortKey; label: string; unit?: string; width: string }[] = [
+  { key: "name", label: "Game", width: "" },
+  { key: "words", label: "Words", width: "w-[18%] sm:w-[14%]" },
+  { key: "readMinutes", label: "Read", unit: "min", width: "w-[14%]" },
+  { key: "playMinutes", label: "Play", unit: "min", width: "w-[20%] sm:w-[17%]" },
+  { key: "share", label: "Share", width: "w-[15%] sm:w-[13%]" },
+];
+
+export function RulebookTable({ rows }: { rows: RulebookRow[] }) {
+  const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({
+    key: "words",
+    descending: true,
+  });
+
+  const sortBy = (key: SortKey) => {
+    const descending = key === sort.key ? !sort.descending : key !== "name";
+    setSort({ key, descending });
+    track("rulebook_table_sorted", { sort_by: key, descending });
+  };
+
+  return (
+    <div className="overflow-hidden rounded-xl border bg-card shadow-2xs">
+      <table className="w-full table-fixed text-sm">
+        <caption className="sr-only">
+          Words in each rulebook, minutes to read them, minutes to play the game, and reading time as
+          a share of playing time
+        </caption>
+        <thead className="border-b">
+          <tr>
+            {COLUMNS.map(({ key, label, unit, width }) => {
+              const isSorted = key === sort.key;
+              const Arrow = sort.descending ? ArrowDown : ArrowUp;
+              return (
+                <th
+                  key={key}
+                  scope="col"
+                  aria-sort={isSorted ? (sort.descending ? "descending" : "ascending") : undefined}
+                  className={cn("p-0 text-xs font-medium text-muted-foreground", width)}
+                >
+                  <button
+                    type="button"
+                    onClick={() => sortBy(key)}
+                    className={cn(
+                      "flex min-h-12 w-full cursor-pointer items-center gap-0.5 leading-tight hover:text-foreground",
+                      key === "name" ? "pl-3 text-left sm:pl-4" : "justify-end pr-2 text-right sm:pr-4",
+                      isSorted && "text-foreground"
+                    )}
+                  >
+                    <span>
+                      {label}
+                      {unit && <span className="block font-normal">{unit}</span>}
+                    </span>
+                    {isSorted && <Arrow className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                  </button>
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {sortRows(rows, sort.key, sort.descending).map((row) => (
+            <tr key={row.name} className="align-top">
+              <th scope="row" className="py-2.5 pl-3 pr-1 text-left font-normal sm:pl-4">
+                <a
+                  href={row.rulebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-foreground underline decoration-border underline-offset-2 hover:text-primary hover:decoration-primary"
+                >
+                  {row.name}
+                </a>
+                {row.note && (
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{row.note}</span>
+                )}
+              </th>
+              <td className="py-2.5 pr-2 text-right tabular-nums sm:pr-4">
+                {row.words.toLocaleString("en-US")}
+              </td>
+              <td className="py-2.5 pr-2 text-right font-medium tabular-nums sm:pr-4">
+                {wholeMinutes(row.readMinutes)}
+              </td>
+              <td className="py-2.5 pr-2 text-right tabular-nums sm:pr-4">{playText(row)}</td>
+              <td className="py-2.5 pr-2 text-right tabular-nums sm:pr-4">
+                {percentText(row.share)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

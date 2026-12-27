@@ -2,6 +2,7 @@ import { MetadataRoute } from "next";
 import { FINDER_PATH, SITE_URL } from "@/lib/site";
 import { DATASET_META } from "@/lib/games";
 import { ALL_LANDING_PAGES } from "@/lib/seo-pages";
+import { RULEBOOKS_PATH } from "@/lib/rulebooks";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date(DATASET_META.updatedAt);
@@ -20,5 +21,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: page.group === "players" || page.group === "complexity" ? 0.85 : 0.75,
     })),
+    { url: `${SITE_URL}${RULEBOOKS_PATH}`, changeFrequency: "yearly", priority: 0.75 },
   ];
 }
