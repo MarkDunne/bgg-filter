@@ -1,15 +1,16 @@
 import { Filters } from "@/types/game";
 import { ALL_GAMES, RATING_BOUNDS, MAX_GOLDILOCKS_RANK } from "@/lib/games";
 import { createDefaultFilters, filterGames } from "@/lib/filter-games";
-import type { FinderPageGuide } from "@/lib/list-guides";
 import { BEST_FOR_WEIGHT, type ListGuide } from "@/lib/question-pages";
+import type { GameList } from "@/lib/game-lists";
 import { SITE_URL } from "@/lib/site";
-import { FinderFirst } from "./finder-first";
 import { GameExplorer } from "./game-explorer";
 import { GameTables, LINK_STYLE, ListSchemas, TextBlocks } from "./list-parts";
 import { PageHeader } from "./page-header";
 import { SeeAlso } from "./see-also";
 import { SeoFooter } from "./seo-footer";
+
+const SHORT_LIST_ID = "short-list";
 
 interface ExplorerPageLayoutProps {
   h1: string;
@@ -18,9 +19,9 @@ interface ExplorerPageLayoutProps {
   pageName?: string;
   breadcrumbLabel?: string;
   canonicalPath?: string;
-  /** Tables and advice above the finder. */
-  guide?: FinderPageGuide;
-  /** A table below the finder. */
+  /** A short list and advice below the finder, with a link to them under the opening. */
+  guide?: ListGuide;
+  /** Only a table below the finder. */
   tableBelow?: Pick<ListGuide, "howToRead" | "list">;
 }
 
@@ -61,6 +62,18 @@ function FinderListSchema({
   );
 }
 
+/** Named after the first heading of the tables that it leads to. */
+function ShortListLink({ list }: { list: GameList }) {
+  const [{ heading }] = list.sections;
+  return (
+    <p className="text-sm">
+      <a href={`#${SHORT_LIST_ID}`} className={LINK_STYLE}>
+        Short list: {heading.charAt(0).toLowerCase() + heading.slice(1)}
+      </a>
+    </p>
+  );
+}
+
 export function ExplorerPageLayout({
   h1,
   subtitle,
@@ -84,47 +97,26 @@ export function ExplorerPageLayout({
       <div className="container mx-auto px-3.5 sm:px-6 py-5 sm:py-8 max-w-[1480px]">
         <PageHeader h1={h1} breadcrumbLabel={breadcrumbLabel}>
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">{subtitle}</p>
+          {guide && <ShortListLink list={guide.list} />}
           <SeeAlso path={canonicalPath} />
         </PageHeader>
 
-        <main role="main" className="flex flex-col gap-12">
-          {guide && (
-            <>
-              <FinderFirst />
-              <div className="max-w-5xl space-y-12 in-data-finder-first:order-last">
-                <div className="space-y-6">
-                  <GameTables
-                    list={guide.list}
-                    note={
-                      <>
-                        {guide.howToRead}{" "}
-                        <a href="#finder" className={LINK_STYLE}>
-                          Skip to search and filters
-                        </a>
-                      </>
-                    }
-                  />
-                  <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                    {BEST_FOR_WEIGHT}
-                  </p>
-                </div>
-                <TextBlocks heading={guide.adviceHeading} blocks={guide.advice} />
-                <TextBlocks heading="Questions people ask" blocks={guide.questions} />
-              </div>
-            </>
-          )}
+        <main role="main" className="space-y-12">
+          <GameExplorer initialFilters={initialFilters} pageName={pageName} pageTitle={h1} />
 
-          <section id="finder" aria-label="Game finder" className="scroll-mt-4 space-y-4">
-            {guide && (
-              <div className="max-w-3xl space-y-1.5 in-data-finder-first:hidden">
-                <h2 className="font-display text-2xl font-bold text-foreground">
-                  {guide.finderHeading}
-                </h2>
-                <p className="leading-relaxed text-foreground/80">{guide.finderNote}</p>
+          {guide && (
+            // On phones, a search bar can stay at the top of the screen, so a jump stops below it
+            <div id={SHORT_LIST_ID} className="max-w-5xl scroll-mt-20 space-y-12 sm:scroll-mt-4">
+              <div className="space-y-6">
+                <GameTables list={guide.list} note={guide.howToRead} />
+                <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                  {BEST_FOR_WEIGHT}
+                </p>
               </div>
-            )}
-            <GameExplorer initialFilters={initialFilters} pageName={pageName} pageTitle={h1} />
-          </section>
+              <TextBlocks heading={guide.adviceHeading} blocks={guide.advice} />
+              <TextBlocks heading="Questions people ask" blocks={guide.questions} />
+            </div>
+          )}
 
           {tableBelow && (
             <div className="max-w-5xl">

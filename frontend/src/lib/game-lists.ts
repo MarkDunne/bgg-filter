@@ -51,7 +51,7 @@ const COMPLEXITY_BANDS = [
 const MAX_FULL_LIST = 40;
 const GAMES_PER_GROUP = 8;
 /** The pages with the finder on them hold the whole list there, so their tables are shorter. */
-const GAMES_PER_GROUP_ABOVE_FINDER = 5;
+const GAMES_PER_GROUP_BELOW_FINDER = 5;
 
 const roundTo = (value: number, decimals: number) => Number(value.toFixed(decimals));
 /** BoardGameGeek gives a playing time of 0 where it has none. */
@@ -247,11 +247,14 @@ function bestWith(games: Game[], count: number): ListedGame[] {
   return rank(games.filter((game) => game.bestwith.includes(count)));
 }
 
+/** Heads the tables under a full list, where "The games" would say nothing. */
+const BEST_AT_EACH_LEVEL = "The best rated at each level";
+
 /** The games voted best with a number of players, from easy to heavy. */
 export function bestWithByComplexity(games: Game[], count: number): GameList {
   const chosen = bestWith(games, count);
-  const groups = groupByComplexity(chosen, GAMES_PER_GROUP_ABOVE_FINDER);
-  return { sections: withoutGaps([{ heading: "The games", groups }]), total: chosen.length };
+  const groups = groupByComplexity(chosen, GAMES_PER_GROUP_BELOW_FINDER);
+  return { sections: withoutGaps([{ heading: BEST_AT_EACH_LEVEL, groups }]), total: chosen.length };
 }
 
 /** Heaviest first, so that it doesn't open with the same games as the page for beginners. */
@@ -275,7 +278,7 @@ export function bestWithSix(games: Game[]): GameList {
   return {
     sections: withoutGaps([
       {
-        heading: "The games",
+        heading: "Bigger games and party games",
         groups: [
           group("More to think about (complexity 2.0 and up)", chosen.filter((g) => !isLight(g))),
           group("Party and other light games (under 2.0)", chosen.filter(isLight)),
@@ -288,8 +291,8 @@ export function bestWithSix(games: Game[]): GameList {
 
 export function cooperativeGames(games: Game[]): GameList {
   const chosen = rank(games.filter(isCooperative));
-  const groups = groupByComplexity(chosen, GAMES_PER_GROUP_ABOVE_FINDER);
-  return { sections: withoutGaps([{ heading: "The games", groups }]), total: chosen.length };
+  const groups = groupByComplexity(chosen, GAMES_PER_GROUP_BELOW_FINDER);
+  return { sections: withoutGaps([{ heading: BEST_AT_EACH_LEVEL, groups }]), total: chosen.length };
 }
 
 /** The games with a Goldilocks Score of 1, from easy to heavy. */

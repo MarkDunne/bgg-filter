@@ -39,7 +39,7 @@ export interface QuestionPage extends LandingPageConfig, ListGuide {
 
 export const TOP_GAMES = `top ${DATASET_META.gameCount.toLocaleString("en-US")}`;
 export const COMPLEXITY_SCALE = "Complexity runs from 1 (very simple) to 5 (very demanding).";
-export const BEST_FOR_WEIGHT = `“Best rated for its weight” means that no other game we picked for this page is both better rated and as easy or easier. Each group starts with its best rated.`;
+export const BEST_FOR_WEIGHT = `“Best rated for its weight” means that no other game we picked for the tables is both better rated and as easy or easier. Each group starts with its best rated.`;
 
 const ARK_NOVA_ID = 342942;
 const arkNova = ALL_GAMES.find((game) => game.id === ARK_NOVA_ID);

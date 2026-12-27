@@ -13,24 +13,19 @@ import { COMPLEXITY_SCALE, TOP_GAMES, type ListGuide } from "./question-pages";
 /*
  * Tables and advice for pages that also have the interactive finder. The rules at the top of
  * question-pages.ts hold here too: name no game, state no number, use no BoardGameGeek text.
+ * The finder comes first and has its own order, so an opening promises no order.
  */
-
-export interface FinderPageGuide extends ListGuide {
-  /** Over the finder, which comes after the tables and the advice. */
-  finderHeading: string;
-  finderNote: string;
-}
 
 type GuidedPage = Pick<LandingPageConfig, "title" | "h1" | "description" | "intro"> & {
   label?: string;
-  guide: FinderPageGuide;
+  guide: ListGuide;
 };
 
 const ONE_BOX = "Where a game has several editions or boxes, we usually list one.";
 
 function howVotesWork(count: string, order: string): ListGuide["questions"][number] {
   return {
-    heading: "How is this list made?",
+    heading: "How is the short list made?",
     text: `From votes, not from our opinion. BoardGameGeek’s users vote on how many players each game is best with. We take its ${TOP_GAMES} games, keep those voted best with ${count}, and ${order}. ${ONE_BOX}`,
   };
 }
@@ -42,7 +37,7 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
     h1: "Best Solo Board Games",
     description:
       "Board games voted best with one player, from long adventures to quick puzzles. Compare complexity, play time and rating, and see how to choose one.",
-    intro: `Plenty of games can be played alone. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with one player. The heaviest come first, and the easy ones last.`,
+    intro: `Plenty of games can be played alone. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with one player.`,
     guide: {
       howToRead: COMPLEXITY_SCALE,
       list: bestSolo(ALL_GAMES),
@@ -62,9 +57,6 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
         },
       ],
       questions: [howVotesWork("one player", "sort them by complexity and rating")],
-      finderHeading: "All the games voted best with one player",
-      finderNote:
-        "Narrow them down by time, complexity or theme, or add the games that also play well alone.",
     },
   },
   "/players/3-players": {
@@ -72,7 +64,7 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
     h1: "Best Board Games for 3 Players",
     description:
       "Board games voted best with three players, not just playable. Compare them by complexity, play time and rating, from easy family games to heavy strategy.",
-    intro: `Three is a fine number for board games: enough company to make it lively, and little waiting. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with three players. They run from easy to heavy.`,
+    intro: `Three is a fine number for board games: enough company to make it lively, and little waiting. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with three players.`,
     guide: {
       howToRead: COMPLEXITY_SCALE,
       list: bestWithByComplexity(ALL_GAMES, 3),
@@ -92,9 +84,6 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
         },
       ],
       questions: [howVotesWork("three", "sort them by complexity and rating")],
-      finderHeading: "All the games voted best with three",
-      finderNote:
-        "Narrow them down by time, complexity or theme, or add the games that also play well with three.",
     },
   },
   "/players/5-players": {
@@ -102,7 +91,7 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
     h1: "Best Board Games for 5 Players",
     description:
       "Board games voted best with five players, not just playable. Compare party games, family games and strategy games by complexity, play time and rating.",
-    intro: `Five is an awkward number. Many games stop at four, and others seat five but drag. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with five players. They run from easy to heavy.`,
+    intro: `Five is an awkward number. Many games stop at four, and others seat five but drag. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with five players.`,
     guide: {
       howToRead: COMPLEXITY_SCALE,
       list: bestWithByComplexity(ALL_GAMES, 5),
@@ -122,9 +111,6 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
         },
       ],
       questions: [howVotesWork("five", "sort them by complexity and rating")],
-      finderHeading: "All the games voted best with five",
-      finderNote:
-        "Narrow them down by time, complexity or theme, or add the games that also play well with five.",
     },
   },
   "/players/6-players": {
@@ -132,7 +118,7 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
     h1: "Best Board Games for 6 Players",
     description:
       "Board games voted best with six players. Games with more to think about are listed apart from party and other light games, with play time and rating for each.",
-    intro: `Many of the games that suit six are party games. If that’s what you want, they’re in the second table. First come the games with more to think about. All of them are in BoardGameGeek’s ${TOP_GAMES}, and its users voted them best with six players.`,
+    intro: `Many of the games that suit six are party games. The short list keeps them apart from games with more to think about. All of them are in BoardGameGeek’s ${TOP_GAMES}, and its users voted them best with six players.`,
     guide: {
       howToRead: COMPLEXITY_SCALE,
       list: bestWithSix(ALL_GAMES),
@@ -157,9 +143,6 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
           "split them by complexity: 2.0 and up in the first table, and under 2.0 in the second"
         ),
       ],
-      finderHeading: "All the games voted best with six",
-      finderNote:
-        "Narrow them down by time, complexity or theme, or add the games that also play well with six.",
     },
   },
   "/mechanic/cooperative-game": {
@@ -168,9 +151,9 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
     h1: "Best Cooperative Board Games",
     description:
       "Cooperative board games, where everyone is on the same side, grouped from easy to heavy. See play time, rating and how many players each is best with.",
-    intro: `Everyone is on the same side, against the game. That makes co-ops a good choice for mixed groups, and for people who don’t enjoy beating each other. These are from BoardGameGeek’s ${TOP_GAMES}, and run from easy to heavy.`,
+    intro: `Everyone is on the same side, against the game. That makes co-ops a good choice for mixed groups, and for people who don’t enjoy beating each other. These are from BoardGameGeek’s ${TOP_GAMES}.`,
     guide: {
-      howToRead: COMPLEXITY_SCALE,
+      howToRead: `${COMPLEXITY_SCALE} These tables leave out games with a traitor, and games that we know are mainly played against each other. The full list above goes by BoardGameGeek’s labels, so it has them too.`,
       list: cooperativeGames(ALL_GAMES),
       adviceHeading: "How to choose a co-op",
       advice: [
@@ -193,13 +176,10 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
           text: "A game that the players take on together, instead of against each other. The rules, the cards or a clock work against you. In some, each player also has a private goal, but nobody wins by beating the others.",
         },
         {
-          heading: "How is this list made?",
+          heading: "How is the short list made?",
           text: `By rating, not by our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the cooperative ones, and sort them by complexity and rating. We leave out games with a traitor, and games that we know are mainly played against each other, even if they can also be played together. ${ONE_BOX}`,
         },
       ],
-      finderHeading: "Every game with a cooperative side",
-      finderNote:
-        "This list goes by BoardGameGeek’s labels. So it’s longer than the tables, and also has games with a traitor, and games that are mainly competitive but can be played together.",
     },
   },
 };

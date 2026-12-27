@@ -1,7 +1,7 @@
 import { Filters } from "@/types/game";
 import { ALL_GAMES, slugify } from "./games";
-import { GUIDED_PAGES, type FinderPageGuide } from "./list-guides";
-import { QUESTION_PAGES } from "./question-pages";
+import { GUIDED_PAGES } from "./list-guides";
+import { QUESTION_PAGES, type ListGuide } from "./question-pages";
 
 export interface LandingPageConfig {
   path: string;
@@ -13,8 +13,8 @@ export interface LandingPageConfig {
   description: string;
   intro: string;
   initialFilters: Partial<Filters>;
-  /** Tables and advice above the finder. */
-  guide?: FinderPageGuide;
+  /** Tables and advice below the finder. */
+  guide?: ListGuide;
 }
 
 /** Puts the texts from list-guides.ts in place of the standard ones, on the pages that have them. */
