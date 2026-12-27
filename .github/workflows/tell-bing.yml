@@ -1,0 +1,47 @@
+name: Tell Bing about changed pages
+
+# Runs when Vercel says that a deployment is ready, so also after the weekly data update.
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+  actions: read # To fetch the record that the last run saved
+
+# One at a time, so that each run starts from the record of the one before
+concurrency:
+  group: tell-bing
+
+jobs:
+  tell-bing:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch the record of the last run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=page-record&per_page=100" --jq '
+            [.artifacts[] | select((.expired | not)
+              and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | sort_by(.created_at) | last | .id // empty')
+          if [ -n "$id" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > page-record.zip
+            unzip page-record.zip
+          fi
+
+      - name: Tell Bing which pages changed
+        run: |
+          sleep 60 # The address can lead to the old deployment for a moment
+          node .github/scripts/tell-bing.mjs page-record.json
+
+      - name: Save the record for the next run
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-record
+          path: page-record.json
+          retention-days: 90
