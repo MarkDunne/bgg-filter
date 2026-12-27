@@ -20,9 +20,9 @@ const GAMES = FINDER_GAMES as FinderGame[];
 /** The advice on what to buy leaves out games that are used up after one play. */
 const WORTH_BUYING = GAMES.filter((game) => !game.playedOnce);
 
-const TITLE = "What Board Game Should I Play? Answer 3 Quick Questions";
+const TITLE = "What Board Game Should I Play? 4 Quick Questions";
 const DESCRIPTION =
-  "Say how many are playing, how long you have and what kind of evening you want. Get three board games that fit, with the reasons, for tonight or to buy.";
+  "Say who is playing, how long you have, what kind of evening you want and how deep a game. Get three board games that fit, and why, for tonight or to buy.";
 
 export async function generateMetadata(
   _props: unknown,
@@ -47,13 +47,16 @@ export async function generateMetadata(
 
 /** Common tables, answered in the page's own text by the same rules as the finder. */
 const TABLES: { title: string; answers: Answers }[] = [
-  { title: "A first game to buy, for four", answers: { players: "4", time: "60", rules: "10" } },
+  { title: "A first game to buy, for four", answers: { players: "4", time: "60", depth: "easy" } },
   { title: "Two people with 45 minutes", answers: { players: "2", time: "45" } },
   { title: "Two people on the same side", answers: { players: "2", time: "60", evening: "together" } },
   { title: "A family with an eight-year-old", answers: { players: "4", time: "45", youngest: "8" } },
   { title: "Six people who want to laugh", answers: { players: "6", time: "60", evening: "party" } },
   { title: "Eight people and 20 minutes", answers: { players: "8", time: "20" } },
-  { title: "Four people and a whole evening", answers: { players: "4", time: "evening" } },
+  {
+    title: "Four keen players and a whole evening",
+    answers: { players: "4", time: "evening", depth: "deep" },
+  },
   { title: "Playing alone for an hour", answers: { players: "1", time: "60" } },
 ];
 
@@ -102,6 +105,12 @@ export default function FinderPage() {
       </header>
 
       <main>
+        <noscript>
+          <p className="mb-5 rounded-lg border bg-card p-4 leading-relaxed">
+            The questions need JavaScript, which is off in your browser. Eight common tables are
+            answered below.
+          </p>
+        </noscript>
         <EveningFinder location="finder_page" keepInAddress />
 
         <section className="mt-14 border-t pt-10">
@@ -130,7 +139,7 @@ export default function FinderPage() {
                         ({playersText(game)}, {timeText(game)}, {ageText(game)})
                       </span>
                       <br />
-                      {game.line}
+                      {game.line} {game.why}
                     </li>
                   ))}
                 </ul>
@@ -150,9 +159,9 @@ export default function FinderPage() {
             Where these facts come from
           </h2>
           <p className="mt-2 max-w-2xl leading-relaxed text-foreground/90">
-            An AI collected the facts from publishers and rulebooks, wrote the descriptions and
-            chose which kind of evening each game suits. It hasn&apos;t played the games, so these
-            aren&apos;t reviews.
+            An AI collected the facts from publishers and rulebooks, wrote the descriptions and the
+            reasons, and chose how deep each game is and which evening it suits. It hasn&apos;t
+            played the games, so these aren&apos;t reviews.
           </p>
           <div className="mt-4 grid gap-x-10 gap-y-5 leading-relaxed text-foreground/90 md:grid-cols-2">
             <p>
@@ -169,16 +178,18 @@ export default function FinderPage() {
               {GAMES.filter((game) => game.ruleWords !== null).length} games so far.
             </p>
             <p>
-              <strong className="font-semibold">Descriptions</strong> were written by the AI from the
-              publisher&apos;s page, the rulebook or what it already knew of the game. The{" "}
-              <strong className="font-semibold">kind of evening</strong> is the AI&apos;s judgement,
-              so your table may see it differently.
+              <strong className="font-semibold">Descriptions</strong> and{" "}
+              <strong className="font-semibold">reasons</strong> were written by the AI from the
+              publisher&apos;s page, the rulebook or what it already knew of the game, so a detail
+              may be wrong. What suits your number of players, the depth and the kind of evening are
+              the AI&apos;s judgement, so your table may see them differently.
             </p>
             <p>
               <strong className="font-semibold">The order</strong> comes from how well a game suits
               your answers and from awards, such as Germany&apos;s Spiel des Jahres and
               France&apos;s As d&apos;Or. Those come from Wikipedia and the American Tabletop
               Awards&apos; own site. There are no ratings here and nobody pays for a place.
+              &ldquo;Surprise me&rdquo; adds some luck.
             </p>
           </div>
         </section>

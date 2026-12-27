@@ -1,10 +1,13 @@
 "use client";
 
 import { ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import {
   Blocks,
+  BookOpen,
   ChevronDown,
   CircleHelp,
+  Dices,
   Handshake,
   Hourglass,
   LucideIcon,
@@ -13,8 +16,11 @@ import {
   RotateCcw,
   Swords,
   TriangleAlert,
+  Undo2,
+  Users,
 } from "lucide-react";
 import FINDER_GAMES from "@/data/finder-games.json";
+import { usePutAside } from "@/hooks/use-put-aside";
 import { ClickType, onFollow, SEND_NOW, track } from "@/lib/analytics";
 import {
   ageText,
@@ -22,6 +28,9 @@ import {
   answersFromAddress,
   answersToAddress,
   awardText,
+  countAnswers,
+  depthText,
+  DRAWS,
   Evening,
   EVENINGS,
   EXTRA_QUESTIONS,
@@ -30,7 +39,9 @@ import {
   MAIN_QUESTIONS,
   Match,
   playersText,
+  PutAside,
   QuestionId,
+  Results,
   rulesText,
   timeText,
 } from "@/lib/evening-finder";
@@ -73,18 +84,26 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
   const [chosen, setChosen] = useState<Answers | null>(null);
   const answers = useMemo(() => chosen ?? answersFromAddress(shared), [chosen, shared]);
 
-  const asked = Object.keys(answers).length;
+  const [putAside, setPutAside] = usePutAside();
+  /** The game put aside last, until the answers change. Its place in the three offers an undo. */
+  const [replaced, setReplaced] = useState<{ game: PutAside; place: number } | null>(null);
+
+  const asked = countAnswers(answers);
   const address = answersToAddress(answers);
-  const results = useMemo(() => findGames(GAMES, asked > 0 ? answers : EXAMPLE), [answers, asked]);
+  const results = useMemo(
+    () => findGames(GAMES, asked > 0 ? answers : EXAMPLE, putAside.map(({ name }) => name)),
+    [answers, asked, putAside]
+  );
 
   const formRef = useRef<HTMLFormElement>(null);
   const resultsRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const firstPickRef = useRef<HTMLLIElement>(null);
+  const picksRef = useRef<HTMLUListElement>(null);
   const hasStarted = useRef(false);
 
   const update = (next: Answers) => {
     setChosen(next);
+    setReplaced(null);
     if (keepInAddress) {
       window.history.replaceState(null, "", window.location.pathname + answersToAddress(next));
     }
@@ -103,12 +122,48 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
 
   const handleAnswer = (question: QuestionId, answer: string) => {
     const next = { ...answers, [question]: answer };
+    if (question === "evening") next.draw = answer === "any" ? newDraw(answers.draw) : undefined;
     update(next);
     if (!hasStarted.current) {
       hasStarted.current = true;
       track("finder_started", { finder_location: location, first_question: question });
     }
     track("finder_answered", { finder_location: location, question, answer, ...describe(next) });
+  };
+
+  /** Changes the list, then puts the focus back in the three, because the pressed button is gone. */
+  const changePutAside = (games: PutAside[], last: typeof replaced, place: number) => {
+    flushSync(() => {
+      setPutAside(games);
+      setReplaced(last);
+    });
+    const card = picksRef.current?.children[place];
+    (card?.querySelector<HTMLElement>("[data-takes-focus]") ?? headingRef.current)?.focus();
+  };
+
+  const handlePutAside = (match: Match, why: PutAside["why"], place: number) => {
+    const game = { name: match.game.name, why };
+    changePutAside([...putAside, game], { game, place }, place);
+    track("finder_game_put_aside", {
+      finder_location: location,
+      game_name: game.name,
+      reason: why,
+      list_position: place + 1,
+      put_aside_count: putAside.length + 1,
+      ...describe(answers),
+    });
+  };
+
+  /** Without a name, all games come back. */
+  const handleBringBack = (method: "undo" | "list" | "all", name?: string) => {
+    const left = name ? putAside.filter((game) => game.name !== name) : [];
+    changePutAside(left, null, method === "undo" && replaced ? replaced.place : -1);
+    track("finder_game_brought_back", {
+      finder_location: location,
+      game_name: name ?? null,
+      method,
+      put_aside_count: left.length,
+    });
   };
 
   const handleOpen = (match: Match, method: "finder_pick" | "finder_list", position: number) =>
@@ -135,7 +190,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
 
   // Counts results once someone has really had them in view, and not while they are still choosing.
   useEffect(() => {
-    const firstPick = firstPickRef.current;
+    const firstPick = picksRef.current?.firstElementChild;
     if (asked === 0 || !firstPick) return;
     let timer: number | undefined;
     const observer = new IntersectionObserver(
@@ -148,6 +203,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
             finder_location: location,
             picks: results.picks.map((m) => m.game.name),
             results_count: results.fitCount,
+            put_aside_count: putAside.length,
             ...describe(answers),
           });
         }, 1000);
@@ -159,10 +215,10 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
       window.clearTimeout(timer);
       observer.disconnect();
     };
-  }, [asked, answers, results, location]);
+  }, [asked, answers, results, putAside, location]);
 
-  const [heading, explanation] = resultsHeading(asked, results.fitCount);
-  const showsExtras = Boolean(answers.youngest || answers.rules);
+  const isSurprise = answers.evening === "any";
+  const [heading, explanation] = resultsHeading(asked, results, isSurprise);
 
   return (
     <div>
@@ -172,7 +228,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
         aria-label="About your table"
         className="rounded-2xl border bg-card p-4 shadow-xs sm:p-6"
       >
-        <div className="grid gap-5 lg:grid-cols-3 lg:gap-8">
+        <div className="grid gap-5 lg:grid-cols-2 lg:gap-x-10">
           {MAIN_QUESTIONS.map(({ id, text, options }) => (
             <Choices
               key={id}
@@ -181,23 +237,21 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
               options={options}
               chosen={answers[id]}
               onChoose={handleAnswer}
-              layout={
-                id === "evening" ? "grid grid-cols-2 min-[360px]:grid-cols-3" : "grid grid-cols-5"
-              }
+              layout={LAYOUTS[id] ?? "grid grid-cols-5"}
             />
           ))}
         </div>
 
         <div className="mt-3 border-t border-border/70 pt-1">
-          <details className="group" open={showsExtras || undefined}>
+          <details className="group" open={answers.youngest !== undefined || undefined}>
             <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-foreground/80 hover:text-primary [&::-webkit-details-marker]:hidden">
               <ChevronDown
                 className="size-4 transition-transform group-open:rotate-180"
                 aria-hidden="true"
               />
-              Children playing, or new to games?
+              Children playing?
             </summary>
-            <div className="grid gap-5 pb-2 pt-1 sm:grid-cols-2 sm:gap-8 lg:max-w-3xl">
+            <div className="max-w-md pb-2 pt-1">
               {EXTRA_QUESTIONS.map(({ id, text, options }) => (
                 <Choices
                   key={id}
@@ -237,6 +291,9 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
               {heading}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground sm:text-base">{explanation}</p>
+            {asked > 0 && (
+              <p className="sr-only">{results.picks.map(({ game }) => game.name).join(", ")}</p>
+            )}
           </div>
           {asked > 0 && (
             <button
@@ -250,17 +307,40 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
           )}
         </div>
 
-        <ul className="mt-4 grid gap-4 lg:grid-cols-3">
+        {isSurprise && (
+          <button
+            type="button"
+            onClick={() => handleAnswer("evening", "any")}
+            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/20 bg-card px-4 text-sm font-semibold hover:border-primary hover:text-primary"
+          >
+            <Dices className="size-4" aria-hidden="true" />
+            Surprise me again
+          </button>
+        )}
+
+        <ul ref={picksRef} className="mt-4 grid gap-4 lg:grid-cols-3">
           {results.picks.map((match, index) => (
-            <li key={match.game.name} ref={index === 0 ? firstPickRef : undefined} className="flex">
+            <li key={match.game.name} className="flex">
               <PickCard
                 match={match}
+                replaced={replaced?.place === index ? replaced.game : null}
+                onUndo={(name) => handleBringBack("undo", name)}
+                onPutAside={(why) => handlePutAside(match, why, index)}
                 onOpen={() => handleOpen(match, "finder_pick", index + 1)}
                 onSource={handleSource}
               />
             </li>
           ))}
         </ul>
+
+        {putAside.length > 0 && (
+          <PutAsideGames
+            games={putAside}
+            suitable={asked > 0 ? results.asideThatFit : []}
+            onBringBack={(name) => handleBringBack("list", name)}
+            onBringBackAll={() => handleBringBack("all")}
+          />
+        )}
 
         {asked > 0 && (
           // The key folds long lists up again when the answers change.
@@ -302,34 +382,59 @@ function describe(answers: Answers) {
     players: answers.players ?? null,
     time: answers.time ?? null,
     evening: answers.evening ?? null,
+    depth: answers.depth ?? null,
     youngest: answers.youngest ?? null,
-    rules: answers.rules ?? null,
-    answers_count: Object.keys(answers).length,
+    answers_count: countAnswers(answers),
   };
 }
 
-function resultsHeading(asked: number, fitCount: number): [string, string] {
+/** Another surprise than the one on show. */
+function newDraw(current = 0): number {
+  const step = 1 + Math.floor(Math.random() * (DRAWS - 1));
+  return ((current + step - 1) % DRAWS) + 1;
+}
+
+function resultsHeading(
+  asked: number,
+  { picks, fitCount, isFarOff }: Results,
+  isSurprise: boolean
+): [string, string] {
   if (asked === 0) {
     return [
       "For example: four people with an hour",
       "Answer a question above and these change to suit your table.",
     ];
   }
+  if (picks.length === 0) {
+    return ["Nothing left to suggest", "Bring back a game that you put aside to see it here."];
+  }
+  if (fitCount === 0 && isFarOff) {
+    return [
+      "Nothing of ours comes close",
+      "These are the nearest we have, and each one says where it differs.",
+    ];
+  }
   if (fitCount === 0) {
     return [
-      "These three come closest",
+      "These come closest",
       "None of our games fits everything you asked for. Each one says where it differs.",
     ];
   }
   if (fitCount < 3) {
     return [
       "Three games to try",
-      `Only ${fitCount === 1 ? "one of our games fits" : "two of our games fit"} everything you asked for. The rest of the three come closest.`,
+      `Only ${fitCount === 1 ? "one of our games fits" : "two of our games fit"} everything you asked for. ${isFarOff ? "Nothing else of ours comes close, so see where the rest differ." : "The rest of the three come closest."}`,
     ];
   }
+  if (isSurprise) return ["Your three surprises", `Drawn from the ${fitCount} that fit your table.`];
   if (fitCount === 3) return ["Your three games", "Exactly three of our games fit your table."];
   return ["Your three games", `Picked from the ${fitCount} that fit your table.`];
 }
+
+const LAYOUTS: Partial<Record<QuestionId, string>> = {
+  evening: "grid grid-cols-2 min-[360px]:grid-cols-3",
+  depth: "grid grid-cols-3",
+};
 
 interface ChoicesProps {
   id: QuestionId;
@@ -385,12 +490,14 @@ function FactLine({ game }: { game: FinderGame }) {
   );
 }
 
-/** What someone should know before choosing: what it misses, what we can't tell, and whether it is used up. */
+/** What someone should know before choosing: what it misses, what we can't tell, and what it needs. */
 function Caveats({ match }: { match: Match }) {
   const { playedOnce } = match.game;
   const caveats = [
     ...match.misses.map((text) => ({ text, Icon: TriangleAlert })),
     ...match.unknowns.map((text) => ({ text, Icon: CircleHelp })),
+    ...(match.tableNote?.isWarning ? [{ text: match.tableNote.text, Icon: Users }] : []),
+    ...(match.firstTime ? [{ text: match.firstTime, Icon: BookOpen }] : []),
     ...(playedOnce ? [{ text: playedOnce, Icon: Hourglass }] : []),
   ];
   return caveats.map(({ text, Icon }) => (
@@ -403,41 +510,148 @@ function Caveats({ match }: { match: Match }) {
 
 interface PickCardProps {
   match: Match;
+  /** The game that stood here until the visitor put it aside. */
+  replaced: PutAside | null;
+  onUndo: (name: string) => void;
+  onPutAside: (why: PutAside["why"]) => void;
   onOpen: () => void;
   onSource: (game: FinderGame, url: string, clickType: ClickType) => void;
 }
 
-function PickCard({ match, onOpen, onSource }: PickCardProps) {
-  const { game, reasons, evening } = match;
+function PickCard({ match, replaced, onUndo, onPutAside, onOpen, onSource }: PickCardProps) {
+  const { game, reasons, tableNote, extras, evening } = match;
+  const why = tableNote && !tableNote.isWarning ? [...reasons, tableNote.text] : reasons;
   return (
     <article className="flex w-full flex-col rounded-2xl border bg-card p-4 shadow-xs sm:p-5">
+      {replaced && (
+        <div className="-mt-1.5 mb-2 flex items-center justify-between gap-3 border-b border-border/70 pb-1 text-sm text-muted-foreground">
+          <p>
+            Instead of <strong className="font-semibold">{replaced.name}</strong>
+          </p>
+          <button
+            type="button"
+            data-takes-focus
+            onClick={() => onUndo(replaced.name)}
+            className="inline-flex min-h-11 shrink-0 scroll-mt-10 items-center gap-1.5 px-1 font-medium text-primary underline-offset-4 hover:underline"
+          >
+            <Undo2 className="size-3.5" aria-hidden="true" />
+            Undo
+          </button>
+        </div>
+      )}
       <div className="flex items-center gap-3">
         <EveningTile evening={evening} className="size-12" />
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">
-            {EVENINGS[evening].label}
+            {EVENINGS[evening].label} · {depthText(game)}
           </p>
-          <h3 className="font-display text-xl font-bold leading-tight">{game.name}</h3>
+          <h3
+            tabIndex={-1}
+            data-takes-focus={replaced ? undefined : true}
+            className="scroll-mt-20 font-display text-xl font-bold leading-tight outline-none"
+          >
+            {game.name}
+          </h3>
         </div>
       </div>
       <div className="mt-3 grow space-y-2">
         <FactLine game={game} />
         <p className="leading-relaxed">{game.line}</p>
-        <p className="text-sm leading-relaxed text-foreground/85">
+        <p className="leading-relaxed">
           <strong className="font-semibold">Why this one: </strong>
-          {reasons.join(" ")}
+          {why.join(" ")}
         </p>
         <Caveats match={match} />
+        {extras.length > 0 && (
+          <p className="text-sm leading-relaxed text-muted-foreground">{extras.join(" · ")}</p>
+        )}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-1.5">
+        {ASIDE_BUTTONS.map(({ why, label }) => (
+          <button
+            key={why}
+            type="button"
+            onClick={() => onPutAside(why)}
+            className="min-h-11 rounded-lg border border-foreground/20 bg-background px-1 text-sm font-medium hover:border-primary hover:text-primary"
+          >
+            {label}
+            <span className="sr-only">: {game.name}</span>
+          </button>
+        ))}
       </div>
       <Opener
         label="More about this game"
         name={game.name}
         onOpen={onOpen}
-        className="mt-2 border-t border-border/70 pt-1 text-sm font-medium text-primary"
+        className="mt-1 pt-1 text-sm font-medium text-primary"
       >
         <GameFacts game={game} onSource={onSource} />
       </Opener>
     </article>
+  );
+}
+
+const ASIDE_BUTTONS: { why: PutAside["why"]; label: string }[] = [
+  { why: "have", label: "We have this one" },
+  { why: "no", label: "Not this one" },
+];
+
+interface PutAsideGamesProps {
+  games: PutAside[];
+  /** Names of those that fit the answers in full. */
+  suitable: string[];
+  onBringBack: (name: string) => void;
+  onBringBackAll: () => void;
+}
+
+function PutAsideGames({ games, suitable, onBringBack, onBringBackAll }: PutAsideGamesProps) {
+  const owned = games.filter(({ why }) => why === "have");
+  const ready = owned.map(({ name }) => name).filter((name) => suitable.includes(name));
+  const groups = [
+    { title: "You have", games: owned },
+    { title: "Not for you", games: games.filter(({ why }) => why === "no") },
+  ].filter((group) => group.games.length > 0);
+  return (
+    <section
+      aria-label="Games you put aside"
+      className="mt-4 rounded-2xl border border-dashed border-foreground/25 p-4 sm:px-5"
+    >
+      {ready.length > 0 && (
+        <p className="mb-3 leading-relaxed">
+          <strong className="font-semibold">Already yours, and right for this table: </strong>
+          {ready.join(", ")}.
+        </p>
+      )}
+      {groups.map((group) => (
+        <div key={group.title} className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <h3 className="mr-1 text-sm font-semibold">{group.title}</h3>
+          {group.games.map(({ name }) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => onBringBack(name)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-foreground/20 bg-card px-3.5 text-left text-sm hover:border-primary hover:text-primary"
+            >
+              <span className="sr-only">Bring back </span>
+              {name}
+              <Undo2 className="size-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted-foreground">
+        <p>Tap a game to bring it back. This browser remembers the list.</p>
+        {games.length > 1 && (
+          <button
+            type="button"
+            onClick={onBringBackAll}
+            className="min-h-11 font-medium text-foreground/80 underline-offset-4 hover:text-primary hover:underline"
+          >
+            Bring all back
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -493,6 +707,7 @@ function GameFacts({ game, onSource }: GameFactsProps) {
   const facts: [string, ReactNode][] = [
     ["Publisher", game.publisher],
     ["Rules", rulesText(game)],
+    ["Depth", depthText(game)],
     ["Evening", game.evenings.map((evening) => EVENINGS[evening].label.toLowerCase()).join(", ")],
     ["Features", game.tags.join(", ")],
     [
@@ -568,7 +783,7 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
                       {playersText(match.game)} · {timeText(match.game)} · {ageText(match.game)}
                     </span>
                     <span className="block text-sm text-muted-foreground">{match.game.line}</span>
-                  <Caveats match={match} />
+                    <Caveats match={match} />
                   </span>
                 </span>
               }
