@@ -88,11 +88,22 @@ export function ExplorerPageLayout({
               )}
             </div>
 
-            <div className="text-xs text-muted-foreground tabular-nums">
-              Top {DATASET_META.gameCount.toLocaleString()} BGG games · Updated{" "}
-              <time dateTime={DATASET_META.sourceDate}>
-                {formatUpdatedDate(DATASET_META.sourceDate)}
-              </time>
+            <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:w-auto">
+              <div className="text-xs text-muted-foreground tabular-nums">
+                Top {DATASET_META.gameCount.toLocaleString()} BGG games · Updated{" "}
+                <time dateTime={DATASET_META.sourceDate}>
+                  {formatUpdatedDate(DATASET_META.sourceDate)}
+                </time>
+              </div>
+              <a
+                href="https://boardgamegeek.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0"
+              >
+                {/* BoardGameGeek's own logo file, unaltered. Its terms require the text to stay legible. */}
+                <img src="/powered-by-bgg.svg" alt="Powered by BGG" width={162} height={36} className="h-9 w-auto" />
+              </a>
             </div>
           </div>
 
