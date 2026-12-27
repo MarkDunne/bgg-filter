@@ -28,6 +28,7 @@ export default async function ComplexityPage({
   return (
     <ExplorerPageLayout
       h1={page.h1}
+      picks={page.picks}
       subtitle={page.intro}
       initialFilters={page.initialFilters}
       pageName={`complexity_${page.slug}`}

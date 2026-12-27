@@ -28,6 +28,7 @@ export default async function MechanicPage({
   return (
     <ExplorerPageLayout
       h1={page.h1}
+      picks={page.picks}
       subtitle={page.intro}
       initialFilters={page.initialFilters}
       pageName={`mechanic_${page.slug}`}

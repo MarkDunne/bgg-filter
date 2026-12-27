@@ -1,11 +1,13 @@
 import type { LandingPageConfig } from "./seo-pages";
 import { ALL_GAMES } from "./games";
 import {
+  animalGames,
   bestAtEveryLevel,
   bestSolo,
   bestWithByComplexity,
   bestWithSix,
   cooperativeGames,
+  tilePlacementGames,
   type GameList,
 } from "./game-lists";
 import { COMPLEXITY_SCALE, TOP_GAMES, type ListGuide } from "./question-pages";
@@ -13,6 +15,7 @@ import { COMPLEXITY_SCALE, TOP_GAMES, type ListGuide } from "./question-pages";
 /*
  * Tables and advice for pages that also have the interactive finder. The rules at the top of
  * question-pages.ts hold here too: name no game, state no number, use no BoardGameGeek text.
+ * The opening names games before the intro, picked by openings.ts.
  * The finder comes first and has its own order, so an opening promises no order.
  */
 
@@ -178,6 +181,75 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
         {
           heading: "How are the lists on this page made?",
           text: `By rating, not by our opinion. We take the ${TOP_GAMES} games on BoardGameGeek and keep the cooperative ones. We leave out games with a traitor, and games that we know aren’t mainly played together. The tables sort the rest by complexity and rating. ${ONE_BOX}`,
+        },
+      ],
+    },
+  },
+  "/mechanic/tile-placement": {
+    title: "Best Tile Placement Board Games, Easy to Heavy",
+    h1: "Best Tile Placement Board Games",
+    description:
+      "Tile placement games, where you build a map, a city or a pattern piece by piece. Grouped from easy to heavy, with play time, rating and best player count.",
+    intro: `You take a tile, find the best place for it, and watch something grow. These games are from BoardGameGeek’s ${TOP_GAMES}. In some, laying tiles is nearly all you do, and in others it’s one part of a bigger game.`,
+    guide: {
+      howToRead: COMPLEXITY_SCALE,
+      list: tilePlacementGames(ALL_GAMES),
+      adviceHeading: "How to choose a tile placement game",
+      advice: [
+        {
+          heading: "A board each, or one for everybody?",
+          text: "In some games you each fill a board of your own, and compete mainly for the tiles. In others you all add to the same map, and one tile can spoil somebody’s plan. Decide which would suit your group.",
+        },
+        {
+          heading: "Does someone take long turns?",
+          text: "A tile that could go anywhere gives a slow thinker a lot to think about. If you have one at the table, look for a game with few choices each turn, or one where you all choose at once.",
+        },
+        {
+          heading: "Clear the table first",
+          text: "A shared map grows as you play, and not always the way you expect. On a small table, a game with a fixed board for each player is easier to fit.",
+        },
+      ],
+      questions: [
+        {
+          heading: "What is a tile placement game?",
+          text: "A game in which you lay down pieces, usually of cardboard, so that they fit or score with those already there. Where you put a tile matters as much as which one you take.",
+        },
+        {
+          heading: "How are the tables on this page made?",
+          text: `By rating, not by our opinion. We take the ${TOP_GAMES} games on BoardGameGeek that it labels “Tile Placement”, and sort them by complexity and rating. The tables leave out games where we know that laying tiles is only a side element. ${ONE_BOX}`,
+        },
+      ],
+    },
+  },
+  "/category/animals": {
+    title: "Best Animal-Themed Board Games, Easy to Heavy",
+    h1: "Best Animal Board Games",
+    label: "Animals",
+    description:
+      "Board games about animals, from birds and sea life to whole zoos. Grouped from easy to heavy, with play time, rating and best player count for each.",
+    intro: `There’s an animal game for nearly every table, from a quick card game to running a zoo all evening. These are from BoardGameGeek’s ${TOP_GAMES}.`,
+    guide: {
+      howToRead: COMPLEXITY_SCALE,
+      list: animalGames(ALL_GAMES),
+      adviceHeading: "How to choose an animal game",
+      advice: [
+        {
+          heading: "Lovely pictures don’t make a game easy",
+          text: "Some of the prettiest animal games are long and demanding. If you’re buying for children or for people who rarely play, look at the complexity first, and at the age on the box.",
+        },
+        {
+          heading: "How much should the animals matter?",
+          text: "In some games you house them, feed them or play as one of them. In others they decorate the cards, and the game is really a puzzle. If you’re after the theme, look at a few pictures of a game being played before you buy.",
+        },
+        {
+          heading: "Buying for someone who loves nature?",
+          text: "Start with the easy games, or those that are easier to learn. A gentle game about something they love is a better first step than a clever one that takes all evening.",
+        },
+      ],
+      questions: [
+        {
+          heading: "How are the tables on this page made?",
+          text: `By rating, not by our opinion. We take the ${TOP_GAMES} games on BoardGameGeek that it labels “Animals”, and sort them by complexity and rating. The tables leave out games where we know that animals play a small part, such as those about running a farm. ${ONE_BOX}`,
         },
       ],
     },

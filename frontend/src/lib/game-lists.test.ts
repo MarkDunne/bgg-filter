@@ -4,7 +4,10 @@ import { test } from "node:test";
 import type { Game } from "@/types/game";
 import { COOPERATIVE_AFTER_ALL, MAINLY_COMPETITIVE, isCooperative } from "./cooperative.ts";
 import {
+  NOT_ABOUT_ANIMALS,
+  NOT_ABOUT_TILE_PLACEMENT,
   NOT_ABOUT_WORKER_PLACEMENT,
+  animalGames,
   bestAtEveryLevel,
   bestRatedEditions,
   bestSolo,
@@ -15,6 +18,7 @@ import {
   firstOfEachSeries,
   gamesLike,
   soloForBeginners,
+  tilePlacementGames,
   workerPlacementForTwo,
   type GameList,
 } from "./game-lists.ts";
@@ -42,6 +46,8 @@ const LISTS: Record<string, (from: Game[]) => GameList> = {
   "5 players": (from) => bestWithByComplexity(from, 5),
   "6 players": bestWithSix,
   cooperative: cooperativeGames,
+  "tile placement": tilePlacementGames,
+  animals: animalGames,
 };
 const groupsOf = (list: GameList) => list.sections.flatMap((section) => section.groups);
 const shown = (list: GameList) => groupsOf(list).flatMap((group) => group.games);
@@ -86,6 +92,8 @@ test("games that only have the label are left out", () => {
     [coopForTwo, MAINLY_COMPETITIVE],
     [cooperativeGames, MAINLY_COMPETITIVE],
     [workerPlacementForTwo, NOT_ABOUT_WORKER_PLACEMENT],
+    [tilePlacementGames, NOT_ABOUT_TILE_PLACEMENT],
+    [animalGames, NOT_ABOUT_ANIMALS],
   ] as const;
   for (const [build, leftOut] of cases) {
     for (const [id, name] of leftOut) {

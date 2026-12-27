@@ -79,7 +79,7 @@ export function SeoFooter({ isListPage = false }: SeoFooterProps) {
             {PLAYER_PAGES.map((p) => (
               <li key={p.path}>
                 <Link href={p.path} prefetch={false} className="text-foreground/80 hover:text-primary transition-colors">
-                  Best {p.label} Board Games
+                  {p.h1}
                 </Link>
               </li>
             ))}

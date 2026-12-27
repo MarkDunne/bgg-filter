@@ -3,6 +3,7 @@ import { RATING_BOUNDS } from "@/lib/games";
 import { createDefaultFilters, filtersToSearchParams } from "@/lib/filter-games";
 import type { QuestionPage } from "@/lib/question-pages";
 import { GameTables, LINK_STYLE, ListSchemas, TextBlocks } from "./list-parts";
+import { OpeningPicks } from "./opening-picks";
 import { PageHeader } from "./page-header";
 import { PageViewed } from "./question-page-tracking";
 import { SeoFooter } from "./seo-footer";
@@ -20,7 +21,9 @@ export function QuestionPageLayout({ page }: { page: QuestionPage }) {
 
       <div className="container mx-auto px-3.5 sm:px-6 py-5 sm:py-8 max-w-[1080px]">
         <PageHeader h1={page.h1} breadcrumbLabel={page.label}>
-          <p className="leading-relaxed text-foreground/80">{page.intro}</p>
+          <p className="leading-relaxed text-foreground/80">
+            <OpeningPicks picks={page.picks} /> {page.intro}
+          </p>
           <p className="pt-1 text-sm leading-relaxed text-muted-foreground">{page.howToRead}</p>
         </PageHeader>
 

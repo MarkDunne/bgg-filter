@@ -28,11 +28,13 @@ export default async function CategoryPage({
   return (
     <ExplorerPageLayout
       h1={page.h1}
+      picks={page.picks}
       subtitle={page.intro}
       initialFilters={page.initialFilters}
       pageName={`category_${page.slug}`}
       breadcrumbLabel={page.label}
       canonicalPath={page.path}
+      guide={page.guide}
     />
   );
 }
