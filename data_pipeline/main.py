@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import requests
 from dotenv import load_dotenv
-from requests import HTTPError, Session
+from requests import RequestException, Session
 from requests_cache import CacheMixin
 from requests_ratelimiter import LimiterMixin
 from tenacity import (
@@ -37,6 +37,7 @@ BGG_API = "https://boardgamegeek.com/xmlapi2/thing"
 RANKINGS_RAW_BASE = "https://raw.githubusercontent.com/beefsack/bgg-ranking-historicals/master"
 USER_AGENT = "FindMeABoardgame/1.0 (https://www.findmeaboardgame.com)"
 MIN_COMPLETE = 0.95
+MUST_HAVE_TOP = 100
 
 
 class BGGSession(CacheMixin, LimiterMixin, Session):
@@ -131,17 +132,27 @@ def parse_game(item: ET.Element) -> dict:
 
 
 def fetch_games(game_ids: list[int], session: BGGSession, batch_size: int = 20) -> pd.DataFrame:
-    """Fetch game details from BGG XML API2 in batches with exponential backoff."""
+    """Fetch game details from BGG XML API2 in batches with exponential backoff.
+
+    BGG can answer with a success status but without some or all of the games, for
+    example while a request is queued, so such an answer is retried like an error.
+    """
 
     @retry(
         stop=stop_after_attempt(5),
         wait=wait_exponential(min=2, max=30),
-        retry=retry_if_exception_type(HTTPError),
+        retry=retry_if_exception_type(RequestException),
+        reraise=True,
     )
     def fetch_batch(ids: list[int]) -> list[dict]:
         resp = session.get(BGG_API, params={"id": ",".join(map(str, ids)), "stats": 1}, timeout=30)
         resp.raise_for_status()
-        return [parse_game(item) for item in ET.fromstring(resp.text).findall("item")]
+        games = [parse_game(item) for item in ET.fromstring(resp.text).findall("item")]
+        if missing := set(ids) - {game["id"] for game in games}:
+            raise RequestException(
+                f"BGG answered {resp.status_code} without games {sorted(missing)}"
+            )
+        return games
 
     games = []
     batches = list(batched(game_ids, batch_size))
@@ -194,14 +205,17 @@ def add_goldilocks_scores(df: pd.DataFrame, max_rank: int = 7) -> pd.DataFrame:
     return df
 
 
-def check_complete(df: pd.DataFrame, expected: int) -> None:
-    """Raise if too many games are missing, or if any field is empty in too many games.
+def check_complete(df: pd.DataFrame, ranked_ids: list[int], expected: int) -> None:
+    """Raise if any top game or too many games are missing, or a field is often empty.
 
     Top-ranked games have almost no gaps, so falling below MIN_COMPLETE means that
     a source failed or changed its format.
     """
     if len(df) < expected * MIN_COMPLETE:
         raise click.ClickException(f"Incomplete data: got {len(df)} of {expected} games")
+
+    if missing := set(ranked_ids[:MUST_HAVE_TOP]) - set(df["id"]):
+        raise click.ClickException(f"Incomplete data: top games {sorted(missing)} are missing")
 
     filled = (df.notna() & df.astype(bool)).mean()
     if (gaps := filled[filled < MIN_COMPLETE]).size:
@@ -252,11 +266,11 @@ def main(
 
     if limit:
         df = df.head(limit)
-    ranked_count = len(df)
-    log.info(f"Loaded {ranked_count} ranked games (source date: {source_date})")
+    ranked_ids = list(df.index)
+    log.info(f"Loaded {len(ranked_ids)} ranked games (source date: {source_date})")
 
     session = BGGSession(use_cache=not no_cache)
-    details = fetch_games(list(df.index), session=session)
+    details = fetch_games(ranked_ids, session=session)
     df = df.drop(columns=["yearpublished"]).join(details, how="inner")
     df["name"] = df["name"].astype(str).map(html.unescape)
     df = add_goldilocks_scores(df, max_rank=max_rank)
@@ -268,7 +282,7 @@ def main(
     )
 
     df = df.reset_index()
-    check_complete(df, expected=limit or ranked_count)
+    check_complete(df, ranked_ids, expected=limit or len(ranked_ids))
     games = df.where(pd.notna(df), None).to_dict(orient="records")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
