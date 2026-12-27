@@ -56,3 +56,9 @@ Good to know:
 - If PostHog can't be reached, visitors still get their version, but nothing about them is recorded.
 - `experiment_viewed` says who saw a test, with `experiment` and `variant`. While a test runs, every event also has `$feature/<key>`, the property that PostHog's own Experiments page reads.
 - Don't change a test while it runs. Give the changed test a new key.
+
+## The page on rulebook lengths
+
+`/how-long-are-board-game-rulebooks` compares the reading time of each rulebook with the playing time. It runs only on `src/data/rulebooks.json`. **Keep BoardGameGeek's data and links, and the rulebooks' own words, out of it.**
+
+`words` counts what a new group has to read before its first standard game. That leaves out solo games and variants, later missions, lists that explain single cards, summaries, background stories, credits and words in pictures. Use the same rule for every game, or the comparison means nothing. A game whose first rules are partly on cards that aren't in the file stays out. The page's text works out its own numbers, and `src/lib/rulebooks.test.ts` fails if its main claim stops being true.

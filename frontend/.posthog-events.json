@@ -133,5 +133,15 @@
     "event_name": "filter_removed",
     "description": "User takes one filter off with its label above the list, on a phone",
     "file_path": "src/components/filter-controls.tsx"
+  },
+  {
+    "event_name": "finder_link_clicked",
+    "description": "User follows a link from another page to the evening finder (properties: link_location, click_type)",
+    "file_path": "src/components/finder-link.tsx"
+  },
+  {
+    "event_name": "rulebook_table_sorted",
+    "description": "User sorts the table of rulebook lengths (properties: sort_by, descending)",
+    "file_path": "src/components/rulebook-table.tsx"
   }
 ]

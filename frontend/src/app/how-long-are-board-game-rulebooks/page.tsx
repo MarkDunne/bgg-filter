@@ -1,0 +1,148 @@
+import type { Metadata, ResolvingMetadata } from "next";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import RULEBOOKS from "@/data/rulebooks.json";
+import { FinderLink } from "@/components/finder-link";
+import { PageViewed } from "@/components/question-page-tracking";
+import { RulebookChart } from "@/components/rulebook-chart";
+import { RulebookTable } from "@/components/rulebook-table";
+import {
+  median,
+  percentText,
+  RULEBOOKS_PATH,
+  sortRows,
+  toRow,
+  wholeMinutes,
+  WORDS_PER_MINUTE,
+  WORDS_PER_MINUTE_ALOUD,
+  type Rulebook,
+} from "@/lib/rulebooks";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+
+const ROWS = sortRows((RULEBOOKS as Rulebook[]).map(toRow), "words", true);
+const LONGEST = ROWS[0];
+const SHORTEST = ROWS[ROWS.length - 1];
+const SCANS = ROWS.filter((row) => row.scan).length;
+
+const H1 = "How long are board game rulebooks?";
+const TITLE = `How Long Are Board Game Rulebooks? ${ROWS.length} Counted, in Minutes`;
+const DESCRIPTION = `How long the rules of ${ROWS.length} board games take to read, next to how long each game takes to play. One chart and one table, from ${SHORTEST.name} to ${LONGEST.name}.`;
+
+const middleMinutes = wholeMinutes(median(ROWS.map((row) => row.readMinutes)));
+const middleShare = percentText(median(ROWS.map((row) => row.share)));
+
+const FINDING = `None of these ${ROWS.length} rulebooks takes longer to read than its game takes to play.`;
+
+export async function generateMetadata(
+  _props: unknown,
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  const inherited = (await parent).openGraph;
+  const url = `${SITE_URL}${RULEBOOKS_PATH}`;
+  return {
+    title: { absolute: TITLE },
+    description: DESCRIPTION,
+    keywords: null,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      siteName: inherited?.siteName,
+      locale: inherited?.locale,
+      title: H1,
+      description: DESCRIPTION,
+      url,
+    },
+  };
+}
+
+const breadcrumbs = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: SITE_NAME, item: SITE_URL },
+    { "@type": "ListItem", position: 2, name: H1, item: `${SITE_URL}${RULEBOOKS_PATH}` },
+  ],
+};
+
+const LINK_STYLE = "font-medium text-primary underline underline-offset-2 hover:no-underline";
+
+export default function RulebooksPage() {
+  return (
+    <div className="container mx-auto min-h-screen max-w-3xl px-3.5 py-5 sm:px-6 sm:py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
+      />
+      <PageViewed page="rulebooks" totalGames={ROWS.length} />
+
+      <header className="mb-6">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Link
+            href="/"
+            prefetch={false} // It would load every game
+            className="font-display text-sm font-semibold text-foreground transition-colors hover:text-primary"
+          >
+            {SITE_NAME}
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="font-medium text-foreground/80">Rulebooks</span>
+        </nav>
+        <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+          {H1}
+        </h1>
+        <p className="mt-2 leading-relaxed text-foreground/90">
+          {FINDING} The median reading time is {middleMinutes} minutes, and the median share of the
+          playing time is {middleShare}. An AI counted the words.
+        </p>
+      </header>
+
+      <main className="space-y-8">
+        <RulebookChart rows={ROWS} summary={FINDING} />
+        <RulebookTable rows={ROWS} />
+
+        <section className="space-y-3 leading-relaxed text-foreground/90">
+          <h2 className="font-display text-2xl font-bold tracking-tight">How this was counted</h2>
+          <p>
+            <strong className="font-semibold">Counted:</strong> what a new group has to read before
+            its first standard game. That is the aim, parts, setup, turns, examples and scoring.
+          </p>
+          <p>
+            <strong className="font-semibold">Not counted:</strong> solo games and variants, later
+            missions, lists that explain single cards, summaries, background stories, credits, and
+            words in pictures. With the missions, modes, lists and summaries, three 20-minute games
+            would take longer to read than to play: The Gang and both The Crew games.
+          </p>
+          <p>
+            <strong className="font-semibold">Reading speed:</strong> {WORDS_PER_MINUTE} words a
+            minute, the{" "}
+            <a href="https://doi.org/10.1016/j.jml.2019.104047" className={LINK_STYLE}>
+              average for adults
+            </a>{" "}
+            who read non-fiction silently. Read aloud, at {WORDS_PER_MINUTE_ALOUD} words a minute,
+            still no rulebook takes longer than its game.
+          </p>
+          <p>
+            <strong className="font-semibold">Playing time:</strong> what the publisher or its
+            distributor says. The share uses the longest time given.
+          </p>
+          <p>
+            <strong className="font-semibold">Checks:</strong> the AI counted 30 of the rulebooks a
+            second time without seeing its first count. 28 came within 3%. The farthest apart was
+            The Crew: The Quest for Planet Nine, at 15%. {SCANS} rulebooks are scans, so their
+            counts are less exact.
+          </p>
+          <p>
+            <strong className="font-semibold">Missing:</strong> some publishers ask robots to stay
+            out, so their rulebooks aren&apos;t here. Others keep part of the first rules on cards.
+          </p>
+        </section>
+
+        <p className="border-t pt-6 text-lg">
+          <FinderLink location="rulebooks_page" className={LINK_STYLE}>
+            What board game should I play?
+          </FinderLink>
+        </p>
+      </main>
+    </div>
+  );
+}
