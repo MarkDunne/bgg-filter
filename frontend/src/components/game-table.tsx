@@ -7,10 +7,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { GameDescription } from "./game-description";
 import { GameMetadata, PlayerRecommendations } from "./game-metadata";
-import { ExternalLink, ChevronDown, ChevronUp, Pin, Bookmark, SlidersHorizontal } from "lucide-react";
+import { ExternalLink, ChevronDown, ChevronUp, Pin, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatYear } from "@/lib/games";
 import { TRACKED_DEPTHS } from "@/hooks/use-list-tracking";
+import { SaveButton } from "./save-button";
 import { BggLink } from "./tracked-links";
 
 const MAX_DESCRIPTION_LENGTH = 420;
@@ -121,11 +122,12 @@ function MobileGameCard({
       data-depth={depthMark(position)}
       className="rounded-xl border bg-card shadow-2xs overflow-hidden"
     >
-      <div className="flex items-start p-3.5 gap-2">
+      <div className="relative p-3.5 pb-0.5">
+        {/* Its ::after makes the whole of this part open the game, except where the save button is */}
         <button
           type="button"
           onClick={onClick}
-          className="flex-1 min-w-0 text-left flex gap-3 items-start"
+          className="w-full text-left flex gap-3 items-start after:absolute after:inset-0"
         >
           {game.thumbnail && (
             <img
@@ -171,24 +173,24 @@ function MobileGameCard({
                   <span className="whitespace-nowrap">{game.playing_time} min</span>
                 </>
               )}
-              {game.bestwith.length > 0 && (
-                <>
-                  <span className="sr-only"> · </span>
-                  <span className="block">Best: {game.bestwith.join(", ")}p</span>
-                </>
-              )}
             </p>
           </div>
         </button>
 
-        <button
-          type="button"
-          onClick={onToggleShortlist}
-          aria-label={isShortlisted ? `Remove ${game.name} from shortlist` : `Add ${game.name} to shortlist`}
-          className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-accent/50 shrink-0"
+        <div
+          className={cn(
+            "-mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted-foreground",
+            game.thumbnail && "pl-[4.25rem]"
+          )}
         >
-          <Bookmark className={cn("h-4 w-4", isShortlisted && "fill-primary text-primary")} />
-        </button>
+          {game.bestwith.length > 0 && <p>Best: {game.bestwith.join(", ")}p</p>}
+          <SaveButton
+            gameName={game.name}
+            isSaved={isShortlisted}
+            onToggle={onToggleShortlist}
+            className="relative -mr-2 ml-auto min-h-10 px-2"
+          />
+        </div>
       </div>
 
       {isExpanded && (
@@ -302,13 +304,12 @@ export function GameTable({
             <Table className="w-full table-fixed">
               <TableHeader className="sticky top-0 bg-card/95 backdrop-blur-xs z-10 border-b">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-[41%]">Game</TableHead>
+                  <TableHead className="w-[44%]">Game</TableHead>
                   <TableHead className="w-[11%] text-right">Rating</TableHead>
                   <TableHead className="w-[11%] text-right">Weight</TableHead>
                   <TableHead className="w-[11%] text-center">Score</TableHead>
-                  <TableHead className="w-[13%]">Players</TableHead>
+                  <TableHead className="w-[15%]">Players</TableHead>
                   <TableHead className="w-[8%] text-right">Time</TableHead>
-                  <TableHead className="w-[5%] text-center" aria-label="Shortlist" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -355,8 +356,14 @@ export function GameTable({
                                 <Pin className="h-3 w-3 text-primary shrink-0" aria-label="Pinned" />
                               )}
                             </div>
-                            <div className="text-xs text-muted-foreground tabular-nums">
+                            <div className="flex items-center gap-2.5 text-xs text-muted-foreground tabular-nums">
                               {formatYear(game.yearpublished)}
+                              <SaveButton
+                                gameName={game.name}
+                                isSaved={isShortlisted}
+                                onToggle={() => onToggleShortlist(game.id)}
+                                className="-my-1 py-1"
+                              />
                             </div>
                           </div>
                         </div>
@@ -375,29 +382,6 @@ export function GameTable({
                       </TableCell>
                       <TableCell className="text-right text-muted-foreground text-xs tabular-nums">
                         {game.playing_time}m
-                      </TableCell>
-                      <TableCell className="text-center px-1">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleShortlist(game.id);
-                          }}
-                          aria-label={
-                            isShortlisted
-                              ? `Remove ${game.name} from shortlist`
-                              : `Add ${game.name} to shortlist`
-                          }
-                          title={isShortlisted ? "Remove from shortlist" : "Add to game night shortlist"}
-                          className={cn(
-                            "p-1 rounded-md transition-opacity cursor-pointer",
-                            isShortlisted
-                              ? "text-primary opacity-100"
-                              : "text-muted-foreground opacity-35 group-hover:opacity-100 hover:text-primary"
-                          )}
-                        >
-                          <Bookmark className={cn("h-3.5 w-3.5", isShortlisted && "fill-primary")} />
-                        </button>
                       </TableCell>
                     </TableRow>
                   );

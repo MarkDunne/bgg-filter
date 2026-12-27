@@ -36,7 +36,7 @@
   },
   {
     "event_name": "shortlist_toggled",
-    "description": "User adds a game to the shortlist, removes one, or clears it",
+    "description": "User presses \"Save for game night\", takes a game off that list, or clears it",
     "file_path": "src/components/game-explorer.tsx"
   },
   {

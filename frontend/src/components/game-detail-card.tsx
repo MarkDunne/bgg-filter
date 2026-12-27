@@ -1,11 +1,11 @@
 "use client";
 
 import { Game } from "@/types/game";
-import { Bookmark, ExternalLink, Pin, SlidersHorizontal } from "lucide-react";
+import { ExternalLink, Pin, SlidersHorizontal } from "lucide-react";
 import { GameDescription } from "./game-description";
 import { GameMetadata, formatPlayers } from "./game-metadata";
-import { cn } from "@/lib/utils";
 import { formatYear } from "@/lib/games";
+import { SaveButton } from "./save-button";
 import { BggLink } from "./tracked-links";
 
 interface GameDetailCardProps {
@@ -71,22 +71,6 @@ export function GameDetailCard({
                   Pinned
                 </button>
               )}
-              {onToggleShortlist && (
-                <button
-                  type="button"
-                  onClick={() => onToggleShortlist(game.id)}
-                  className={cn(
-                    "p-1.5 rounded-md border transition-colors cursor-pointer",
-                    isShortlisted
-                      ? "bg-primary/10 border-primary/30 text-primary"
-                      : "bg-background/60 border-border text-muted-foreground hover:text-foreground"
-                  )}
-                  title={isShortlisted ? "Remove from shortlist" : "Add to game night shortlist"}
-                  aria-label={isShortlisted ? "Remove from shortlist" : "Add to shortlist"}
-                >
-                  <Bookmark className={cn("h-3.5 w-3.5", isShortlisted && "fill-primary")} />
-                </button>
-              )}
             </div>
           </div>
 
@@ -125,6 +109,15 @@ export function GameDetailCard({
           View on BoardGameGeek
           <ExternalLink className="h-3.5 w-3.5" />
         </BggLink>
+
+        {onToggleShortlist && (
+          <SaveButton
+            gameName={game.name}
+            isSaved={Boolean(isShortlisted)}
+            onToggle={() => onToggleShortlist(game.id)}
+            className="py-1"
+          />
+        )}
 
         {onFindSimilar && (
           <button
