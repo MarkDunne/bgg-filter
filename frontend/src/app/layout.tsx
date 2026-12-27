@@ -42,6 +42,9 @@ export const metadata: Metadata = {
   authors: [{ name: SITE_NAME }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
+  verification: {
+    google: "hIClPm2BruSvGVGWhfg8COQwGok0hkV6OCXa-iHJiCs",
+  },
   formatDetection: {
     email: false,
     address: false,
