@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import RULEBOOKS from "@/data/rulebooks.json";
 import { placeDots, PLOT_HEIGHT, shareLine } from "@/lib/rulebook-chart";
-import { toRow, type Rulebook } from "@/lib/rulebooks";
+import { LONGER_TO_READ, toRow, type Rulebook } from "@/lib/rulebooks";
 
 export const alt = "How long are board game rulebooks? A chart of reading time against playing time.";
 export const size = { width: 1200, height: 630 };
@@ -74,7 +74,7 @@ export default function OpenGraphImage() {
                 color: "#525b6c",
               }}
             >
-              Longer to read than to play: no game
+              {`Longer to read than to play: ${LONGER_TO_READ}`}
             </div>
           </div>
           <div style={{ display: "flex", justifyContent: "flex-end", fontSize: 22, color: "#525b6c" }}>

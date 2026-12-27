@@ -14,7 +14,6 @@ import {
   toRow,
   wholeMinutes,
   WORDS_PER_MINUTE,
-  WORDS_PER_MINUTE_ALOUD,
   type Rulebook,
 } from "@/lib/rulebooks";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -31,7 +30,9 @@ const DESCRIPTION = `How long the rules of ${ROWS.length} board games take to re
 const middleMinutes = wholeMinutes(median(ROWS.map((row) => row.readMinutes)));
 const middleShare = percentText(median(ROWS.map((row) => row.share)));
 
-const FINDING = `None of these ${ROWS.length} rulebooks takes longer to read than its game takes to play.`;
+// A test fails if this stops being true
+const FINDING = `Only two of these ${ROWS.length} rulebooks take longer to read than a first game takes to play, and both are The Crew.`;
+const DEEP_SEA = ROWS.find((row) => row.name === "The Crew: Mission Deep Sea")!;
 
 export async function generateMetadata(
   _props: unknown,
@@ -91,8 +92,12 @@ export default function RulebooksPage() {
           {H1}
         </h1>
         <p className="mt-2 leading-relaxed text-foreground/90">
-          {FINDING} The median reading time is {middleMinutes} minutes, and the median share of the
-          playing time is {middleShare}. An AI counted the words.
+          {FINDING} Mission Deep Sea takes about {wholeMinutes(DEEP_SEA.readMinutes)} minutes to read,
+          and its rulebook says that the first few missions rarely take more than five.
+        </p>
+        <p className="mt-2 leading-relaxed text-foreground/90">
+          The median reading time is {middleMinutes} minutes, and the median share of the playing time
+          is {middleShare}. An AI counted the words.
         </p>
       </header>
 
@@ -107,10 +112,11 @@ export default function RulebooksPage() {
             its first standard game. That is the aim, parts, setup, turns, examples and scoring.
           </p>
           <p>
-            <strong className="font-semibold">Not counted:</strong> solo games and variants, later
-            missions, lists that explain single cards, summaries, background stories, credits, and
-            words in pictures. With the missions, modes, lists and summaries, three 20-minute games
-            would take longer to read than to play: The Gang and both The Crew games.
+            <strong className="font-semibold">Not counted:</strong> solo games, variants, optional
+            help, strategy tips, later missions, summaries, background stories, credits, and words in
+            pictures. Lists that explain single cards or tokens are left out if only some of them come
+            up in a game. With all its modes and lists, The Gang would join The Crew: 21 minutes to
+            read and 20 to play.
           </p>
           <p>
             <strong className="font-semibold">Reading speed:</strong> {WORDS_PER_MINUTE} words a
@@ -118,16 +124,17 @@ export default function RulebooksPage() {
             <a href="https://doi.org/10.1016/j.jml.2019.104047" className={LINK_STYLE}>
               average for adults
             </a>{" "}
-            who read non-fiction silently. Read aloud, at {WORDS_PER_MINUTE_ALOUD} words a minute,
-            still no rulebook takes longer than its game.
+            who read non-fiction silently. This is one straight read, without setting up the game or
+            looking anything up.
           </p>
           <p>
-            <strong className="font-semibold">Playing time:</strong> what the publisher or its
-            distributor says. The share uses the longest time given.
+            <strong className="font-semibold">Playing time:</strong> what the rulebook says, or else
+            the publisher or its distributor. The share uses the longest time given. For The Crew it
+            is a first mission, because the rules counted are for that one.
           </p>
           <p>
-            <strong className="font-semibold">Checks:</strong> the AI counted 30 of the rulebooks a
-            second time without seeing its first count. 28 came within 3%. The farthest apart was
+            <strong className="font-semibold">Checks:</strong> the AI counted 29 of the rulebooks a
+            second time without seeing its first count. 27 came within 3%. The farthest apart was
             The Crew: The Quest for Planet Nine, at 15%. {SCANS} rulebooks are scans, so their
             counts are less exact.
           </p>

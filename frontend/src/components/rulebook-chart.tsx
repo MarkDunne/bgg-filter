@@ -13,21 +13,17 @@ import {
   yPixels,
   type Dot,
 } from "@/lib/rulebook-chart";
-import { percentText, playText, wholeMinutes, type RulebookRow } from "@/lib/rulebooks";
+import { LONGER_TO_READ, percentText, playText, wholeMinutes, type RulebookRow } from "@/lib/rulebooks";
 
 /** Drawn as dashed lines: reading takes this share of the playing time. */
 const SHARES = [1, 0.5, 0.25, 0.1];
 
-/** The games named on the chart. The others show their name when pointed at. */
-const NAMED: Record<string, { text?: string; side: string }> = {
-  "Ark Nova": { side: "right-2.5 -translate-y-1/2" },
-  "Twilight Imperium": { side: "right-2.5 -translate-y-1/2" },
-  "The Crew: Mission Deep Sea": {
-    text: "The Crew: Deep Sea",
-    side: "bottom-2 -left-1 max-sm:w-16 max-sm:whitespace-normal max-sm:leading-tight",
-  },
-  Catan: { side: "left-2.5 -translate-y-1/2" },
-  Bandido: { side: "left-2.5 -translate-y-1/2" },
+/** The games named on the chart, and the side of the dot. The others show their name when pointed at. */
+const NAMED: Record<string, string> = {
+  "Ark Nova": "right-2.5",
+  "Twilight Imperium": "right-2.5",
+  Catan: "left-2.5",
+  Bandido: "left-2.5",
 };
 
 /** Farther than this from every dot, the pointer shows nothing. */
@@ -145,14 +141,17 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
             {PLAY_TICKS.map((minutes) => (
               <span
                 key={minutes}
-                className="absolute top-full mt-1.5 -translate-x-1/2 text-xs tabular-nums text-muted-foreground"
+                className={cn(
+                  "absolute top-full mt-1.5 -translate-x-1/2 text-xs tabular-nums text-muted-foreground",
+                  minutes === 45 && "max-sm:hidden" // Too close to 60 on a phone
+                )}
                 style={{ left: `${xPercent(minutes)}%` }}
               >
                 {minutes}
               </span>
             ))}
             <p className="absolute left-2 top-2 w-28 text-xs leading-snug text-muted-foreground sm:w-48 sm:text-sm">
-              Longer to read than to play: no game
+              Longer to read than to play: {LONGER_TO_READ}
             </p>
             {SHARES.map((share) => (
               <span
@@ -184,11 +183,11 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
                   {named && (
                     <span
                       className={cn(
-                        "absolute whitespace-nowrap text-xs font-medium text-foreground",
-                        named.side
+                        "absolute -translate-y-1/2 whitespace-nowrap text-xs font-medium text-foreground",
+                        named
                       )}
                     >
-                      {named.text ?? dot.row.name}
+                      {dot.row.name}
                     </span>
                   )}
                 </span>

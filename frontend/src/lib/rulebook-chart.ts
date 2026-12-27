@@ -8,10 +8,10 @@ import type { RulebookRow } from "./rulebooks.ts";
 
 export const PLOT_HEIGHT = 440;
 export const DOT_SIZE = 9;
-const X_RANGE = [8, 450] as const;
+const X_RANGE = [4, 400] as const;
 const Y_RANGE = [1, 70] as const;
 
-export const PLAY_TICKS = [10, 20, 30, 45, 60, 90, 150, 360];
+export const PLAY_TICKS = [5, 10, 20, 30, 45, 60, 90, 150, 360];
 export const READ_TICKS = [1, 2, 5, 10, 20, 40];
 
 const along = (value: number, [from, to]: readonly [number, number]) =>
@@ -60,10 +60,10 @@ export function distance(a: Dot, b: Dot): number {
   return Math.hypot(Math.min(...across), a.y - b.y);
 }
 
-/** Moves dots aside until each can be told from the next. */
+/** Moves dots aside, from left to right, until each can be told from the next. */
 export function placeDots(rows: RulebookRow[]): Dot[] {
   const placed: Dot[] = [];
-  for (const row of [...rows].sort((a, b) => b.words - a.words)) {
+  for (const row of [...rows].sort((a, b) => a.playMinutes - b.playMinutes || b.words - a.words)) {
     const dot = { row, x: xPercent(row.playMinutes), y: yPixels(row.readMinutes), shift: 0 };
     for (let turn = 1; placed.some((other) => distance(dot, other) < LEAST_DISTANCE); turn++) {
       dot.shift = Math.ceil(turn / 2) * STEP * (turn % 2 ? 1 : -1);

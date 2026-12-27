@@ -1,16 +1,20 @@
 /** The average silent reading speed of adults for non-fiction in English: https://doi.org/10.1016/j.jml.2019.104047 */
 export const WORDS_PER_MINUTE = 238;
-/** The same study's average for reading aloud. */
-export const WORDS_PER_MINUTE_ALOUD = 183;
 
 export const RULEBOOKS_PATH = "/how-long-are-board-game-rulebooks";
+
+/** Names the only games above the 100% line, on the chart and the share picture. A test checks it. */
+export const LONGER_TO_READ = "both The\u00a0Crew games";
 
 /** One entry of src/data/rulebooks.json. How the words are counted is in the README. */
 export interface Rulebook {
   name: string;
   /** Rounded to ten. */
   words: number;
-  /** The publisher's playing time: from and to, or minutes for each player. */
+  /**
+   * The playing time of the game that `words` is counted for: from and to, or minutes for each
+   * player. The rulebook's own time comes first, then the publisher's or the distributor's page.
+   */
   minMinutes?: number;
   maxMinutes?: number;
   minutesEach?: number;
@@ -25,7 +29,7 @@ export interface Rulebook {
 
 export interface RulebookRow extends Rulebook {
   readMinutes: number;
-  /** The longest time that the publisher gives. */
+  /** The longest time given. */
   playMinutes: number;
   /** Reading time as a part of `playMinutes`. */
   share: number;

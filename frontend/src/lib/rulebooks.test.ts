@@ -2,14 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { distance, LEAST_DISTANCE, placeDots, PLOT_HEIGHT } from "./rulebook-chart.ts";
-import {
-  median,
-  playText,
-  sortRows,
-  toRow,
-  WORDS_PER_MINUTE_ALOUD,
-  type Rulebook,
-} from "./rulebooks.ts";
+import { median, playText, sortRows, toRow, type Rulebook } from "./rulebooks.ts";
 
 const books: Rulebook[] = JSON.parse(
   readFileSync(new URL("../data/rulebooks.json", import.meta.url), "utf8")
@@ -28,14 +21,12 @@ test("every rulebook has the facts that the page shows", () => {
   }
 });
 
-test("the page's main claim is true: no rulebook takes longer to read than its game to play", () => {
-  for (const row of rows) assert.ok(row.share < 1, row.name);
-});
-
-test("the claim also holds when the rules are read aloud", () => {
-  for (const row of rows) {
-    assert.ok(row.words / WORDS_PER_MINUTE_ALOUD < row.playMinutes, row.name);
-  }
+test("the page's main claim is true: only the two games called The Crew take longer to read", () => {
+  const longer = rows.filter((row) => row.share >= 1).map((row) => row.name);
+  assert.deepEqual(longer.sort(), [
+    "The Crew: Mission Deep Sea",
+    "The Crew: The Quest for Planet Nine",
+  ]);
 });
 
 test("a time for each player counts for a full table", () => {
