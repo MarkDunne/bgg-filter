@@ -21,7 +21,7 @@ type GuidedPage = Pick<LandingPageConfig, "title" | "h1" | "description" | "intr
   guide: ListGuide;
 };
 
-const ONE_BOX = "Where a game has several editions or boxes, we usually list one.";
+const ONE_BOX = "Where a game has several editions or boxes, we usually list the best rated.";
 
 function howVotesWork(count: string, order: string): ListGuide["questions"][number] {
   return {
@@ -153,7 +153,7 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
       "Cooperative board games, where everyone is on the same side, grouped from easy to heavy. See play time, rating and how many players each is best with.",
     intro: `Everyone is on the same side, against the game. That makes co-ops a good choice for mixed groups, and for people who don’t enjoy beating each other. These are from BoardGameGeek’s ${TOP_GAMES}.`,
     guide: {
-      howToRead: `${COMPLEXITY_SCALE} These tables leave out games with a traitor, and games that we know are mainly played against each other. The full list above goes by BoardGameGeek’s labels, so it has them too.`,
+      howToRead: COMPLEXITY_SCALE,
       list: cooperativeGames(ALL_GAMES),
       adviceHeading: "How to choose a co-op",
       advice: [
@@ -176,8 +176,8 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
           text: "A game that the players take on together, instead of against each other. The rules, the cards or a clock work against you. In some, each player also has a private goal, but nobody wins by beating the others.",
         },
         {
-          heading: "How are the tables on this page made?",
-          text: `By rating, not by our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the cooperative ones, and sort them by complexity and rating. We leave out games with a traitor, and games that we know are mainly played against each other, even if they can also be played together. ${ONE_BOX}`,
+          heading: "How are the lists on this page made?",
+          text: `By rating, not by our opinion. We take the ${TOP_GAMES} games on BoardGameGeek and keep the cooperative ones. We leave out games with a traitor, and games that we know aren’t mainly played together. The tables sort the rest by complexity and rating. ${ONE_BOX}`,
         },
       ],
     },
