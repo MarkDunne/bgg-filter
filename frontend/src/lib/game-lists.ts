@@ -15,8 +15,10 @@ export interface ListedGame {
   likeness?: {
     /** Complexity compared with the other game, to one decimal. Below zero is lighter. */
     complexityGap: number;
-    /** The categories and mechanics that both have, rarest first. */
-    sharedTraits: string[];
+    /** What the two have in common, in plain words. */
+    shared: string[];
+    /** How many of the other game's categories and mechanics this one has too. */
+    sharedCount: number;
   };
 }
 
@@ -36,8 +38,6 @@ export interface GameList {
   sections: ListSection[];
   /** How many games were chosen, with those that a long group leaves out. */
   total: number;
-  /** How many games they were chosen from. */
-  pool: number;
 }
 
 const COMPLEXITY_BANDS = [
@@ -60,7 +60,7 @@ const byRating = (a: Game, b: Game) => b.bayesaverage - a.bayesaverage;
 function nameWithoutEdition(name: string): string {
   return name
     .replace(/\s*\([^)]*(Edition|Core Set)[^)]*\)/g, "")
-    .replace(/\s*[:–-]\s*(Second|Third|Fourth|Revised|New)[^:]*(Edition|Core Set)$/, "")
+    .replace(/(:\s*|\s+[–-]\s+)[^:–]*(Edition|Core Set)$/, "")
     .trim()
     .toLowerCase();
 }
@@ -75,6 +75,25 @@ export function newestEditions(games: Game[]): Game[] {
   }
   const kept = new Set(newest.values());
   return games.filter((game) => kept.has(game));
+}
+
+/**
+ * Keeps the first box of each series, so that one game doesn't fill a table. "Aeon's End: Legacy"
+ * belongs to the series of "Aeon's End", if that is in the list too.
+ */
+export function firstOfEachSeries(games: Game[]): Game[] {
+  const kept: Game[] = [];
+  const isBoxOf = (name: string, series: string) =>
+    name === series || name.startsWith(`${series}:`) || name.startsWith(`${series} –`);
+  for (const game of games) {
+    const name = nameWithoutEdition(game.name);
+    const isRepeat = kept.some((other) => {
+      const otherName = nameWithoutEdition(other.name);
+      return isBoxOf(name, otherName) || isBoxOf(otherName, name);
+    });
+    if (!isRepeat) kept.push(game);
+  }
+  return kept;
 }
 
 function createGroup(heading: string, games: ListedGame[], limit = Infinity): GameGroup {
@@ -105,22 +124,64 @@ function withoutGaps(sections: ListSection[]): ListSection[] {
 
 /** Best rated first, each marked if it is the best rated for its weight in this list. */
 function rank(games: Game[]): ListedGame[] {
-  return computeGoldilocksScores(newestEditions(games), 1)
-    .sort(byRating)
-    .map((game) => ({ game, isBestForWeight: game.goldilocks_score === 1 }));
+  const chosen = firstOfEachSeries(newestEditions(games).sort(byRating));
+  // Compared as the page shows them, or a mark can look wrong to a reader
+  const asShown = chosen.map((game) => ({
+    ...game,
+    complexity: roundTo(game.complexity, 2),
+    bayesaverage: roundTo(game.bayesaverage, 2),
+  }));
+  const best = new Set(
+    computeGoldilocksScores(asShown, 1)
+      .filter((game) => game.goldilocks_score === 1)
+      .map((game) => game.id)
+  );
+  return chosen.map((game) => ({ game, isBestForWeight: best.has(game.id) }));
 }
 
+/*
+ * BoardGameGeek labels a game with a mechanic even where it is a side element, or where it only
+ * comes with a variant. So the games below have the label, but would be wrong on a page about it.
+ * Add others as they turn up.
+ */
+
+/** Worker placement is a side element here, or works in another way. */
+export const NOT_ABOUT_WORKER_PLACEMENT = new Map([
+  [157354, "Five Tribes"], // You pick up pieces that are already on the board
+  [192458, "51st State: Master Set"],
+  [270844, "Imperial Settlers: Empires of the North"],
+  [422674, "Saltfjord"],
+  [298383, "Golem"],
+  [192836, "The Colonists"], // You walk one pawn from place to place
+]);
+
+/** Players are opponents by default here, and playing together is a variant or an extra mode. */
+export const MAINLY_COMPETITIVE = new Map([
+  [284653, "Mind MGMT"], // One against the rest
+  [230253, "Star Realms: Frontiers"],
+  [141572, "Paperback"],
+  [422780, "Mistborn: The Deckbuilding Game"],
+  [262211, "Cloudspire"],
+  [96848, "Mage Knight Board Game"],
+  [337627, "Voidfall"],
+  [367966, "Endeavor: Deep Sea"],
+  [307305, "Bullet"],
+  [699, "HeroQuest"], // One against the rest
+]);
+
 export function workerPlacementForTwo(games: Game[]): GameList {
-  const pool = games.filter(
-    (game) =>
-      game.mechanics.includes("Worker Placement") && game.min_players <= 2 && game.max_players >= 2
+  const chosen = rank(
+    games.filter(
+      (game) =>
+        game.bestwith.includes(2) &&
+        game.mechanics.includes("Worker Placement") &&
+        !NOT_ABOUT_WORKER_PLACEMENT.has(game.id)
+    )
   );
-  const chosen = rank(pool.filter((game) => game.bestwith.includes(2)));
   const limit = chosen.length > MAX_FULL_LIST ? GAMES_PER_GROUP : Infinity;
   return {
     sections: withoutGaps([{ heading: "The games", groups: groupByComplexity(chosen, limit) }]),
     total: chosen.length,
-    pool: newestEditions(pool).length,
   };
 }
 
@@ -129,6 +190,7 @@ const NOT_FULLY_COOPERATIVE = ["Semi-Cooperative Game", "Traitor Game", "One vs.
 function isCooperative(game: Game): boolean {
   return (
     game.mechanics.includes("Cooperative Game") &&
+    !MAINLY_COMPETITIVE.has(game.id) &&
     !NOT_FULLY_COOPERATIVE.some((mechanic) => game.mechanics.includes(mechanic))
   );
 }
@@ -137,10 +199,7 @@ function isCooperative(game: Game): boolean {
 const COOP_GAMES_PER_GROUP = 5;
 
 export function coopForTwo(games: Game[]): GameList {
-  const pool = games.filter(
-    (game) => isCooperative(game) && game.min_players <= 2 && game.max_players >= 2
-  );
-  const chosen = rank(pool.filter((game) => game.bestwith.includes(2)));
+  const chosen = rank(games.filter((game) => game.bestwith.includes(2) && isCooperative(game)));
   const isShort = ({ game }: ListedGame) => hasPlayingTime(game) && game.playing_time <= 60;
   const groups = (part: ListedGame[]) => groupByComplexity(part, COOP_GAMES_PER_GROUP);
   return {
@@ -149,13 +208,15 @@ export function coopForTwo(games: Game[]): GameList {
       { heading: "Longer evenings", groups: groups(chosen.filter((g) => !isShort(g))) },
     ]),
     total: chosen.length,
-    pool: newestEditions(pool).length,
   };
 }
 
 export function soloForBeginners(games: Game[]): GameList {
-  const pool = games.filter((game) => game.recommendedwith.includes(1) && hasPlayingTime(game));
-  const chosen = rank(pool.filter((game) => game.complexity <= 2));
+  const chosen = rank(
+    games.filter(
+      (game) => game.recommendedwith.includes(1) && game.complexity <= 2 && hasPlayingTime(game)
+    )
+  );
   const limit = chosen.length > MAX_FULL_LIST ? GAMES_PER_GROUP : Infinity;
 
   const best = chosen.filter(({ game }) => game.bestwith.includes(1));
@@ -173,19 +234,39 @@ export function soloForBeginners(games: Game[]): GameList {
       },
     ]),
     total: chosen.length,
-    pool: newestEditions(pool).length,
   };
 }
 
-/** The games most like one, as the finder matches them, with the lighter and shorter ones first. */
-export function lighterGamesLike(games: Game[], like: Game): GameList {
-  const traitsOf = (game: Game) => [...new Set([...game.categories, ...game.mechanics])];
-  const traitCounts = new Map<string, number>();
-  for (const trait of games.flatMap(traitsOf)) {
-    traitCounts.set(trait, (traitCounts.get(trait) ?? 0) + 1);
-  }
-  const likeTraits = traitsOf(like).sort((a, b) => traitCounts.get(a)! - traitCounts.get(b)!);
+/**
+ * What a "games like" page may say that two games share, most telling first. Only these labels of
+ * BoardGameGeek hold for every game we checked. Others, such as "Set Collection", "Income" and
+ * "Race", were often untrue as a plain statement, so they count for the matching but aren't named.
+ */
+const PLAIN_TRAITS: { words: string; has: (game: Game) => boolean }[] = [
+  { words: "animals or other creatures", has: (game) => game.categories.includes("Animals") },
+  { words: "hexagonal spaces or tiles", has: (game) => game.mechanics.includes("Hexagon Grid") },
+  { words: "filling a grid", has: (game) => game.mechanics.includes("Grid Coverage") },
+  {
+    words: "building up a layout",
+    has: (game) => game.mechanics.includes("Tile Placement"),
+  },
+  {
+    words: "picking from a shared display",
+    has: (game) => game.mechanics.includes("Open Drafting"),
+  },
+  {
+    words: "choosing what to play from your hand",
+    has: (game) => game.mechanics.includes("Hand Management"),
+  },
+  { words: "a way to play alone", has: (game) => game.min_players === 1 },
+];
 
+export const traitsOf = (game: Game) => [...new Set([...game.categories, ...game.mechanics])];
+
+const CLOSEST_MATCHES = 5;
+
+/** The games most like one, as the finder matches them: the closest, then the lighter ones. */
+export function gamesLike(games: Game[], like: Game): GameList {
   // Playing together or against each other makes a different evening, whatever else is shared
   const candidates = newestEditions(
     games.filter(
@@ -195,22 +276,26 @@ export function lighterGamesLike(games: Game[], like: Game): GameList {
         isCooperative(game) === isCooperative(like)
     )
   );
-  const matches = findSimilarGames(games, like, candidates).map((game) => ({
+  const matches = firstOfEachSeries(findSimilarGames(games, like, candidates)).map((game) => ({
     game,
     isBestForWeight: false,
     likeness: {
       complexityGap: roundTo(game.complexity - like.complexity, 1),
-      sharedTraits: likeTraits.filter((trait) => traitsOf(game).includes(trait)),
+      shared: PLAIN_TRAITS.filter(({ has }) => has(game) && has(like)).map(({ words }) => words),
+      sharedCount: traitsOf(like).filter((trait) => traitsOf(game).includes(trait)).length,
     },
   }));
 
-  const lighter = matches.filter((m) => m.likeness.complexityGap <= -0.5);
+  const closest = matches.slice(0, CLOSEST_MATCHES);
+  const others = matches.slice(CLOSEST_MATCHES);
+  const lighter = others.filter((m) => m.likeness.complexityGap <= -0.5);
   const isShort = (m: ListedGame) => m.game.playing_time <= 90;
-  const similarWeight = matches.filter((m) => Math.abs(m.likeness.complexityGap) < 0.5);
+  const similarWeight = others.filter((m) => Math.abs(m.likeness.complexityGap) < 0.5);
   return {
     sections: withoutGaps([
+      { heading: "The closest matches", groups: [createGroup("Most in common", closest)] },
       {
-        heading: "The games",
+        heading: "More games like it",
         groups: [
           createGroup("Lighter, and 90 minutes or less", lighter.filter(isShort), GAMES_PER_GROUP),
           createGroup(
@@ -222,7 +307,6 @@ export function lighterGamesLike(games: Game[], like: Game): GameList {
         ],
       },
     ]),
-    total: lighter.length + similarWeight.length,
-    pool: candidates.length,
+    total: closest.length + lighter.length + similarWeight.length,
   };
 }

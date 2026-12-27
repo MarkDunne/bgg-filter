@@ -2,8 +2,9 @@ import type { LandingPageConfig } from "./seo-pages";
 import { ALL_GAMES, DATASET_META } from "./games";
 import {
   coopForTwo,
-  lighterGamesLike,
+  gamesLike,
   soloForBeginners,
+  traitsOf,
   workerPlacementForTwo,
   type GameList,
 } from "./game-lists";
@@ -28,17 +29,13 @@ export interface QuestionPage extends LandingPageConfig {
   questions: { heading: string; text: string }[];
   /** Linked at the end of this page. Those with the finder on them link back under their opening. */
   related: { path: string; text: string }[];
-  /** On a "games like" page, the name of the game that the others are compared with. */
-  comparedWith?: string;
+  /** On a "games like" page, the game that the others are compared with. */
+  comparedWith?: { name: string; traitCount: number };
 }
 
 const TOP_GAMES = `top ${DATASET_META.gameCount.toLocaleString("en-US")}`;
 const COMPLEXITY_SCALE = "Complexity runs from 1 (very simple) to 5 (very demanding).";
 const BEST_FOR_WEIGHT = `“Best rated for its weight” means that no other game we picked for this page is both better rated and as easy or easier. Each group starts with its best rated.`;
-
-const workerPlacement = workerPlacementForTwo(ALL_GAMES);
-const coop = coopForTwo(ALL_GAMES);
-const solo = soloForBeginners(ALL_GAMES);
 
 const ARK_NOVA_ID = 342942;
 const arkNova = ALL_GAMES.find((game) => game.id === ARK_NOVA_ID);
@@ -58,16 +55,16 @@ export const QUESTION_PAGES: QuestionPage[] = [
     h1: "Best Worker Placement Games for 2 Players",
     description:
       "Worker placement games that players voted best with two, not just playable. Sorted from easier to heavier, with play time and rating for each.",
-    intro: `Many worker placement games let two people play. Fewer are at their best that way. Of the ${workerPlacement.pool} in BoardGameGeek’s ${TOP_GAMES} that seat two, its users voted ${workerPlacement.total} best with two players. Here they are, from easier to heavier, so you can start at the level you like.`,
+    intro: `Many worker placement games let two people play. Fewer are at their best that way. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with two players. They run from easier to heavier, so you can start at the level you like.`,
     initialFilters: {
       playerCount: 2,
       bestPlayersOnly: true,
       mechanics: ["Worker Placement"],
       paretoFilter: "all",
     },
-    finderLinkText: "Filter these games further in the finder",
+    finderLinkText: "See more games like these in the finder",
     howToRead: `${COMPLEXITY_SCALE} ${BEST_FOR_WEIGHT}`,
-    list: workerPlacement,
+    list: workerPlacementForTwo(ALL_GAMES),
     adviceHeading: "How to choose one for two people",
     advice: [
       {
@@ -98,7 +95,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
       },
       {
         heading: "How is this list made?",
-        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the worker placement games voted best with two, and sort them by complexity and rating. Where a game has several editions, we list the newest.`,
+        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the worker placement games voted best with two, and sort them by complexity and rating. In some it’s the main thing you do, and in others one part among several. We leave out games where we know that it’s only a side element or works differently. Where a game has several editions or boxes, we list one.`,
       },
     ],
     related: [
@@ -116,16 +113,16 @@ export const QUESTION_PAGES: QuestionPage[] = [
     h1: "Best Co-op Board Games for 2 Players",
     description:
       "Cooperative board games voted best with two players, with the ones that fit in an hour listed first. Compare complexity, play time and rating.",
-    intro: `In a cooperative game you win or lose together, which makes for a friendly evening for two. BoardGameGeek’s ${TOP_GAMES} holds ${coop.pool} that two can play, and its users voted ${coop.total} of them best with two. Those that fit in an hour come first.`,
+    intro: `In a cooperative game you win or lose together, which makes for a friendly evening for two. These are the ones in BoardGameGeek’s ${TOP_GAMES} that its users voted best with two players. Those that fit in an hour come first.`,
     initialFilters: {
       playerCount: 2,
       bestPlayersOnly: true,
       mechanics: ["Cooperative Game"],
       paretoFilter: "all",
     },
-    finderLinkText: "See them all in the finder",
+    finderLinkText: "See more games like these in the finder",
     howToRead: `${COMPLEXITY_SCALE} ${BEST_FOR_WEIGHT}`,
-    list: coop,
+    list: coopForTwo(ALL_GAMES),
     adviceHeading: "How to choose one together",
     advice: [
       {
@@ -144,7 +141,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     questions: [
       {
         heading: "How is this list made?",
-        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the cooperative ones voted best with two, and put those that take an hour or less first. Games with a traitor, or with one player against the rest, are left out. Where a game has several editions, we list the newest.`,
+        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the cooperative ones voted best with two, and put those that take an hour or less first. We leave out games with a traitor, and games that we know are mainly played against each other, even if they can also be played together. Where a game has several editions or boxes, we list one.`,
       },
     ],
     related: [
@@ -165,11 +162,11 @@ export const QUESTION_PAGES: QuestionPage[] = [
     h1: "Best Solo Board Games for Beginners",
     description:
       "Easy board games you can play alone, all rated 2 or under for complexity, out of 5. See which were voted best solo and which take 30 minutes or less.",
-    intro: `Some solo games take an evening just to learn. These are at the easy end: each is rated 2 or under for complexity, on a scale that goes to 5. BoardGameGeek users recommend ${solo.pool} of its ${TOP_GAMES} games for playing alone, and only ${solo.total} of those are this easy.`,
+    intro: `Some solo games take an evening just to learn. These are at the easy end: each is rated 2 or under for complexity, on a scale that goes to 5. BoardGameGeek users recommend every one of them for playing alone.`,
     initialFilters: { playerCount: 1, complexityRange: [1, 2], paretoFilter: "all" },
-    finderLinkText: "Filter these games further in the finder",
+    finderLinkText: "See more games like these in the finder",
     howToRead: `${COMPLEXITY_SCALE} ${BEST_FOR_WEIGHT}`,
-    list: solo,
+    list: soloForBeginners(ALL_GAMES),
     adviceHeading: "How to choose your first solo game",
     advice: [
       {
@@ -188,7 +185,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     questions: [
       {
         heading: "How is this list made?",
-        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek and keep those rated 2 or under for complexity that voters recommend for one player. Any that were voted best with one come first. Where a game has several editions, we list the newest.`,
+        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek and keep those rated 2 or under for complexity that voters recommend for one player. Any that were voted best with one come first. Where a game has several editions or boxes, we list one.`,
       },
     ],
     related: [
@@ -201,15 +198,15 @@ export const QUESTION_PAGES: QuestionPage[] = [
     slug: "ark-nova",
     group: "games-like",
     label: "Games like Ark Nova",
-    title: "Board Games Like Ark Nova, Lighter Ones First",
+    title: "Board Games Like Ark Nova, with Lighter Picks",
     h1: "Board Games Like Ark Nova",
     description:
-      "Games that share the most with Ark Nova, shorter and lighter ones first. See what they have in common, with complexity, play time and best player count.",
-    intro: `If you love Ark Nova but can’t always give a game the whole evening, or want something gentler to share, start with the first group. Each game is matched on the mechanics and themes it shares with Ark Nova, and you can see which. All of them are recommended with ${arkNovaGroupSizes.join(" or ")} players, the number that suits Ark Nova best.`,
+      "Games that share the most with Ark Nova: the closest matches first, then quicker and lighter ones. Compare complexity, play time and best player count.",
+    intro: `Want more of what you love about Ark Nova? Start with the closest matches. If you can’t always give a game the whole evening, or want something gentler to share, look at the lighter ones below them. All of them are recommended with ${arkNovaGroupSizes.join(" or ")} players, the number that suits Ark Nova best.`,
     initialFilters: { likeGameId: ARK_NOVA_ID, sortBy: "similarity", paretoFilter: "all" },
     finderLinkText: "See the closest matches in the finder, and filter them",
-    howToRead: `${COMPLEXITY_SCALE} For comparison, Ark Nova is rated ${arkNova.complexity.toFixed(2)} and takes ${arkNova.playing_time} minutes. The closest matches come first in each group.`,
-    list: lighterGamesLike(ALL_GAMES, arkNova),
+    howToRead: `${COMPLEXITY_SCALE} For comparison, Ark Nova is rated ${arkNova.complexity.toFixed(2)} and takes ${arkNova.playing_time} minutes. Each group starts with its closest match.`,
+    list: gamesLike(ALL_GAMES, arkNova),
     adviceHeading: "How to choose your next one",
     advice: [
       {
@@ -228,14 +225,14 @@ export const QUESTION_PAGES: QuestionPage[] = [
     questions: [
       {
         heading: "How is this list made?",
-        text: `By matching, not by opinion. We compare the mechanics and themes listed for each of the ${TOP_GAMES} games on BoardGameGeek. Rare things in common count for more, and each row names the rarest. A match means the games share parts, not that you’re certain to like both. We leave out games where everyone plays on the same side, since Ark Nova isn’t one.`,
+        text: `By matching, not by opinion. BoardGameGeek labels each game with its mechanics and themes, and we compare those labels across its ${TOP_GAMES} games. Rare ones in common count for more. The table shows how many of Ark Nova’s labels a game has too, and names a few of them in plain words. A match means the games share parts, not that you’re certain to like both. We leave out cooperative games, since Ark Nova isn’t one. Where a game has several editions or boxes, we list one.`,
       },
     ],
     related: [
       { path: "/category/animals", text: "All animal games" },
       { path: "/mechanic/tile-placement", text: "All tile placement games" },
     ],
-    comparedWith: arkNova.name,
+    comparedWith: { name: arkNova.name, traitCount: traitsOf(arkNova).length },
   },
 ];
 
@@ -251,32 +248,4 @@ export function findQuestionPage(
   slug: string
 ): QuestionPage | undefined {
   return QUESTION_PAGES.find((page) => page.group === group && page.slug === slug);
-}
-
-/** Our own plain words for BoardGameGeek's categories and mechanics. Others keep its name. */
-const PLAIN_TRAITS: Record<string, string> = {
-  Animals: "animals",
-  "Auction: Dutch": "prices that fall over time",
-  Contracts: "contracts to fulfil",
-  "End Game Bonuses": "end-game bonuses",
-  Environmental: "an environmental theme",
-  "Expiring Actions": "actions that run out",
-  "Grid Coverage": "covering a grid",
-  "Hand Management": "managing a hand of cards",
-  "Hexagon Grid": "a hexagon grid",
-  Income: "regular income",
-  "Increase Value of Unchosen Resources": "unpicked options that get better",
-  "Open Drafting": "picking from a shared display",
-  Race: "a race to finish first",
-  "Set Collection": "collecting sets",
-  "Solo / Solitaire Game": "a solo mode",
-  Tags: "symbols that work together",
-  "Tile Placement": "placing tiles",
-  "Track Movement": "moving along tracks",
-  "Variable Player Powers": "different powers for each player",
-  "Variable Set-up": "a different setup each time",
-};
-
-export function plainTrait(trait: string): string {
-  return PLAIN_TRAITS[trait] ?? trait.toLowerCase();
 }

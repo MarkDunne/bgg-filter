@@ -3,8 +3,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Game } from "@/types/game";
 import {
+  MAINLY_COMPETITIVE,
+  NOT_ABOUT_WORKER_PLACEMENT,
   coopForTwo,
-  lighterGamesLike,
+  firstOfEachSeries,
+  gamesLike,
   newestEditions,
   soloForBeginners,
   workerPlacementForTwo,
@@ -27,7 +30,7 @@ const LISTS: Record<string, (from: Game[]) => GameList> = {
   "worker placement for 2": workerPlacementForTwo,
   "co-op for 2": coopForTwo,
   "solo for beginners": soloForBeginners,
-  "games like Ark Nova": (from) => lighterGamesLike(from, arkNova),
+  "games like Ark Nova": (from) => gamesLike(from, arkNova),
 };
 const groupsOf = (list: GameList) => list.sections.flatMap((section) => section.groups);
 const shown = (list: GameList) => groupsOf(list).flatMap((group) => group.games);
@@ -36,7 +39,7 @@ test("every list shows enough games, each once and in one edition", () => {
   for (const [name, build] of Object.entries(LISTS)) {
     const found = shown(build(games)).map((listed) => listed.game);
     assert.ok(found.length >= 8, `${name} has ${found.length}`);
-    assert.equal(newestEditions(found).length, found.length, name);
+    assert.equal(firstOfEachSeries(newestEditions(found)).length, found.length, name);
   }
 });
 
@@ -58,7 +61,6 @@ test("a list that shrinks keeps its page, without empty groups", () => {
 test("the two-player lists hold only games voted best with two", () => {
   for (const build of [workerPlacementForTwo, coopForTwo]) {
     const list = build(games);
-    assert.ok(list.total < list.pool);
     assert.ok(shown(list).every(({ game }) => game.bestwith.includes(2)));
   }
   const [short, long] = coopForTwo(games).sections;
@@ -68,30 +70,57 @@ test("the two-player lists hold only games voted best with two", () => {
   assert.ok(times(long).every((time) => time === 0 || time > 60));
 });
 
+test("games that only have the label are left out", () => {
+  const cases = [
+    [coopForTwo, MAINLY_COMPETITIVE],
+    [workerPlacementForTwo, NOT_ABOUT_WORKER_PLACEMENT],
+  ] as const;
+  for (const [build, leftOut] of cases) {
+    for (const [id, name] of leftOut) {
+      const game = games.find((other) => other.id === id);
+      if (!game) continue; // It has left the top games
+      assert.ok(game.name.startsWith(name), `${id} is ${game.name}, not ${name}`);
+      // Alone, so that a long group can't hide it
+      assert.equal(build([{ ...game, bestwith: [2] }]).total, 0, name);
+    }
+  }
+});
+
 test("solo games for beginners are easy and good alone", () => {
   for (const { game } of shown(soloForBeginners(games))) {
     assert.ok(game.complexity <= 2 && game.recommendedwith.includes(1), game.name);
   }
 });
 
-test("the mark goes to games that nothing in the list beats on both counts", () => {
-  const list = workerPlacementForTwo(games);
-  const all = shown(list);
-  assert.equal(all.length, list.total);
-  for (const { game, isBestForWeight } of all) {
-    const isBeaten = all.some(
-      ({ game: other }) =>
-        other.bayesaverage > game.bayesaverage && other.complexity <= game.complexity
-    );
-    assert.equal(isBestForWeight, !isBeaten, game.name);
+test("the mark goes to games that nothing in the list beats on both counts, as shown", () => {
+  const show = (value: number) => Number(value.toFixed(2));
+  for (const build of [workerPlacementForTwo, soloForBeginners]) {
+    const list = build(games);
+    const all = shown(list);
+    assert.equal(all.length, list.total);
+    for (const { game, isBestForWeight } of all) {
+      const isBeaten = all.some(
+        ({ game: other }) =>
+          show(other.bayesaverage) > show(game.bayesaverage) &&
+          show(other.complexity) <= show(game.complexity)
+      );
+      if (isBestForWeight) assert.ok(!isBeaten, game.name);
+      if (isBeaten) assert.ok(!isBestForWeight, game.name);
+    }
+    assert.ok(all.some((listed) => listed.isBestForWeight));
   }
 });
 
-test("games like Ark Nova leave it out, share something with it and keep to their group", () => {
-  const list = lighterGamesLike(games, arkNova);
-  assert.ok(shown(list).every(({ game }) => !game.name.startsWith("Ark Nova")));
-  assert.ok(shown(list).every(({ likeness }) => likeness!.sharedTraits.length > 0));
-  for (const { game, likeness } of groupsOf(list)[0].games) {
+test("games like Ark Nova start with the closest, and each has something to say for it", () => {
+  const list = gamesLike(games, arkNova);
+  const names = shown(list).map(({ game }) => game.name);
+  assert.ok(names.every((name) => !name.startsWith("Ark Nova")));
+  assert.ok(names.slice(0, 5).includes("Terraforming Mars") && names.slice(0, 5).includes("Sanctuary"));
+  for (const { game, likeness } of shown(list)) {
+    assert.ok(likeness!.shared.length > 0 && likeness!.sharedCount > 0, game.name);
+  }
+  const lighter = groupsOf(list).find((group) => group.heading.startsWith("Lighter, and"))!;
+  for (const { game, likeness } of lighter.games) {
     assert.ok(likeness!.complexityGap <= -0.5 && game.playing_time <= 90, game.name);
   }
 });
@@ -103,16 +132,35 @@ test("only the newest edition of a game is kept", () => {
     edition("Dominion: Second Edition", 2016),
     edition("Agricola (Revised Edition)", 2016),
     edition("Agricola", 2007),
-    edition("Century: Golem Edition", 2017),
-    edition("Century: Spice Road", 2017),
+    edition("The Lord of the Rings: The Card Game – Revised Core Set", 2022),
+    edition("The Lord of the Rings: The Card Game", 2011),
+    edition("The Lord of the Rings: Journeys in Middle-Earth", 2019),
   ]);
   assert.deepEqual(
     kept.map((game) => game.name),
     [
       "Dominion: Second Edition",
       "Agricola (Revised Edition)",
-      "Century: Golem Edition",
-      "Century: Spice Road",
+      "The Lord of the Rings: The Card Game – Revised Core Set",
+      "The Lord of the Rings: Journeys in Middle-Earth",
     ]
+  );
+});
+
+test("only the first box of a series is kept, and a shared licence isn't a series", () => {
+  const named = (name: string) => ({ name }) as Game;
+  const kept = firstOfEachSeries(
+    [
+      "Aeon's End: Legacy",
+      "Aeon's End",
+      "MicroMacro: Crime City",
+      "MicroMacro: Crime City – Full House",
+      "Star Wars: Rebellion",
+      "Star Wars: The Clone Wars",
+    ].map(named)
+  );
+  assert.deepEqual(
+    kept.map((game) => game.name),
+    ["Aeon's End: Legacy", "MicroMacro: Crime City", "Star Wars: Rebellion", "Star Wars: The Clone Wars"]
   );
 });

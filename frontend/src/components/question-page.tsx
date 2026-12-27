@@ -3,13 +3,13 @@ import { cn } from "@/lib/utils";
 import { RATING_BOUNDS, formatYear, slugify } from "@/lib/games";
 import { createDefaultFilters, filtersToSearchParams } from "@/lib/filter-games";
 import type { GameGroup, ListedGame } from "@/lib/game-lists";
-import { plainTrait, type QuestionPage } from "@/lib/question-pages";
+import type { QuestionPage } from "@/lib/question-pages";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { PageHeader } from "./page-header";
 import { GameLink, PageViewed } from "./question-page-tracking";
 import { SeoFooter } from "./seo-footer";
 
-/** How many shared traits a row names. The rarest come first, and say the most. */
+/** How many shared traits a row names. The first ones say the most. */
 const TRAITS_SHOWN = 4;
 
 const LINK_STYLE = "font-medium text-primary underline underline-offset-2 hover:no-underline";
@@ -59,7 +59,9 @@ function Figure({
   );
 }
 
-function GameRow({ listed, comparedWith }: { listed: ListedGame; comparedWith?: string }) {
+type ComparedWith = QuestionPage["comparedWith"];
+
+function GameRow({ listed, comparedWith }: { listed: ListedGame; comparedWith: ComparedWith }) {
   const { game, isBestForWeight, likeness } = listed;
   return (
     <tr
@@ -102,15 +104,18 @@ function GameRow({ listed, comparedWith }: { listed: ListedGame; comparedWith?: 
         {formatCounts(game.bestwith) || "no clear winner"}
       </Figure>
       {likeness && comparedWith && (
-        <Figure label={`Shares with ${comparedWith}`} className="col-span-3">
-          {likeness.sharedTraits.slice(0, TRAITS_SHOWN).map(plainTrait).join(", ")}
+        <Figure label={`Shares with ${comparedWith.name}`} className="col-span-3">
+          {likeness.shared.slice(0, TRAITS_SHOWN).join(", ")}
+          <span className="block text-xs text-muted-foreground">
+            {likeness.sharedCount} of {comparedWith.name}’s {comparedWith.traitCount} labels
+          </span>
         </Figure>
       )}
     </tr>
   );
 }
 
-function GroupTable({ group, comparedWith }: { group: GameGroup; comparedWith?: string }) {
+function GroupTable({ group, comparedWith }: { group: GameGroup; comparedWith: ComparedWith }) {
   const columns = [
     { label: "Game", width: comparedWith ? "sm:w-[25%]" : "sm:w-[40%]" },
     { label: "Complexity", width: "sm:w-[11%]" },
@@ -118,7 +123,7 @@ function GroupTable({ group, comparedWith }: { group: GameGroup; comparedWith?: 
     { label: "Time", width: "sm:w-[10%]" },
     { label: "Players", width: "sm:w-[8%]" },
     { label: "Voted best with", width: comparedWith ? "sm:w-[9%]" : "sm:w-[21%]" },
-    ...(comparedWith ? [{ label: `Shares with ${comparedWith}`, width: "sm:w-[27%]" }] : []),
+    ...(comparedWith ? [{ label: `Shares with ${comparedWith.name}`, width: "sm:w-[27%]" }] : []),
   ];
   return (
     <section className="space-y-2">
