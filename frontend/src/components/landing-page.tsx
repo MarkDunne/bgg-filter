@@ -102,7 +102,7 @@ export function ExplorerPageLayout({
                 className="shrink-0"
               >
                 {/* BoardGameGeek's own logo file, unaltered. Its terms require the text to stay legible. */}
-                <img src="/powered-by-bgg.png" alt="Powered by BGG" className="h-9 w-auto" />
+                <img src="/powered-by-bgg.svg" alt="Powered by BGG" width={162} height={36} className="h-9 w-auto" />
               </a>
             </div>
           </div>
