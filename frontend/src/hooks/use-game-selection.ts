@@ -1,10 +1,25 @@
-import { useState, useRef, useCallback } from "react";
+import { type RefObject, useState, useRef, useCallback } from "react";
 import posthog from "posthog-js";
 import { Game } from "@/types/game";
 import { track } from "@/lib/analytics";
 
-/** `games` is the list as shown. */
-export function useGameSelection(games: Game[]) {
+/** Tailwind's `lg`, where the chart stands beside the table and not below it. */
+const CHART_BESIDE_TABLE_QUERY = "(min-width: 64rem)";
+
+/** Shows a row of the table, which scrolls in a box of its own. */
+function showRow(row: HTMLElement, box: HTMLElement) {
+  if (window.matchMedia(CHART_BESIDE_TABLE_QUERY).matches) {
+    row.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  // The page stays where it is, or it would move up to the table and leave the chart behind
+  const { top, height } = row.getBoundingClientRect();
+  const toCenter = top + height / 2 - box.getBoundingClientRect().top - box.clientHeight / 2;
+  box.scrollBy({ top: toCenter, behavior: "smooth" });
+}
+
+/** `games` is the list as shown. `tableBoxRef` holds the box that the table scrolls in. */
+export function useGameSelection(games: Game[], tableBoxRef: RefObject<HTMLElement | null>) {
   const [hoveredGame, setHoveredGame] = useState<number | null>(null);
   const [pinnedGame, setPinnedGame] = useState<number | null>(null);
   const [mobileSelectedGame, setMobileSelectedGame] = useState<number | null>(null);
@@ -69,13 +84,11 @@ export function useGameSelection(games: Game[]) {
     (id: number) => {
       setPinnedGame(id);
       const row = rowRefs.current.get(id);
-      if (row) {
-        row.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
+      if (row && tableBoxRef.current) showRow(row, tableBoxRef.current);
       if (pinnedGame !== id) reportOpened(id, "chart");
       posthog.capture("scatter_plot_game_clicked", { game_id: id });
     },
-    [pinnedGame, reportOpened]
+    [pinnedGame, reportOpened, tableBoxRef]
   );
 
   return {

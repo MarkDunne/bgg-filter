@@ -177,6 +177,7 @@ export function ScatterPlot({
                 offset: 12,
                 fontSize: 11,
                 fill: "var(--muted-foreground)",
+                style: { textAnchor: "middle" }, // Recharts starts it at the middle, and it runs out at the top
               }}
             />
             <Tooltip
