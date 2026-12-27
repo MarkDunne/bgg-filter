@@ -64,7 +64,7 @@ export function ResultsNote({
             `Check the spelling. We only list BoardGameGeek’s top ${totalCount.toLocaleString()} games, so it may not be among them.${hidden.length > 0 ? " Your other filters hide the closest names." : ""}`,
           ];
     return (
-      <div role="status" className="rounded-xl border bg-card p-10 text-center space-y-1.5">
+      <div role="status" className="rounded-xl border bg-card p-6 sm:p-10 text-center space-y-1.5">
         <p className="font-medium text-foreground">{title}</p>
         <p className="text-sm text-muted-foreground">{hint}</p>
         <div className="flex flex-wrap justify-center gap-2 pt-2">
@@ -132,7 +132,7 @@ export function ResultsNote({
   const hasLeftPage = !search && !anchorGame && leftPage !== null;
   if (!note && !isTierHiding && !hasLeftPage) return null;
   return (
-    <p className="px-1 pb-2.5 text-sm text-muted-foreground">
+    <p className="sm:px-1 pb-2.5 text-sm text-muted-foreground">
       {hasLeftPage && (
         <>
           You changed this page’s own filter, so this is no longer the list of “{leftPage}”.{" "}

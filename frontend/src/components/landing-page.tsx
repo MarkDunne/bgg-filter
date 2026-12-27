@@ -9,7 +9,9 @@ import {
 } from "@/lib/games";
 import { createDefaultFilters, filterGames } from "@/lib/filter-games";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
+import { FilteredLinkScript } from "./filtered-link-script";
 import { GameExplorer } from "./game-explorer";
+import { PageIntro } from "./page-intro";
 import { SeoFooter } from "./seo-footer";
 import { ChevronRight } from "lucide-react";
 
@@ -67,8 +69,8 @@ export function ExplorerPageLayout({
 
       <div className="container mx-auto px-3.5 sm:px-6 py-5 sm:py-8 max-w-[1480px]">
         {/* Top bar */}
-        <header className="mb-6 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <header className="mb-3.5 sm:mb-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 sm:gap-2">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Link
                 href="/"
@@ -77,15 +79,16 @@ export function ExplorerPageLayout({
                 {SITE_NAME}
               </Link>
               {breadcrumbLabel && (
-                <>
+                // A phone has no room for it beside the logo, and the heading says the same
+                <span className="hidden sm:flex items-center gap-1.5">
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="text-foreground/80 font-medium">{breadcrumbLabel}</span>
-                </>
+                </span>
               )}
             </div>
 
-            <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:w-auto">
-              <div className="text-xs text-muted-foreground tabular-nums">
+            <div className="contents sm:flex items-center gap-x-4">
+              <div className="order-last w-full sm:order-none sm:w-auto text-xs text-muted-foreground tabular-nums">
                 Top {DATASET_META.gameCount.toLocaleString()} BGG games · Updated{" "}
                 <time dateTime={DATASET_META.sourceDate}>
                   {formatUpdatedDate(DATASET_META.sourceDate)}
@@ -104,16 +107,15 @@ export function ExplorerPageLayout({
           </div>
 
           <div className="max-w-3xl space-y-1.5">
-            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-foreground leading-tight">
+            <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-foreground leading-tight">
               {h1}
             </h1>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              {subtitle}
-            </p>
+            <PageIntro text={subtitle} />
           </div>
         </header>
 
         <main role="main">
+          <FilteredLinkScript />
           <GameExplorer initialFilters={initialFilters} pageName={pageName} pageTitle={h1} />
         </main>
 
