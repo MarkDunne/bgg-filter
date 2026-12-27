@@ -7,7 +7,8 @@ export type ClickType = "left" | "middle";
 
 /**
  * Sends one of our own events. Each also says which page it happened on, and during a search what
- * was searched for, so that we can tell which searches lead to a game.
+ * was searched for, so that we can tell which searches lead to a game. An event about what the list
+ * holds has to pass its own `search_query`, because the list follows the address with a delay.
  */
 export function track(event: string, properties: Properties = {}, options?: CaptureOptions) {
   const search = new URLSearchParams(window.location.search).get("search") ?? "";
@@ -34,9 +35,29 @@ export function onFollow(report: (clickType: ClickType) => void) {
 const shownShopLinks = new Set<string>();
 
 /** Reports that the visitor moved to another page, once its address and title are in place. */
-export function reportPageView() {
+export function reportPageView(options?: CaptureOptions) {
   shownShopLinks.clear();
-  posthog.capture("$pageview");
+  posthog.capture("$pageview", {}, options);
+}
+
+/**
+ * Reports a page that the visitor left for another one of ours before its title arrived. By now the
+ * document has the next page's address, and maybe its title.
+ */
+export function reportLeftPageView(address: string) {
+  posthog.capture("$pageview", {
+    $current_url: address,
+    $pathname: new URL(address).pathname,
+    has_wrong_title: true,
+  });
+}
+
+/** PostHog gives every page view the document's title, and can't be told another one. */
+export function dropWrongTitle(event: CaptureResult | null): CaptureResult | null {
+  if (!event?.properties.has_wrong_title) return event;
+  const properties: Properties = { ...event.properties, title: "" };
+  delete properties.has_wrong_title;
+  return { ...event, properties };
 }
 
 /** Reports a shop link that was really seen, once per game, shop and page view. */
