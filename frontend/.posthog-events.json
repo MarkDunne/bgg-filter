@@ -63,5 +63,10 @@
     "event_name": "page_viewed",
     "description": "User views the main page - top of conversion funnel",
     "file_path": "src/app/page.tsx"
+  },
+  {
+    "event_name": "experiment_viewed",
+    "description": "Visitor was shown one of the two versions of a running A/B test (properties: experiment, variant)",
+    "file_path": "src/components/experiment.tsx"
   }
 ]
