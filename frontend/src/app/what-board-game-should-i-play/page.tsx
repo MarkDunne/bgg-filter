@@ -149,29 +149,34 @@ export default function FinderPage() {
           <h2 className="font-display text-2xl font-bold tracking-tight">
             Where these facts come from
           </h2>
+          <p className="mt-2 max-w-2xl leading-relaxed text-foreground/90">
+            An AI collected the facts from publishers and rulebooks, wrote the descriptions and
+            chose which kind of evening each game suits. It hasn&apos;t played the games, so these
+            aren&apos;t reviews.
+          </p>
           <div className="mt-4 grid gap-x-10 gap-y-5 leading-relaxed text-foreground/90 md:grid-cols-2">
             <p>
               <strong className="font-semibold">Players, time and age</strong> come from each
-              game&apos;s publisher or official distributor, or from its rulebook. We read them in
-              December 2026 for {GAMES.length} games, and every game links to its sources. Where we
-              found nothing, it says &ldquo;not known&rdquo;.
+              game&apos;s publisher or official distributor, or from its rulebook. They were
+              collected in December 2026 for {GAMES.length} games, and every game links to its
+              sources. A fact that wasn&apos;t found says &ldquo;not known&rdquo;.
             </p>
             <p>
-              <strong className="font-semibold">Length of the rules</strong> is our own count of the
-              words in the English rulebook, read at 240 words a minute. We have it for{" "}
+              <strong className="font-semibold">Length of the rules</strong> is a computer&apos;s count
+              of the words in the English rulebook, read at 240 words a minute. It is known for{" "}
               {GAMES.filter((game) => game.ruleWords !== null).length} games so far.
             </p>
             <p>
-              <strong className="font-semibold">Descriptions and kinds of evening</strong> are ours.
-              We wrote the descriptions from the publisher&apos;s page or the rulebook. The kind of
-              evening is our judgement, so your table may see it differently.
+              <strong className="font-semibold">Descriptions</strong> were written by the AI from the
+              publisher&apos;s page or the rulebook. The{" "}
+              <strong className="font-semibold">kind of evening</strong> is the AI&apos;s judgement,
+              so your table may see it differently.
             </p>
             <p>
               <strong className="font-semibold">The order</strong> comes from how well a game suits
               your answers and from awards, such as Germany&apos;s Spiel des Jahres and
-              France&apos;s As d&apos;Or. We looked those up on Wikipedia and on the American
-              Tabletop Awards&apos; own site. There are no ratings here and nobody pays for a place.
-              These aren&apos;t reviews: we haven&apos;t tested the games.
+              France&apos;s As d&apos;Or. Those come from Wikipedia and the American Tabletop
+              Awards&apos; own site. There are no ratings here and nobody pays for a place.
             </p>
           </div>
         </section>
