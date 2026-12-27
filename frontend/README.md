@@ -44,7 +44,9 @@ It runs only on `src/data/finder-games.json`: facts that we collected from publi
 - `null` means not known, and the page says so. Never guess.
 - `minutesEach` replaces `minMinutes` and `maxMinutes` when the publisher gives a time for each player.
 - `ruleWords` counts the words in the English rulebook.
-- `line` is our own sentence, true to the source. `evenings` (best match first) and `tags` are our own labels. The tags `children` and `teams` change who a game is suggested to.
+- `line` is our own sentence. It says nothing that the source doesn't, and shares neither its phrases nor its order of ideas. `evenings` (best match first) and `tags` are our own labels. The tags `children` and `teams` change who a game is suggested to.
+- `exceptPlayers` lists numbers inside the range that don't work, such as `[3]` for a game for two or four.
+- `playedOnce` is a sentence shown on the card of a game that is used up once it's played or solved. Such a game ranks lower and is left out of the page's advice on what to buy.
 - `note` is shown to visitors: the edition, or where two sources disagree.
 
 ## A/B tests

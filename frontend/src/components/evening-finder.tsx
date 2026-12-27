@@ -7,6 +7,7 @@ import {
   ChevronDown,
   CircleHelp,
   Handshake,
+  Hourglass,
   LucideIcon,
   PartyPopper,
   Puzzle,
@@ -76,7 +77,9 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
   const address = answersToAddress(answers);
   const results = useMemo(() => findGames(GAMES, asked > 0 ? answers : EXAMPLE), [answers, asked]);
 
+  const formRef = useRef<HTMLFormElement>(null);
   const resultsRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const firstPickRef = useRef<HTMLLIElement>(null);
   const hasStarted = useRef(false);
 
@@ -85,6 +88,17 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
     if (keepInAddress) {
       window.history.replaceState(null, "", window.location.pathname + answersToAddress(next));
     }
+  };
+
+  const showResults = () => {
+    resultsRef.current?.scrollIntoView({ behavior: "smooth" });
+    headingRef.current?.focus({ preventScroll: true });
+  };
+
+  // The button that was pressed goes away, so the focus moves to the first question.
+  const startAgain = () => {
+    update({});
+    formRef.current?.querySelector("input")?.focus();
   };
 
   const track = (event: string, properties: Record<string, unknown>) =>
@@ -154,6 +168,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
   return (
     <div>
       <form
+        ref={formRef}
         onSubmit={(event) => event.preventDefault()}
         aria-label="About your table"
         className="rounded-2xl border bg-card p-4 shadow-xs sm:p-6"
@@ -202,7 +217,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
         {asked > 0 && (
           <button
             type="button"
-            onClick={() => resultsRef.current?.scrollIntoView({ behavior: "smooth" })}
+            onClick={showResults}
             className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-foreground lg:hidden"
           >
             See your three games
@@ -214,7 +229,12 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
       <section ref={resultsRef} aria-labelledby={`${location}-results`} className="scroll-mt-4 pt-7">
         <div className="flex items-start justify-between gap-4">
           <div aria-live="polite">
-            <h2 id={`${location}-results`} className="font-display text-2xl font-bold tracking-tight">
+            <h2
+              ref={headingRef}
+              tabIndex={-1}
+              id={`${location}-results`}
+              className="font-display text-2xl font-bold tracking-tight outline-none"
+            >
               {heading}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground sm:text-base">{explanation}</p>
@@ -222,7 +242,7 @@ export function EveningFinder({ location, keepInAddress = false }: EveningFinder
           {asked > 0 && (
             <button
               type="button"
-              onClick={() => update({})}
+              onClick={startAgain}
               className="-mt-1.5 inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-medium text-foreground/80 hover:text-primary"
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
@@ -336,7 +356,7 @@ function Choices({ id, text, options, chosen, onChoose, layout }: ChoicesProps) 
               onChange={() => onChoose(id, value)}
               className="peer absolute inset-0 size-full cursor-pointer opacity-0"
             />
-            <span className="flex min-h-11 items-center justify-center rounded-lg border border-foreground/20 bg-background px-1 text-center text-xs min-[360px]:text-sm font-medium leading-tight transition-colors hover:border-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50">
+            <span className="flex min-h-11 items-center justify-center rounded-lg border border-foreground/20 bg-background px-1 text-center text-xs min-[380px]:text-sm font-medium leading-tight transition-colors hover:border-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50">
               {label}
             </span>
           </label>
@@ -366,17 +386,19 @@ function FactLine({ game }: { game: FinderGame }) {
   );
 }
 
-/** What the visitor asked for and doesn't get, or that we can't tell them. */
+/** What someone should know before choosing: what it misses, what we can't tell, and whether it is used up. */
 function Caveats({ match }: { match: Match }) {
+  const { playedOnce } = match.game;
   const caveats = [
     ...match.misses.map((text) => ({ text, Icon: TriangleAlert })),
     ...match.unknowns.map((text) => ({ text, Icon: CircleHelp })),
+    ...(playedOnce ? [{ text: playedOnce, Icon: Hourglass }] : []),
   ];
   return caveats.map(({ text, Icon }) => (
-    <p key={text} className="flex gap-1.5 text-sm font-medium text-[oklch(0.45_0.11_50)]">
+    <span key={text} className="flex gap-1.5 text-sm font-medium text-[oklch(0.45_0.11_50)]">
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      {text}
-    </p>
+      <span>{text}</span>
+    </span>
   ));
 }
 
@@ -548,11 +570,7 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
                       {playersText(match.game)} · {timeText(match.game)} · {ageText(match.game)}
                     </span>
                     <span className="block text-sm text-muted-foreground">{match.game.line}</span>
-                    {[...match.misses, ...match.unknowns].map((text) => (
-                      <span key={text} className="block text-sm font-medium text-[oklch(0.45_0.11_50)]">
-                        {text}
-                      </span>
-                    ))}
+                  <Caveats match={match} />
                   </span>
                 </span>
               }

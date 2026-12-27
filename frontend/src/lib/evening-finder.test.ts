@@ -7,6 +7,7 @@ import {
   EXTRA_QUESTIONS,
   findGames,
   MAIN_QUESTIONS,
+  playersText,
   rulesText,
   timeText,
   type Answers,
@@ -42,6 +43,42 @@ test("every table gets three different games that its players can play", () => {
       assert.ok(game.maxPlayers >= players || game.orMore, `${game.name} for ${table}`);
     }
   }
+});
+
+test("a game for two or four is never suggested to three", () => {
+  const quoridor = findGame("Quoridor");
+  assert.equal(playersText(quoridor), "2 or 4 players");
+  assert.equal(findGames([quoridor], { players: "3" }).picks.length, 0);
+  assert.equal(findGames([quoridor], { players: "4" }).picks.length, 1);
+});
+
+test("a small table with two hours or more isn't sent a short game, unless it came to laugh", () => {
+  for (const answers of everyTable()) {
+    const long = answers.time === "120" || answers.time === "evening";
+    if (!long || !answers.players || Number(answers.players) > 4) continue;
+    if (answers.evening === "party" || answers.rules || answers.youngest) continue;
+    for (const { game, misses } of findGames(games, answers).picks) {
+      if (misses.length > 0 || game.minutesEach) continue;
+      assert.ok(game.maxMinutes! >= 40, `${game.name} for ${JSON.stringify(answers)}`);
+    }
+  }
+});
+
+test("only a game of 90 minutes or more is said to fill an evening", () => {
+  for (const game of games) {
+    for (const { reasons } of findGames([game], { players: String(game.minPlayers), time: "evening" }).picks) {
+      if (!reasons.some((reason) => reason.startsWith("Fills an evening"))) continue;
+      const low = game.minMinutes ?? game.minutesEach! * game.minPlayers;
+      assert.ok(low >= 90, `${game.name}: ${reasons.join(" ")}`);
+    }
+  }
+});
+
+test("a game that can be played only once ranks below the same game without that limit", () => {
+  const unlock = findGame("Unlock!");
+  const lasting: FinderGame = { ...unlock, name: "Lasting", playedOnce: undefined };
+  const { picks } = findGames([unlock, lasting], { players: "4", time: "120" });
+  assert.deepEqual(picks.map(({ game }) => game.name), ["Lasting", "Unlock!"]);
 });
 
 test("a pick never hides what it misses, and comes only when too few games fit", () => {

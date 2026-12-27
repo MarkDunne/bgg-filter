@@ -17,6 +17,9 @@ import { FINDER_PATH, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const GAMES = FINDER_GAMES as FinderGame[];
 
+/** The advice on what to buy leaves out games that are used up after one play. */
+const WORTH_BUYING = GAMES.filter((game) => !game.playedOnce);
+
 const TITLE = "What Board Game Should I Play? Answer 3 Quick Questions";
 const DESCRIPTION =
   "Say how many are playing, how long you have and what kind of evening you want. Get three board games that fit, with the reasons, for tonight or to buy.";
@@ -120,7 +123,7 @@ export default function FinderPage() {
               <section key={title}>
                 <h3 className="font-display text-lg font-semibold">{title}</h3>
                 <ul className="mt-2 space-y-3">
-                  {findGames(GAMES, answers).picks.map(({ game }) => (
+                  {findGames(WORTH_BUYING, answers).picks.map(({ game }) => (
                     <li key={game.name} className="text-sm leading-relaxed">
                       <strong className="font-semibold">{game.name}</strong>{" "}
                       <span className="text-muted-foreground">

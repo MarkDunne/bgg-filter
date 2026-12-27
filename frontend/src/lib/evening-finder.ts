@@ -14,6 +14,8 @@ export interface FinderGame {
   maxPlayers: number;
   /** The publisher says "or more" after the highest number. */
   orMore: boolean;
+  /** Numbers inside that range that it can't be played with: 3, for a game for two or four. */
+  exceptPlayers?: number[];
   minMinutes: number | null;
   maxMinutes: number | null;
   /** Set instead of the two above when the publisher gives a time for each player. */
@@ -25,6 +27,8 @@ export interface FinderGame {
   evenings: Evening[];
   tags: string[];
   awards: { name: string; year: number; result: "winner" | "nominated" | "recommended" }[];
+  /** For a game that is used up once played or solved: a sentence that says so. */
+  playedOnce?: string;
   note: string | null;
   sources: string[];
   rulebook: string | null;
@@ -147,6 +151,13 @@ function minutesText(low: number, high: number): string {
 }
 
 export function playersText(game: FinderGame): string {
+  if (game.exceptPlayers) {
+    const counts = [];
+    for (let n = game.minPlayers; n <= game.maxPlayers; n++) {
+      if (!game.exceptPlayers.includes(n)) counts.push(n);
+    }
+    return `${counts.join(" or ")} players`;
+  }
   const range = `${span(game.minPlayers, game.maxPlayers)}${game.orMore ? "+" : ""}`;
   return `${range} ${range === "1" ? "player" : "players"}`;
 }
@@ -235,6 +246,22 @@ function duration(game: FinderGame, players: number | null): [number, number] | 
   return [game.minMinutes, game.maxMinutes];
 }
 
+/** Whether a game makes something of the time: a 15-minute game is a poor answer to a long evening. */
+function timePoints(minutes: number, limit: number, playsAgain: boolean): number {
+  if (limit >= 120) {
+    if (minutes >= 90) return 2;
+    if (minutes >= 60) return 1;
+    if (playsAgain) return minutes >= 30 ? 0.5 : 0;
+    if (minutes >= 45) return -0.5;
+    return minutes >= 30 ? -2 : -3.5;
+  }
+  const used = minutes / limit;
+  if (used >= 0.6) return 2;
+  if (used >= 0.4) return 1.2;
+  if (used >= 0.3 || playsAgain) return 0.3;
+  return -1;
+}
+
 function tableReason(game: FinderGame, players: number | null): string {
   const { minPlayers: min, maxPlayers: max, orMore } = game;
   if (players === null) return `For ${playersText(game)}.`;
@@ -244,6 +271,7 @@ function tableReason(game: FinderGame, players: number | null): string {
   if (players > max) return `The publisher says ${max} or more players.`;
   if (players === 1) return "Can be played alone.";
   if (players === 10) return `Plays up to ${max}.`;
+  if (game.exceptPlayers) return `For ${playersText(game)}.`;
   if (players === max) return `Plays up to ${max}, so nobody sits out.`;
   if (max - players === 1) return `Plays up to ${max}, so there's room for one more.`;
   return `Plays ${min} to ${max}.`;
@@ -252,7 +280,7 @@ function tableReason(game: FinderGame, players: number | null): string {
 function timeReason([low, high]: [number, number], limit: number, yourTime: string): string {
   const length = minutesText(low, high);
   if (limit === Infinity) {
-    if (high >= 90) return `Fills an evening: ${length}.`;
+    if (low >= 90) return `Fills an evening: ${length}.`;
     return high <= 45 ? `${length} a game, so play a few.` : `Takes ${length}.`;
   }
   const rounds = Math.floor(limit / high);
@@ -273,6 +301,7 @@ function match(game: FinderGame, answers: Answers): Match | null {
   if (players !== null) {
     if (players < game.minPlayers) return null;
     if (players > game.maxPlayers && !game.orMore) return null;
+    if (game.exceptPlayers?.includes(players)) return null;
     if (players > game.maxPlayers) score -= 1;
     if (players <= 2 && game.maxPlayers === players) score += 1.5;
     if (players < 4 && game.tags.includes("teams")) score -= 2;
@@ -303,13 +332,11 @@ function match(game: FinderGame, answers: Answers): Match | null {
         missedOn.push("time");
         distance += 1 + (high / limit - 1) * 1.2;
       }
-      // A ten-minute game is no answer to "all evening", so prefer games that use the time.
-      if (limit === Infinity) {
-        score += high >= 90 ? 2 : high >= 60 ? 0.8 : 0;
-      } else {
-        const used = high / limit;
-        score += used >= 0.6 ? 2 : used >= 0.4 ? 1.2 : used >= 0.25 ? 0.5 : 0;
-      }
+      // A larger group, or one that came to laugh, plays a short party game again and again.
+      const playsAgain =
+        game.evenings.includes("party") &&
+        (answers.evening === "party" || (players !== null && players >= 5));
+      score += timePoints(high, limit, playsAgain);
     }
   }
 
@@ -362,6 +389,7 @@ function match(game: FinderGame, answers: Answers): Match | null {
     reasons.push(`${awardText(awards[0])}.`);
     score += awardPoints(awards[0]) + 0.4 * Math.min(awards.length - 1, 2);
   }
+  if (game.playedOnce) score -= 1.5;
 
   // Not knowing something is a further step away once a game already misses something else.
   if (misses.length > 0) distance += unknowns.length;
