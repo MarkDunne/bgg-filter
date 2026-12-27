@@ -184,8 +184,8 @@ export default function FinderPage() {
         </section>
       </main>
 
-      <footer className="mt-12 flex flex-wrap gap-x-6 gap-y-2 border-t pb-10 pt-5 text-sm text-muted-foreground">
-        <Link href="/" prefetch={false} className="hover:text-foreground">
+      <footer className="mt-12 flex flex-wrap gap-x-6 gap-y-2 border-t pb-8 pt-2 text-sm text-muted-foreground">
+        <Link href="/" prefetch={false} className="inline-flex min-h-11 items-center hover:text-foreground">
           Browse 1,000 games by rating and difficulty
         </Link>
       </footer>
