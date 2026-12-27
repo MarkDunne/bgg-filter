@@ -1,10 +1,11 @@
 import { Filters } from "@/types/game";
 import { ALL_GAMES, slugify } from "./games";
+import { QUESTION_PAGES } from "./question-pages";
 
 export interface LandingPageConfig {
   path: string;
   slug: string;
-  group: "players" | "complexity" | "category" | "mechanic";
+  group: "players" | "complexity" | "category" | "mechanic" | "best" | "games-like";
   label: string;
   title: string;
   h1: string;
@@ -238,6 +239,7 @@ export const ALL_LANDING_PAGES: LandingPageConfig[] = [
   ...COMPLEXITY_PAGES,
   ...CATEGORY_PAGES,
   ...MECHANIC_PAGES,
+  ...QUESTION_PAGES,
 ];
 
 export function findLandingPage(
