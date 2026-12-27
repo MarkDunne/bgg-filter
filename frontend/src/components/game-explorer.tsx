@@ -366,8 +366,11 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
 
   const handleDotClick = useCallback(
     (id: number) => {
-      // Its row has to be there before the list can scroll to it
-      flushSync(() => drawAtLeast(displayedGames.findIndex((g) => g.id === id) + 1));
+      // The table scrolls to the game's row, which has to be there first. The cards on phones don't,
+      // and drawing more of them would move the chart below them out of view.
+      if (tableBoxRef.current) {
+        flushSync(() => drawAtLeast(displayedGames.findIndex((g) => g.id === id) + 1));
+      }
       handleScatterClick(id);
     },
     [drawAtLeast, displayedGames, handleScatterClick]
