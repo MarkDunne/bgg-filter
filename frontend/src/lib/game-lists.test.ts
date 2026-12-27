@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Game } from "@/types/game";
+import { COOPERATIVE_AFTER_ALL, MAINLY_COMPETITIVE, isCooperative } from "./cooperative.ts";
 import {
-  MAINLY_COMPETITIVE,
   NOT_ABOUT_WORKER_PLACEMENT,
   bestAtEveryLevel,
+  bestRatedEditions,
   bestSolo,
   bestWithByComplexity,
   bestWithSix,
@@ -13,11 +14,11 @@ import {
   cooperativeGames,
   firstOfEachSeries,
   gamesLike,
-  newestEditions,
   soloForBeginners,
   workerPlacementForTwo,
   type GameList,
 } from "./game-lists.ts";
+import { createDefaultFilters, filterGames } from "./filter-games.ts";
 import { keepCountsOnBox } from "./player-counts.ts";
 
 // The real data, so run these after a data update too
@@ -49,7 +50,7 @@ test("every list shows enough games, each once and in one edition", () => {
   for (const [name, build] of Object.entries(LISTS)) {
     const found = shown(build(games)).map((listed) => listed.game);
     assert.ok(found.length >= 8, `${name} has ${found.length}`);
-    assert.equal(firstOfEachSeries(newestEditions(found)).length, found.length, name);
+    assert.equal(firstOfEachSeries(bestRatedEditions(found)).length, found.length, name);
   }
 });
 
@@ -95,6 +96,28 @@ test("games that only have the label are left out", () => {
       assert.equal(build([{ ...game, bestwith: [2] }]).total, 0, name);
     }
   }
+});
+
+test("the filter for cooperative games keeps the page's promise, for games that join later too", () => {
+  const filters = {
+    ...createDefaultFilters([1, 10]),
+    paretoFilter: "all" as const,
+    mechanics: ["Cooperative Game"],
+  };
+  const listed = filterGames(games, filters);
+  assert.deepEqual(new Set(listed), new Set(games.filter(isCooperative)));
+  assert.ok(listed.length > 100 && shown(cooperativeGames(games)).every(({ game }) => isCooperative(game)));
+  for (const [id, name] of COOPERATIVE_AFTER_ALL) {
+    const game = games.find((other) => other.id === id);
+    if (game) assert.ok(game.name === name && isCooperative(game), name);
+  }
+
+  const joins = (...mechanics: string[]) =>
+    filterGames([{ ...arkNova, mechanics }], filters).length === 1;
+  assert.ok(joins("Cooperative Game", "Dice Rolling"));
+  assert.ok(!joins("Cooperative Game", "Traitor Game"));
+  assert.ok(!joins("Cooperative Game", "Take That"));
+  assert.ok(!joins("Dice Rolling"));
 });
 
 test("the player pages hold only games voted best with their number, in the right group", () => {
@@ -184,23 +207,23 @@ test("games like Ark Nova start with the closest, and each has something to say 
   }
 });
 
-test("only the newest edition of a game is kept", () => {
-  const edition = (name: string, yearpublished: number) => ({ name, yearpublished }) as Game;
-  const kept = newestEditions([
-    edition("Dominion", 2008),
-    edition("Dominion: Second Edition", 2016),
-    edition("Agricola (Revised Edition)", 2016),
-    edition("Agricola", 2007),
-    edition("The Lord of the Rings: The Card Game – Revised Core Set", 2022),
-    edition("The Lord of the Rings: The Card Game", 2011),
-    edition("The Lord of the Rings: Journeys in Middle-Earth", 2019),
+test("only the best rated edition of a game is kept", () => {
+  const edition = (name: string, bayesaverage: number) => ({ name, bayesaverage }) as Game;
+  const kept = bestRatedEditions([
+    edition("Dominion", 7.4),
+    edition("Dominion: Second Edition", 7.5),
+    edition("Agricola (Revised Edition)", 7.6),
+    edition("Agricola", 7.7),
+    edition("The Lord of the Rings: The Card Game – Revised Core Set", 7.2),
+    edition("The Lord of the Rings: The Card Game", 7.4),
+    edition("The Lord of the Rings: Journeys in Middle-Earth", 7.5),
   ]);
   assert.deepEqual(
     kept.map((game) => game.name),
     [
       "Dominion: Second Edition",
-      "Agricola (Revised Edition)",
-      "The Lord of the Rings: The Card Game – Revised Core Set",
+      "Agricola",
+      "The Lord of the Rings: The Card Game",
       "The Lord of the Rings: Journeys in Middle-Earth",
     ]
   );

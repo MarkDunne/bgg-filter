@@ -145,7 +145,7 @@ export const QUESTION_PAGES: QuestionPage[] = [
     questions: [
       {
         heading: "How is this list made?",
-        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the cooperative ones voted best with two, and put those that take an hour or less first. We leave out games with a traitor, and games that we know are mainly played against each other, even if they can also be played together. Where a game has several editions or boxes, we usually list one.`,
+        text: `From votes, not from our opinion. We take the ${TOP_GAMES} games on BoardGameGeek, keep the cooperative ones voted best with two, and put those that take an hour or less first. We leave out games with a traitor, and games that we know aren’t mainly played together. Where a game has several editions or boxes, we usually list one.`,
       },
     ],
     related: [
