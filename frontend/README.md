@@ -34,3 +34,25 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## A/B tests
+
+A test shows each visitor one of two versions and records which one they saw. None is running unless its key is `true` in `src/lib/experiments.ts`.
+
+1. Add the test's key there with the value `false`.
+2. Wrap everything that differs or moves:
+
+   ```tsx
+   <Experiment name="my-test" control={<Today />} test={<New />} />
+   ```
+
+   Where only behaviour differs, use `useVariant("my-test")`, which returns `"control"` or `"test"`.
+3. To start, set the key to `true` and deploy. To stop, set it to `false`, or delete the key and the losing version.
+
+Good to know:
+
+- The version is worked out in the browser from the visitor ID that PostHog already keeps in localStorage, so it stays the same on every visit and nothing new is stored. No PostHog feature flag is involved.
+- Robots, visitors without localStorage and pages whose scripts take over 3 seconds to arrive get the normal version and aren't counted. The served HTML always shows the normal version.
+- If PostHog can't be reached, visitors still get their version, but nothing about them is recorded.
+- `experiment_viewed` says who saw a test, with `experiment` and `variant`. While a test runs, every event also has `$feature/<key>`, the property that PostHog's own Experiments page reads.
+- Don't change a test while it runs. Give the changed test a new key.
