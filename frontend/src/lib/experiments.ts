@@ -56,8 +56,10 @@ export function assignVariants(running: ExperimentName[], storageKey: string, lo
       .join(" ");
 
     // On a slow connection, nobody should wait for a version: a page that isn't awake by then stays
-    // the normal one, in both groups. Pages opened later have the same limit in ExperimentArea.
+    // the normal one, in both groups. A page opened by a click has its own limit, in ExperimentArea.
+    const firstPage = window.location.pathname;
     window.setTimeout(() => {
+      if (window.location.pathname !== firstPage) return;
       if (!document.querySelector('[data-variant="served"]')) return;
       delete window.__variants;
       delete document.documentElement.dataset.test;
