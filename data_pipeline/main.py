@@ -70,7 +70,10 @@ def fetch_latest_rankings() -> tuple[pd.DataFrame, str]:
 
 
 def _normalize_rankings(df: pd.DataFrame) -> pd.DataFrame:
-    """Normalize column names from either beefsack historicals or official BGG data dump."""
+    """Normalize column names from either beefsack historicals or official BGG data dump.
+
+    The daily files sometimes list a game twice, so only its first row is kept.
+    """
     rename_map = {
         "ID": "id",
         "Name": "name",
@@ -85,6 +88,7 @@ def _normalize_rankings(df: pd.DataFrame) -> pd.DataFrame:
         df[required]
         .query("average > 0 and bayesaverage > 0")
         .sort_values(by="bayesaverage", ascending=False)
+        .drop_duplicates("id")
         .set_index("id")
     )
 
@@ -158,7 +162,7 @@ def fetch_games(game_ids: list[int], session: BGGSession, batch_size: int = 20) 
     batches = list(batched(game_ids, batch_size))
     for batch in tqdm(batches, desc="Fetching from BGG"):
         games.extend(fetch_batch(list(batch)))
-    return pd.DataFrame(games).set_index("id")
+    return pd.DataFrame(games).drop_duplicates("id").set_index("id")
 
 
 def is_pareto_efficient(costs: np.ndarray) -> np.ndarray:
@@ -206,11 +210,14 @@ def add_goldilocks_scores(df: pd.DataFrame, max_rank: int = 7) -> pd.DataFrame:
 
 
 def check_complete(df: pd.DataFrame, ranked_ids: list[int], expected: int) -> None:
-    """Raise if any top game or too many games are missing, or a field is often empty.
+    """Raise if a game is repeated, a top game or many games are missing, or a field is often empty.
 
     Top-ranked games have almost no gaps, so falling below MIN_COMPLETE means that
     a source failed or changed its format.
     """
+    if repeated := set(df["id"][df["id"].duplicated()]):
+        raise click.ClickException(f"Repeated data: games {sorted(repeated)} appear more than once")
+
     if len(df) < expected * MIN_COMPLETE:
         raise click.ClickException(f"Incomplete data: got {len(df)} of {expected} games")
 

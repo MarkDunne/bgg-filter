@@ -13,7 +13,7 @@ import pandas as pd
 from click.testing import CliRunner
 from requests import ConnectionError, RequestException, Timeout
 
-from main import add_goldilocks_scores, fetch_games, main, parse_game
+from main import _normalize_rankings, add_goldilocks_scores, fetch_games, main, parse_game
 from utils import parse_player_counts
 
 
@@ -95,6 +95,23 @@ class TestGoldilocksScores(unittest.TestCase):
         self.assertEqual(scored.loc[4, "goldilocks_score"], 2)
 
 
+class TestNormalizeRankings(unittest.TestCase):
+    def test_repeated_game_is_kept_once(self):
+        rankings = pd.DataFrame(
+            {
+                "ID": [10, 20, 30, 20],
+                "Name": ["A", "B", "C", "B"],
+                "Year": 2020,
+                "Average": 8.0,
+                "Bayes average": [7.9, 7.8, 7.7, 7.6],
+                "Users rated": 1000,
+            }
+        )
+        games = _normalize_rankings(rankings)
+        self.assertEqual(list(games.index), [10, 20, 30])
+        self.assertEqual(games.loc[20, "bayesaverage"], 7.8)
+
+
 @patch("tenacity.nap.time.sleep")
 class TestFetchGames(unittest.TestCase):
     """Ask for games 1 to 3 from a session that gives the listed answers in turn."""
@@ -117,6 +134,10 @@ class TestFetchGames(unittest.TestCase):
                 session = Mock(**{"get.side_effect": [failure, self.answer(1, 2, 3)]})
                 self.assertEqual(list(fetch_games([1, 2, 3], session).index), [1, 2, 3])
                 self.assertEqual(session.get.call_count, 2)
+
+    def test_repeated_game_is_kept_once(self, _sleep):
+        session = Mock(**{"get.return_value": self.answer(1, 2, 2, 3)})
+        self.assertEqual(list(fetch_games([1, 2, 3], session).index), [1, 2, 3])
 
     def test_games_that_stay_missing_stop_the_run(self, _sleep):
         for ids, missing in [((), r"\[1, 2, 3\]"), ((1, 3), r"\[2\]")]:
@@ -193,6 +214,11 @@ class TestExport(unittest.TestCase):
         details = self.details()
         details.at[5, "complexity"] = 0  # scoring drops games without a complexity
         self.assert_rejected("top games [5] are missing", details)
+
+    def test_repeated_game_changes_nothing(self):
+        details = self.details()
+        details = pd.concat([details, details.loc[[7]]])
+        self.assert_rejected("games [7] appear more than once", details)
 
     def test_empty_field_changes_nothing(self):
         for field, empty in [("bestwith", []), ("description", ""), ("playing_time", 0)]:

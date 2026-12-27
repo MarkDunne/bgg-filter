@@ -5,6 +5,7 @@ Fetches the latest daily BoardGameGeek rankings from [`beefsack/bgg-ranking-hist
 A run fails and leaves both files as they were if:
 
 - BGG still leaves out a requested game, or can't be reached, after five attempts
+- a game is listed more than once
 - one of the top 100 games is missing, or more than 5% of all games are
 - a field is empty in more than 5% of the games
 
