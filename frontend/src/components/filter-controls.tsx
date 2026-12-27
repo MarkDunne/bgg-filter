@@ -12,6 +12,7 @@ import {
 import { GameSearch } from "@/lib/search-games";
 import { PRESETS, togglePreset } from "@/lib/presets";
 import { ActiveFilter, activeFilters } from "@/lib/active-filters";
+import { track } from "@/lib/analytics";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
@@ -145,7 +146,8 @@ export function FilterControls({
 
   const togglePanel = () => {
     flushSync(() => setIsPanelOpen(!isPanelOpen));
-    onTrack("filter_panel_toggled", { open: !isPanelOpen });
+    // Sent at once: onTrack waits until the list changes, which this doesn't do
+    track("filter_panel_toggled", { open: !isPanelOpen });
     // Far down the list, the search is in view and the place where the panel opens isn't
     const panel = panelRef.current;
     const bar = searchBarRef.current;
@@ -157,6 +159,7 @@ export function FilterControls({
 
   const closePanel = () => {
     flushSync(() => setIsPanelOpen(false));
+    track("filter_panel_toggled", { open: false });
     onShowResults();
   };
 
@@ -210,7 +213,8 @@ export function FilterControls({
           })}
         </div>
 
-        <div className="max-sm:hidden flex flex-wrap items-center gap-2 ml-auto">
+        {/* As tall without Reset as with it, so that the page never moves when it appears */}
+        <div className="max-sm:hidden flex min-h-7 flex-wrap items-center gap-2 ml-auto">
           {isRecalculated && (
             <span
               className="inline-flex items-center gap-1 text-[11px] text-primary/90 bg-primary/8 px-2 py-0.5 rounded-full"

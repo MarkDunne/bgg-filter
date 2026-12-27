@@ -5,6 +5,7 @@ import {
   CATEGORY_PAGES,
   MECHANIC_PAGES,
 } from "@/lib/seo-pages";
+import { QUESTION_PAGES } from "@/lib/question-pages";
 import { DATASET_META, formatUpdatedDate } from "@/lib/games";
 
 const FAQ_ITEMS = [
@@ -71,7 +72,22 @@ export function SeoFooter({ includeFaqSchema = false, isListPage = false }: SeoF
       </section>
 
       {/* Curated Browse Links for Users & Crawlers */}
-      <nav aria-label="Browse board games by filter" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-6 border-t border-border/60">
+      <nav aria-label="Browse board games by filter" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 pt-6 border-t border-border/60">
+        <div className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Popular Questions
+          </h3>
+          <ul className="space-y-1.5 text-sm">
+            {QUESTION_PAGES.map((p) => (
+              <li key={p.path}>
+                <Link href={p.path} prefetch={false} className="text-foreground/80 hover:text-primary transition-colors">
+                  {p.h1}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             By Player Count
@@ -147,7 +163,7 @@ export function SeoFooter({ includeFaqSchema = false, isListPage = false }: SeoF
           {" · "}Updated {formatUpdatedDate(DATASET_META.sourceDate)}
         </p>
         <p>
-          <Link href="/" className="hover:text-foreground transition-colors">
+          <Link href="/" prefetch={false} className="hover:text-foreground transition-colors">
             Find Me a Boardgame
           </Link>
         </p>
