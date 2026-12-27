@@ -23,3 +23,9 @@ dependencies = [
     "tenacity>=9.1.2",
     "tqdm>=4.67.1",
 ]
+
+# Keeps uv.lock on public PyPI even where uv is configured to use a private
+# mirror, which GitHub Actions can't reach.
+[[tool.uv.index]]
+url = "https://pypi.org/simple"
+default = true
