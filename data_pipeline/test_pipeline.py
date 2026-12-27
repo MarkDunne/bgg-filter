@@ -1,11 +1,17 @@
-"""Unit tests for BGG data pipeline parsing and Goldilocks scoring."""
+"""Unit tests for BGG data pipeline parsing, Goldilocks scoring and export."""
 
+import json
+import os
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 import pandas as pd
+from click.testing import CliRunner
 
-from main import add_goldilocks_scores, parse_game
+from main import add_goldilocks_scores, main, parse_game
 from utils import parse_player_counts
 
 
@@ -85,6 +91,75 @@ class TestGoldilocksScores(unittest.TestCase):
         # Remaining: Game 3 (7.5, 2.5) and Game 4 (7.8, 3.5) -> both non-dominated -> score 2
         self.assertEqual(scored.loc[3, "goldilocks_score"], 2)
         self.assertEqual(scored.loc[4, "goldilocks_score"], 2)
+
+
+class TestExport(unittest.TestCase):
+    """Run the command with 100 ranked games, replacing only the downloads."""
+
+    def export(self, details: pd.DataFrame, ranked: int = 100) -> tuple[int, str, dict[str, str]]:
+        """Return the exit code, the output and the exported files, which start as "old"."""
+        ids = pd.RangeIndex(1, ranked + 1, name="id")
+        rankings = pd.DataFrame(
+            {
+                "name": "Game",
+                "yearpublished": 2020,
+                "average": 8.0,
+                "bayesaverage": 7.5,
+                "usersrated": 1000,
+            },
+            index=ids,
+        )
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(os.environ, {"BGG_BEARER_TOKEN": "test"}),
+            patch("main.fetch_latest_rankings", return_value=(rankings, "2026-01-05")),
+            patch("main.fetch_games", return_value=details),
+        ):
+            files = [Path(tmp) / "games.json", Path(tmp) / "meta.json"]
+            for file in files:
+                file.write_text("old")
+            result = CliRunner().invoke(main, ["-n", "100", "-o", str(files[0])])
+            return result.exit_code, result.output, {f.name: f.read_text() for f in files}
+
+    def details(self, count: int = 100) -> pd.DataFrame:
+        game = {
+            "yearpublished": 2020,
+            "description": "A game",
+            "complexity": 2.5,
+            "playing_time": 60,
+            "mechanics": ["Hand Management"],
+            "bestwith": [3],
+        }
+        return pd.DataFrame([game] * count, index=pd.RangeIndex(1, count + 1, name="id"))
+
+    def assert_rejected(self, message: str, *args, **kwargs):
+        exit_code, output, files = self.export(*args, **kwargs)
+        self.assertEqual(exit_code, 1)
+        self.assertIn(message, output)
+        self.assertEqual(files, {"games.json": "old", "meta.json": "old"})
+
+    def test_few_gaps_are_published(self):
+        details = self.details(count=97)
+        for game_id in (1, 2, 3):
+            details.at[game_id, "mechanics"] = []
+            details.at[game_id, "playing_time"] = 0
+        exit_code, output, files = self.export(details)
+        self.assertEqual(exit_code, 0, output)
+        self.assertEqual(len(json.loads(files["games.json"])), 97)
+        self.assertEqual(json.loads(files["meta.json"])["gameCount"], 97)
+
+    def test_missing_games_change_nothing(self):
+        self.assert_rejected("got 80 of 100 games", self.details(count=80))
+
+    def test_short_rankings_change_nothing(self):
+        self.assert_rejected("got 80 of 100 games", self.details(), ranked=80)
+
+    def test_empty_field_changes_nothing(self):
+        for field, empty in [("bestwith", []), ("description", ""), ("playing_time", 0)]:
+            with self.subTest(field=field):
+                details = self.details()
+                details[field] = [empty] * len(details)
+                self.assert_rejected(f"{field} 0%", details)
 
 
 if __name__ == "__main__":

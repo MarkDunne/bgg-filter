@@ -36,6 +36,7 @@ FRONTEND_DATA_DIR = PIPELINE_DIR.parent / "frontend" / "src" / "data"
 BGG_API = "https://boardgamegeek.com/xmlapi2/thing"
 RANKINGS_RAW_BASE = "https://raw.githubusercontent.com/beefsack/bgg-ranking-historicals/master"
 USER_AGENT = "FindMeABoardgame/1.0 (https://www.findmeaboardgame.com)"
+MIN_COMPLETE = 0.95
 
 
 class BGGSession(CacheMixin, LimiterMixin, Session):
@@ -193,6 +194,21 @@ def add_goldilocks_scores(df: pd.DataFrame, max_rank: int = 7) -> pd.DataFrame:
     return df
 
 
+def check_complete(df: pd.DataFrame, expected: int) -> None:
+    """Raise if too many games are missing, or if any field is empty in too many games.
+
+    Top-ranked games have almost no gaps, so falling below MIN_COMPLETE means that
+    a source failed or changed its format.
+    """
+    if len(df) < expected * MIN_COMPLETE:
+        raise click.ClickException(f"Incomplete data: got {len(df)} of {expected} games")
+
+    filled = (df.notna() & df.astype(bool)).mean()
+    if (gaps := filled[filled < MIN_COMPLETE]).size:
+        shares = ", ".join(f"{field} {share:.0%}" for field, share in gaps.items())
+        raise click.ClickException(f"Incomplete data: too few games have these fields: {shares}")
+
+
 @click.command()
 @click.option(
     "-i",
@@ -236,7 +252,8 @@ def main(
 
     if limit:
         df = df.head(limit)
-    log.info(f"Loaded {len(df)} ranked games (source date: {source_date})")
+    ranked_count = len(df)
+    log.info(f"Loaded {ranked_count} ranked games (source date: {source_date})")
 
     session = BGGSession(use_cache=not no_cache)
     details = fetch_games(list(df.index), session=session)
@@ -251,6 +268,7 @@ def main(
     )
 
     df = df.reset_index()
+    check_complete(df, expected=limit or ranked_count)
     games = df.where(pd.notna(df), None).to_dict(orient="records")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
