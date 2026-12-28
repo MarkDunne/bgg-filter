@@ -56,6 +56,7 @@ import {
 } from "@/lib/evening-finder";
 import { FINDER_PATH, FULL_LIST_ID } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { JumpLink } from "./jump-link";
 
 const GAMES = FINDER_GAMES as FinderGame[];
 
@@ -93,6 +94,9 @@ interface EveningFinderProps {
 
 const NOTHING: Answers = {};
 
+/** The last answers above each list, by its heading, for visitors who come back from another page. */
+const lastAnswers = new Map<string, Answers>();
+
 export function EveningFinder({
   location,
   keepInAddress = false,
@@ -105,7 +109,9 @@ export function EveningFinder({
     () => (keepInAddress ? answersToAddress(answersFromAddress(window.location.search)) : ""),
     () => served
   );
-  const [chosen, setChosen] = useState<Answers | null>(null);
+  const [chosen, setChosen] = useState<Answers | null>(
+    () => (short && lastAnswers.get(short.heading)) ?? null
+  );
   const given = short?.given ?? NOTHING;
   const answers = useMemo(
     () => chosen ?? { ...given, ...answersFromAddress(shared) },
@@ -134,6 +140,7 @@ export function EveningFinder({
   const update = (next: Answers) => {
     setChosen(next);
     setReplaced(null);
+    if (short) lastAnswers.set(short.heading, next);
     if (keepInAddress) {
       window.history.replaceState(null, "", window.location.pathname + answersToAddress(next));
     }
@@ -265,13 +272,13 @@ export function EveningFinder({
             <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
               {short.heading}
             </h2>
-            <a
-              href={`#${FULL_LIST_ID}`}
+            <JumpLink
+              to={FULL_LIST_ID}
               className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
               Full list
               <ArrowDown className="size-3.5" aria-hidden="true" />
-            </a>
+            </JumpLink>
           </div>
         )}
         <div

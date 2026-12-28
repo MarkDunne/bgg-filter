@@ -8,6 +8,7 @@ import { SITE_URL } from "@/lib/site";
 import { SHORT_FINDERS } from "@/lib/evening-finder";
 import { FilteredLinkScript } from "./filtered-link-script";
 import { GameExplorer } from "./game-explorer";
+import { JumpLink } from "./jump-link";
 import { GameTables, LINK_STYLE, ListSchemas, TextBlocks } from "./list-parts";
 import { PageHeader } from "./page-header";
 import { PageIntro } from "./page-intro";
@@ -75,9 +76,9 @@ function FinderListSchema({
 function TablesLink({ list }: { list: GameList }) {
   return (
     <p className="text-sm">
-      <a href={`#${TABLES_ID}`} className={LINK_STYLE}>
+      <JumpLink to={TABLES_ID} className={LINK_STYLE}>
         {list.sections[0].heading}
-      </a>
+      </JumpLink>
     </p>
   );
 }
@@ -128,7 +129,11 @@ export function ExplorerPageLayout({
 
           {guide && (
             // On phones the search bar stays at the top of the screen, so a jump stops below it
-            <div id={TABLES_ID} className="max-w-5xl scroll-mt-20 space-y-12 sm:scroll-mt-4">
+            <div
+              id={TABLES_ID}
+              tabIndex={-1}
+              className="max-w-5xl scroll-mt-20 space-y-12 outline-none sm:scroll-mt-4"
+            >
               <div className="space-y-6">
                 <GameTables list={guide.list} note={guide.howToRead} />
                 <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">

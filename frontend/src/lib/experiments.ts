@@ -3,7 +3,7 @@
  * `false` gives everyone the normal version. See "A/B tests" in the README.
  */
 export const EXPERIMENTS = {
-  "three-questions": false,
+  "three-questions": true,
 } satisfies Record<string, boolean>;
 
 export type ExperimentName = keyof typeof EXPERIMENTS;
