@@ -10,5 +10,8 @@ export const FINDER_PATH = "/what-board-game-should-i-play";
 /** Where next.config.ts sends an address of the finder that holds answers. Never link to it. */
 export const ANSWERED_FINDER_PATH = `${FINDER_PATH}/answered`;
 
+/** What a group gets to see when someone sends it the finder's three games. */
+export const SENT_GAMES_PATH = `${FINDER_PATH}/these-three`;
+
 /** The id of the list of games on a page with the finder above it. */
 export const FULL_LIST_ID = "full-list";

@@ -61,6 +61,16 @@ An address can hold the answers, such as `?players=2&time=120&depth=deep`, and t
 
 `node --test "src/**/*.test.ts"` tries every combination of answers.
 
+### Sending the three games to a group
+
+Under the three games, "Send to my group" hands a numbered message with their names to the phone's own sharing menu, or copies it on a computer. The group answers with a number in its own chat, so nothing is stored. The code is in `send-games.tsx` and `src/lib/sent-games.ts`.
+
+- The address in the message leads to `/what-board-game-should-i-play/these-three`. It names the games (`games=azul.cascadia.splendor`) beside the answers, so the friends see the three that were sent, also after "Not this one" or after new games came in. **Changing a game's name breaks the messages that hold it.** The other games then keep their numbers.
+- The server fills in that page and its preview picture (`picture/route.tsx`), so both work without scripts. Each opening of either runs one Vercel function. The page asks search engines to leave it out.
+- The button is on the finder's own page only, not in the finder above a list, where the A/B test runs.
+- The page's links to games use `GamePageLink`, which sends `link_location` "own_list", so that the test's counting query leaves them out. Keep it that way.
+- `finder_games_sent` minus `finder_send_cancelled` says who sent the games. Who came through a message has a `$pageview` of that page, and `utm_source` "friend".
+
 ## Lists on our own data
 
 The pages under `/board-games/` each answer one question with a list, such as "Board Games for 8 Players". They run on the same facts as the finder and on its rules: `src/lib/own-lists.ts` says for each page which answers it stands for, how its games are grouped, and its texts. **Nothing on them comes from BoardGameGeek**, so they use `PlainHeader` and not `PageHeader` or `SeoFooter`, and a test checks their imports.

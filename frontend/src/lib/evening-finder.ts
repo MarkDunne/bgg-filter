@@ -545,7 +545,8 @@ function chance(name: string, draw: number): number {
 /** How far luck can lift a game when someone asks for a surprise. An award is worth up to 1.9. */
 const SURPRISE = 5;
 
-function match(game: FinderGame, answers: Answers): Match | null {
+/** What a game is to a table. Null when its number of players rules it out. */
+export function match(game: FinderGame, answers: Answers): Match | null {
   const reasons: string[] = [];
   const extras: string[] = [];
   const misses: string[] = [];

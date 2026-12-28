@@ -10,10 +10,12 @@ interface GamePageLinkProps {
   /** The game's place on the page, from 1. */
   position: number;
   className?: string;
+  /** Instead of the name. */
+  children?: string;
 }
 
-/** A game's name on a page with our own data. It leads to the publisher, like the links in the finder. */
-export function GamePageLink({ name, url, linkText, position, className }: GamePageLinkProps) {
+/** A link to a game, by its name, on a page with our own data. It leads to the publisher, like the links in the finder. */
+export function GamePageLink({ name, url, linkText, position, className, children = name }: GamePageLinkProps) {
   return (
     <a
       href={url}
@@ -36,7 +38,7 @@ export function GamePageLink({ name, url, linkText, position, className }: GameP
         )
       )}
     >
-      {name}
+      {children}
     </a>
   );
 }

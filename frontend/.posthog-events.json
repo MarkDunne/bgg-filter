@@ -126,7 +126,7 @@
   },
   {
     "event_name": "external_link_clicked",
-    "description": "User follows a game's name to the publisher's page or rulebook on a page under /board-games/, with the left or middle button (properties: game_name, link_location \"own_list\", link_host, list_position, click_type, is_game_page: true)",
+    "description": "User follows a game's name to the publisher's page or rulebook on a page under /board-games/ or on the page for a group that was sent three games, with the left or middle button (properties: game_name, link_location \"own_list\", link_host, list_position, click_type, is_game_page: true)",
     "file_path": "src/components/game-page-link.tsx"
   },
   {
@@ -178,6 +178,16 @@
     "event_name": "finder_link_clicked",
     "description": "User follows a link from another page to the evening finder (properties: link_location, click_type)",
     "file_path": "src/components/finder-link.tsx"
+  },
+  {
+    "event_name": "finder_games_sent",
+    "description": "User presses \"Send to my group\" under the finder's three games (properties: method \"menu\" for the phone's own sharing menu, \"copied\" or \"prompt\"; games; players). Sent before the menu opens, so take off finder_send_cancelled",
+    "file_path": "src/components/send-games.tsx"
+  },
+  {
+    "event_name": "finder_send_cancelled",
+    "description": "User closes the phone's sharing menu without sending the three games, or it doesn't work (properties as in finder_games_sent)",
+    "file_path": "src/components/send-games.tsx"
   },
   {
     "event_name": "rulebook_table_sorted",
