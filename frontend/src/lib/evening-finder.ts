@@ -302,8 +302,9 @@ export function readingMinutes(words: number): number {
   return Math.max(1, Math.round(words / READING_WORDS_PER_MINUTE));
 }
 
-export function rulesText(game: FinderGame): string {
-  if (game.ruleWords === null) return "length not known";
+/** Null where nobody counted. Beside a link to the rulebook, "not known" made readers doubt the card. */
+export function rulesText(game: FinderGame): string | null {
+  if (game.ruleWords === null) return null;
   // Counts from scanned rulebooks are a few percent out, so none is shown as exact.
   const words = Math.max(100, Math.round(game.ruleWords / 100) * 100);
   return `about ${words.toLocaleString("en-GB")} words, ${readingMinutes(game.ruleWords)} min to read`;
@@ -767,7 +768,9 @@ export function match(game: FinderGame, answers: Answers): Match | null {
   if (forChildren && youngest && game.age !== null && youngest - game.age >= 2) score -= 1;
 
   if (game.ruleWords !== null) {
-    extras.push(`Rules: ${readingMinutes(game.ruleWords)} min to read`);
+    const reading = readingMinutes(game.ruleWords);
+    // The remark for a first game stands right above and may have given the same number.
+    if (!firstTime?.includes(`about ${reading} minutes`)) extras.push(`Rules: ${reading} min to read`);
   }
 
   // Awards: the only outside sign of quality in these facts
