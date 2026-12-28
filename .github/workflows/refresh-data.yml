@@ -113,13 +113,16 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: game-data
-          path: frontend/src/data
+          path: ${{ runner.temp }}/game-data
 
-      - name: Check that it is the data that was fetched
-        working-directory: frontend/src/data
+      - name: Check that it is the data that was fetched, and copy it in
+        # Only the two data files are copied in. Nothing else in the artifact takes part in the save.
+        working-directory: ${{ runner.temp }}/game-data
         env:
           CHECKSUMS: ${{ needs.fetch.outputs.checksums }}
-        run: echo "$CHECKSUMS" | sha256sum --check --strict
+        run: |
+          echo "$CHECKSUMS" | sha256sum --check --strict
+          cp games.json meta.json "$GITHUB_WORKSPACE/frontend/src/data/"
 
       - name: Commit and push updated dataset
         run: |
