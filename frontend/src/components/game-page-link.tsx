@@ -5,18 +5,21 @@ import { onFollow, SEND_NOW, track } from "@/lib/analytics";
 interface GamePageLinkProps {
   name: string;
   url: string;
+  /** What the link leads to, for screen readers: "View its rulebook". */
+  linkText: string;
   /** The game's place on the page, from 1. */
   position: number;
   className?: string;
 }
 
 /** A game's name on a page with our own data. It leads to the publisher, like the links in the finder. */
-export function GamePageLink({ name, url, position, className }: GamePageLinkProps) {
+export function GamePageLink({ name, url, linkText, position, className }: GamePageLinkProps) {
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
+      aria-label={`${name}: ${linkText}, opens in a new tab`}
       className={className}
       {...onFollow((clickType) =>
         track(

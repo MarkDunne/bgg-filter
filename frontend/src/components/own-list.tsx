@@ -14,10 +14,9 @@ import { slugify } from "@/lib/slugify";
 import { cn } from "@/lib/utils";
 import { GamePageLink } from "./game-page-link";
 
-/** For the opening: what the game is, in its first sentence, and why it suits this table. */
+/** For the opening: what the game is, and why it suits this table. */
 export function shortReason({ game, tableNote }: Match): string {
-  const [firstSentence] = game.line.split(/(?<=[.!?]) /);
-  return `${firstSentence} ${tableNote && !tableNote.isWarning ? tableNote.text : game.why}`;
+  return `${game.line} ${tableNote && !tableNote.isWarning ? tableNote.text : game.why}`;
 }
 
 function Figure({ label, className, children }: { label: string; className?: string; children: string }) {
@@ -49,9 +48,13 @@ function Remark({ Icon, isWarning = false, children }: { Icon: LucideIcon; isWar
   );
 }
 
-/** Which edition the facts are for, or where two sources differ. How the rules were counted matters only beside the count. */
-function editionNote(game: FinderGame, page: OwnListPage): string | null {
-  return game.note?.startsWith("The rules") && !page.byRules ? null : game.note;
+/** Which edition the facts are for, or where two sources differ, without what it says about facts that this page doesn't show. */
+function editionNote(game: FinderGame, page: OwnListPage): string | undefined {
+  const isAboutHidden = page.byRules ? /\b(award|prizes) went\b/ : /\b(award|prizes) went\b|\brules\b/i;
+  return game.note
+    ?.split(/(?<=\.) /)
+    .filter((sentence) => !isAboutHidden.test(sentence))
+    .join(" ");
 }
 
 function GameRow({ match, page, position }: { match: Match; page: OwnListPage; position: number }) {
@@ -66,12 +69,14 @@ function GameRow({ match, page, position }: { match: Match; page: OwnListPage; p
     >
       <th
         scope="row"
+        abbr={game.name}
         className="col-span-3 space-y-1 text-left font-normal sm:table-cell sm:px-4 sm:py-3 sm:align-top"
       >
         {link ? (
           <GamePageLink
             name={game.name}
             url={link.url}
+            linkText={link.text}
             position={position}
             className={cn(nameStyle, "hover:text-primary hover:underline")}
           />
@@ -79,7 +84,7 @@ function GameRow({ match, page, position }: { match: Match; page: OwnListPage; p
           <span className={nameStyle}>{game.name}</span>
         )}
         <p className="text-xs text-muted-foreground">
-          {EVENINGS[evening].label} · {depthText(game)}
+          {EVENINGS[evening].label} · {depthText(game)} · {game.tags.join(", ")}
         </p>
         <p className="leading-relaxed">
           {game.line} {game.why}

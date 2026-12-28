@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { answersFromAddress, answersToAddress, type FinderGame } from "./evening-finder.ts";
+import { answersFromAddress, answersToAddress, findGames, type FinderGame } from "./evening-finder.ts";
 import { buildOwnList, FEWEST_GAMES, OWN_LIST_PAGES, ownListPath } from "./own-lists.ts";
 
 // The real data, so a corrected fact that empties a page or makes one of its sentences wrong fails here
@@ -82,8 +82,28 @@ test("the texts name no game, and nothing comes from BoardGameGeek", () => {
     for (const { name } of GAMES) assert.ok(!texts.includes(name), `${page.slug} names ${name}`);
     assert.doesNotMatch(texts, /boardgamegeek|\bbgg\b/i);
   }
-  for (const file of ["./own-lists.ts", "../components/own-list.tsx", "../app/board-games/[slug]/page.tsx", "../app/board-games/[slug]/opengraph-image.tsx"]) {
-    assert.doesNotMatch(read(file), /from "[^"]*(\/games|games\.json|seo-pages|question-pages|list-parts|page-header|seo-footer)(\.ts)?"(?<!finder-games\.json")/, file);
+  // Whatever these files show can come only from here. Everything else has to be looked at first
+  const allowed = new RegExp(
+    `^(next(/.*)?|react|lucide-react|${[
+      "@/data/finder-games.json",
+      "@/components/(finder-link|own-list|plain-header|question-page-tracking)",
+      "@/lib/(analytics|evening-finder|og-image|own-lists|site|slugify|utils)",
+      "\\./(evening-finder\\.ts|game-page-link)",
+    ].join("|")})$`
+  );
+  const files = [
+    "./own-lists.ts",
+    "../components/own-list.tsx",
+    "../components/plain-header.tsx",
+    "../components/game-page-link.tsx",
+    "../components/finder-link.tsx",
+    "../app/board-games/[slug]/page.tsx",
+    "../app/board-games/[slug]/opengraph-image.tsx",
+  ];
+  for (const file of files) {
+    for (const [, source] of read(file).matchAll(/(?:from|import\() ?"([^"]+)"/g)) {
+      assert.match(source, allowed, `${file} imports ${source}`);
+    }
   }
 });
 
@@ -91,11 +111,18 @@ test("what the texts say about the lists is true", () => {
   const six = listOf("for-6-year-olds-and-adults");
   for (const { matches } of six.list.groups.slice(0, 2)) {
     for (const { game } of matches) {
-      assert.ok(game.age! <= 6 && game.maxMinutes! <= 30, `${game.name} is too long or too hard for the text`);
+      assert.ok(game.age! <= 6 && game.maxMinutes !== null && game.maxMinutes <= 30, `${game.name} is too long or too hard for the text`);
     }
   }
   for (const { game } of listOf("co-op-for-5-or-6-players").list.start) {
     assert.ok(game.minPlayers <= 5 && game.maxPlayers >= 6, `${game.name} doesn't take five and six`);
+  }
+  // A game can be on this page for five alone, and then it mustn't stand among those for six
+  const [upToSix, , crowded] = listOf("co-op-for-5-or-6-players").list.groups;
+  for (const { game } of [...upToSix.matches, ...crowded.matches]) {
+    const { picks } = findGames([game], { players: "6" });
+    assert.deepEqual([...picks[0].misses, ...picks[0].unknowns], [], `${game.name} with six`);
+    assert.equal(picks[0].tableNote?.isWarning ?? false, crowded.matches.some((m) => m.game === game), game.name);
   }
   for (const { game } of [...listOf("co-op-for-families").matches, ...listOf("co-op-for-5-or-6-players").matches]) {
     assert.equal(game.evenings[0], "together", game.name);
@@ -103,7 +130,7 @@ test("what the texts say about the lists is true", () => {
   const [youngest, eight, ten] = listOf("co-op-for-families").list.start.map(({ game }) => game.age!);
   assert.ok(youngest <= 6 && eight === 8 && ten === 10, "the three for families go by age");
   for (const { game } of listOf("for-6-players-under-an-hour").matches) {
-    assert.ok((game.minutesEach !== null ? game.minutesEach * 6 : game.maxMinutes!) <= 60, game.name);
+    assert.ok((game.minutesEach !== null ? game.minutesEach * 6 : game.maxMinutes ?? Infinity) <= 60, game.name);
   }
   for (const { game } of listOf("for-10-or-more-people").matches) {
     assert.ok(game.maxPlayers >= 10 || game.orMore, game.name);

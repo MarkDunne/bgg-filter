@@ -125,6 +125,11 @@
     "file_path": "src/components/evening-finder.tsx"
   },
   {
+    "event_name": "external_link_clicked",
+    "description": "User follows a game's name to the publisher's page or rulebook on a page under /board-games/, with the left or middle button (properties: game_name, link_location \"own_list\", link_host, list_position, click_type, is_game_page: true)",
+    "file_path": "src/components/game-page-link.tsx"
+  },
+  {
     "event_name": "category_filter_changed",
     "description": "User selects or deselects game categories",
     "file_path": "src/components/filter-controls.tsx"
