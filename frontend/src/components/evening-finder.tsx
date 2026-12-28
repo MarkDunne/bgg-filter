@@ -374,7 +374,11 @@ export function EveningFinder({
             </h2>
             <p className="mt-1 text-sm text-muted-foreground sm:text-base">{explanation}</p>
             {ownCount > 0 && (
-              <p className="sr-only">{results.picks.map(({ game }) => game.name).join(", ")}</p>
+              <p className="sr-only">
+                {swaps.length > 0
+                  ? swaps.map(({ to, picks }) => `${to}: ${picks.join(", ")}`).join(". ")
+                  : results.picks.map(({ game }) => game.name).join(", ")}
+              </p>
             )}
           </div>
           {ownCount > 0 && (
@@ -544,7 +548,7 @@ function newDraw(current = 0): number {
 function resultsHeading(
   ownCount: number,
   asked: number,
-  { picks, fitCount, isFarOff, suitYoungestCount }: Results,
+  { picks, fitCount, asideThatFit, isFarOff, suitYoungestCount }: Results,
   isSurprise: boolean,
   swaps: Swap[]
 ): [string, string] {
@@ -562,7 +566,10 @@ function resultsHeading(
     return ["For example", "Answer a question above and these change to suit your table."];
   }
   if (swaps.length > 0) {
-    return ["Nothing fits all of that", "Change one answer, and these do."];
+    return [
+      asideThatFit.length > 0 ? "Nothing else fits all of that" : "Nothing fits all of that",
+      "Change one answer, and these do.",
+    ];
   }
   if (fitCount === 0 && isFarOff && suitYoungestCount > 0) {
     const which = howManyText(suitYoungestCount);

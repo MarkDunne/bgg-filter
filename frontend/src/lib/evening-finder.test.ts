@@ -687,6 +687,10 @@ test("the smallest change comes first, and giving up the kind of evening comes l
   ]);
   // A list page that is about deep games can't offer lighter ones.
   assert.deepEqual(swapsFor(deepLaughs, { depth: "deep" }), ["Laugh a lot > Any kind of evening"]);
+  assert.deepEqual(swapsFor({ players: "4", time: "45", evening: "together", depth: "deep" }), [
+    "45 min > 1 hour",
+    "The deeper the better > Some thinking",
+  ]);
 });
 
 test("a game put aside isn't promised by a change", () => {
