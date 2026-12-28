@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ABOUT_PATH, PRIVACY_ID } from "@/lib/site";
 
-/** Both stand at the foot of every page. */
+/** Both stand at the foot of every other page. */
 export function AboutLink({ className }: { className?: string }) {
   return (
     <Link href={ABOUT_PATH} prefetch={false} className={className}>

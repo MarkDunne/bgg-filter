@@ -111,7 +111,7 @@ A test shows each visitor one of two versions and records which one they saw. No
 
 Good to know:
 
-- The version is drawn by lot on the first visit. The browser keeps that one word in localStorage, under `ab-test.<key>`, so it stays the same on every visit. It goes when the test ends. No PostHog feature flag is involved. To see a version yourself, put `test` or `control` there.
+- The version is drawn by lot on the first visit. The browser keeps that one word in localStorage, under `ab-test.<key>`, so it stays the same on every visit. It goes when the test ends. PostHog counts someone who returns on another day as a new person, but in the same version. No PostHog feature flag is involved. To see a version yourself, put `test` or `control` there.
 - A visitor with the test version sees a pale block in its place until it is there. If that takes over 3 seconds, on the first page or after a click inside the site, they get the normal version. Without localStorage everyone does, and isn't counted.
 - The served HTML always shows the normal version. Robots aren't singled out: Google asks sites not to treat its robot differently, and PostHog and our counting query leave robots out.
 - While a test is off, the page carries only its switch, about 1 KB. `loadTest` fetches the rest.
@@ -133,17 +133,19 @@ Until the test ends, its pages don't get the links to our own lists and the find
 
 ## The About page
 
-`/about` says who looks after the site, how the finder picks, where the facts come from and what the site doesn't do today. A link at the foot of every other page leads to it (`AboutLink`). **Every line on it has to be true**, so change it together with what it describes: the finder's rules, the weekly update, how our own facts are checked, and above all the last section, on the day that the site shows an ad or a link that earns.
+`/about` says who looks after the site, how the finder picks, where the facts come from, what it records about a visit and what it doesn't do today. A link at the foot of every other page leads to it (`AboutLink`). **Every line on it has to be true**, so change it together with what it describes: the finder's rules, the weekly update, how our own facts are checked, and above all the last section, on the day that the site shows an ad or a link that earns.
 
 It names nobody. To show a name, set `SITE_OWNER` in `src/lib/site.ts`, and "for its owner" becomes "for its owner, <name>". To show an email address for questions about records, set `SITE_CONTACT` there.
 
 ## What we record
 
-`instrumentation-client.ts` starts PostHog without cookies, replays, heatmaps or profiles, and nothing of it stays in the browser (`cookieless_mode: "always"`). The part "What it records about your visit" on `/about` tells visitors so, and "Privacy" at the foot of every page leads there. **Change the two together.**
+`instrumentation-client.ts` starts PostHog without cookies, replays, heatmaps or profiles, and nothing of it stays in the browser (`cookieless_mode: "always"`). The part "What it records about your visit" on `/about` tells visitors so, and "Privacy" at the foot of every other page leads there. **Change the two together.**
 
 - **PostHog's project setting "Enable cookieless tracking" has to be on** (Settings > Project > Web analytics). Without it, PostHog throws every event away.
 - PostHog's server makes the visitor number from the address, the browser and the day. Someone who comes back tomorrow, or changes from wifi to mobile data, counts as a new person. Two people with the same browser behind one address count as one on that day.
 - Events have no address, place or full browser line. Count countries by `$timezone`.
+- The browser sends no `$session_id`. PostHog's server adds one.
+- Where a visitor came from (`utm_*`, `$referrer`) is only sure on their first `$pageview`. A later page doesn't know it any more.
 - `$web_vitals` needs a session in the browser in this version of `posthog-js`, so none arrive.
 - "Don't record my visits" on `/about` sets `leave-my-visits-out` in localStorage. PostHog then doesn't start, and the visitor is in no A/B test. PostHog's own `opt_out_capturing` does nothing in this mode.
 - `?internal=1` in an address marks a browser as our own, and `?internal=0` undoes it. The mark is `internal-visits` in localStorage, and every event from there has `is_internal`.

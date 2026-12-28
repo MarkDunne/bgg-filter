@@ -146,9 +146,10 @@ export default function AboutPage() {
             you were here today.
           </p>
           <p>
-            To learn what helps people and what breaks, it records the pages you open and how far you
-            scroll, what you click, choose and search for, errors, and which site or app sent you. With
-            that come your type of device and browser, screen size, language and time zone.
+            To learn what helps people and what breaks, it records the pages you open with their full
+            address, how long you stay and how far you scroll, what you click, choose, save and search
+            for, errors, and which site or app sent you. With that come your type of device and browser,
+            screen size, language and time zone.
           </p>
           <p>
             PostHog, an American company, keeps these records for the site in Germany, for about a year.
@@ -157,9 +158,9 @@ export default function AboutPage() {
           </p>
           <LeaveOutButton />
           <p>
-            Your browser itself keeps the games that you save or put aside, your choice with this button
+            Your browser keeps your lists of saved and put-aside games, your choice with this button
             {RUNNING.length > 0 &&
-              " and, while two versions of a page are compared, one word for the version that you see"}
+              " and, while two versions of a page are compared, one word for the version that you see. That word is recorded too"}
             . Vercel, which runs the site, and BoardGameGeek, which sends the pictures of its games, see
             your internet address.
           </p>

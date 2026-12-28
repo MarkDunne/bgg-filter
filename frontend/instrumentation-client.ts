@@ -27,6 +27,7 @@ if (!isLeftOut()) {
     // drops the address it was made from. **Without "Cookieless tracking" in the project's settings,
     // PostHog throws every one of these events away.** See "What we record" in the README.
     cookieless_mode: "always",
+    persistence: "memory", // Otherwise PostHog reads what it once stored before it stops storing
     // No replays, wherever the project's own switch stands
     disable_session_recording: true,
     capture_heatmaps: false,

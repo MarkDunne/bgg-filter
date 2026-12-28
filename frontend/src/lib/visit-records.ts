@@ -38,7 +38,12 @@ export const markInternal = (on: boolean) => set(INTERNAL_KEY, on);
 
 export function leaveOut(on: boolean) {
   const isKept = set(LEFT_OUT_KEY, on);
-  if (on) clearOldRecords([]); // They take part in no test from now on
+  if (on && isKept) {
+    // They take part in no test from now on, on the page that is open either
+    clearOldRecords([]);
+    delete window.__variants;
+    delete document.documentElement.dataset.test;
+  }
   listeners.forEach((listener) => listener());
   return isKept;
 }
@@ -61,7 +66,7 @@ export function clearOldRecords(running: readonly string[]) {
   try {
     for (const store of [window.localStorage, window.sessionStorage]) {
       for (const key of Object.keys(store)) {
-        if (/^ph_.*_posthog$/.test(key) && "is_internal" in JSON.parse(store.getItem(key) || "{}")) {
+        if (/^ph_.*_posthog$/.test(key) && store.getItem(key)?.includes('"is_internal":true')) {
           markInternal(true);
         }
         const hasEnded = key.startsWith(VERSION_KEY) && !running.includes(key.slice(VERSION_KEY.length));
