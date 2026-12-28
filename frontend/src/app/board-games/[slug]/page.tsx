@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import FINDER_GAMES from "@/data/finder-games.json";
 import { FinderLink } from "@/components/finder-link";
 import { OwnListTables, shortReason } from "@/components/own-list";
+import { PlainFooter } from "@/components/plain-footer";
 import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
 import { answersToAddress, playersText, timeText, type FinderGame } from "@/lib/evening-finder";
@@ -177,6 +178,8 @@ export default async function OwnListPage({ params }: Props) {
           </ul>
         </nav>
       </main>
+
+      <PlainFooter />
     </div>
   );
 }

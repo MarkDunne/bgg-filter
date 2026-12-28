@@ -5,6 +5,7 @@ import FINDER_GAMES from "@/data/finder-games.json";
 import { FinderLink } from "@/components/finder-link";
 import { Caveats, EveningTile, FactLine } from "@/components/finder-parts";
 import { GamePageLink } from "@/components/game-page-link";
+import { PlainFooter } from "@/components/plain-footer";
 import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
 import {
@@ -147,7 +148,7 @@ export default async function SentGamesPage({ searchParams }: SentGamesPageProps
             None of these? See what else fits
           </FinderLink>
         </p>
-        <p className="mt-4 max-w-2xl pb-8 text-sm text-muted-foreground">
+        <p className="mt-4 max-w-2xl text-sm text-muted-foreground">
           An AI collected the facts from publishers and rulebooks. It wrote the descriptions and
           reasons too, partly from what it already knew, so a detail may be wrong. It hasn’t played
           the games.{" "}
@@ -160,6 +161,8 @@ export default async function SentGamesPage({ searchParams }: SentGamesPageProps
           </Link>
         </p>
       </main>
+
+      <PlainFooter />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import RULEBOOKS from "@/data/rulebooks.json";
 import { FinderLink } from "@/components/finder-link";
+import { PlainFooter } from "@/components/plain-footer";
 import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
 import { RulebookChart } from "@/components/rulebook-chart";
@@ -144,6 +145,8 @@ export default function RulebooksPage() {
           </Link>
         </p>
       </main>
+
+      <PlainFooter />
     </div>
   );
 }

@@ -77,7 +77,7 @@ Under the three games, "Send to my group" hands a numbered message with their na
 
 ## Lists on our own data
 
-The pages under `/board-games/` each answer one question with a list, such as "Board Games for 8 Players". They run on the same facts as the finder and on its rules: `src/lib/own-lists.ts` says for each page which answers it stands for, how its games are grouped, and its texts. **Nothing on them comes from BoardGameGeek**, so they use `PlainHeader` and not `PageHeader` or `SeoFooter`, and a test checks their imports.
+The pages under `/board-games/` each answer one question with a list, such as "Board Games for 8 Players". They run on the same facts as the finder and on its rules: `src/lib/own-lists.ts` says for each page which answers it stands for, how its games are grouped, and its texts. **Nothing on them comes from BoardGameGeek**, so they use `PlainHeader` and `PlainFooter`, not `PageHeader` or `SeoFooter`, and a test checks their imports.
 
 - To add a page, add an entry to `OWN_LIST_PAGES`. Its address, sharing picture, place in the sitemap, link on the finder's page and link at the foot of the list pages follow. `topic` says under which heading it stands there. Give it to at least one other page as `related`.
 - Add one only for a question that people demonstrably ask, and only if our games answer it well. The tests ask for at least 8 games (`FEWEST_GAMES`), and at most 60% of them shared with any other page.
@@ -129,6 +129,12 @@ Each of its games has one link to the game's own page, as many clicks away as in
 On `external_link_clicked`, a click on one of the three games has `finder_location` "home" or "list_page". On the finder's own page it is "finder_page", and in the list there is none. The pages under `/board-games/` send none either, with `link_location` "own_list", and the counting query leaves them out. The counting query holds these pages and the filters in `HAS_FILTERS` by name, so change it with them.
 
 Until the test ends, its pages don't get the links to our own lists and the finder that the other list pages have at their foot (`linksOwnLists` in `landing-page.tsx`). Clicks on those send `own_list_link_clicked` and `finder_link_clicked` with `link_location` "list_foot", which no counting query takes for going on to a game.
+
+## The About page
+
+`/about` says who looks after the site, how the finder picks, where the facts come from and what the site doesn't do today. A link at the foot of every other page leads to it (`AboutLink`). **Every line on it has to be true**, so change it together with what it describes: the finder's rules, the weekly update, how our own facts are checked, and above all the last section, on the day that the site shows an ad or a link that earns.
+
+It names nobody. To show a name, set `SITE_OWNER` in `src/lib/site.ts`, and "for its owner" becomes "for its owner, <name>".
 
 ## The page on rulebook lengths
 
