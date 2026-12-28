@@ -9,6 +9,7 @@ import {
   DRAWS,
   EXTRA_QUESTIONS,
   findGames,
+  findSwaps,
   gamePage,
   MAIN_QUESTIONS,
   match,
@@ -16,6 +17,7 @@ import {
   parsePutAside,
   plainName,
   playersText,
+  QUESTIONS,
   rulesText,
   sameFamily,
   SHORT_FINDERS,
@@ -649,4 +651,51 @@ test("two or three people get no crowd game that a note had lifted", () => {
   assert.ok(!names({ players: "2", time: "120", evening: "clash", depth: "medium" }).includes("El Grande"));
   assert.ok(!names({ players: "3", time: "evening", evening: "clash", depth: "deep" }).includes("Molly House"));
   assert.ok(!names({ players: "4", time: "20", evening: "party" }).includes("Codenames"));
+});
+
+test("when nothing fits, each change on offer brings three games that fit everything else", () => {
+  const nothingFits = everyResult.filter(({ fitCount }) => fitCount === 0);
+  for (const { answers } of nothingFits) {
+    const swaps = findSwaps(games, answers);
+    assert.ok(swaps.length <= 2);
+    const { players, time, youngest } = answers;
+    // A crowd, or 20 minutes, or a child can ask for things that no single change brings.
+    if (Number(players) >= 2 && Number(players) <= 6 && time !== "20" && !youngest) {
+      assert.ok(swaps.length > 0, `${answersToAddress(answers)} has no way out`);
+    }
+    for (const swap of swaps) {
+      const where = `${answersToAddress(answers)} with ${swap.to}`;
+      // The page promises these games by name, so they have to be the ones that the press brings.
+      const after = findGames(games, swap.answers);
+      assert.deepEqual(after.picks.map(({ game }) => game.name), swap.picks, where);
+      assert.ok(after.picks.length === 3 && after.picks.every((m) => m.misses.length + m.unknowns.length === 0), where);
+      assert.equal(after.fitCount, swap.fitCount, where);
+      const changed = QUESTIONS.filter(({ id }) => answers[id] !== swap.answers[id]).map(({ id }) => id);
+      assert.deepEqual(changed, [swap.question], where);
+      assert.ok(["time", "evening", "depth"].includes(swap.question), `${where}: who plays isn't a wish`);
+    }
+  }
+});
+
+test("the smallest change comes first, and giving up the kind of evening comes late", () => {
+  const swapsFor = (answers: Answers, given?: Answers) =>
+    findSwaps(games, answers, [], given).map(({ from, to }) => `${from} > ${to}`);
+  const deepLaughs: Answers = { players: "4", time: "120", evening: "party", depth: "deep" };
+  assert.deepEqual(swapsFor(deepLaughs), [
+    "The deeper the better > Some thinking",
+    "Laugh a lot > Any kind of evening",
+  ]);
+  // A list page that is about deep games can't offer lighter ones.
+  assert.deepEqual(swapsFor(deepLaughs, { depth: "deep" }), ["Laugh a lot > Any kind of evening"]);
+  assert.deepEqual(swapsFor({ players: "4", time: "45", evening: "together", depth: "deep" }), [
+    "45 min > 1 hour",
+    "The deeper the better > Some thinking",
+  ]);
+});
+
+test("a game put aside isn't promised by a change", () => {
+  const answers: Answers = { players: "4", time: "60", evening: "party", depth: "deep" };
+  const [first] = findSwaps(games, answers)[0].picks;
+  const names = findSwaps(games, answers, [first]).flatMap(({ picks }) => picks);
+  assert.ok(names.length > 0 && !names.includes(first));
 });
