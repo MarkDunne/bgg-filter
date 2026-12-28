@@ -1,0 +1,39 @@
+"use client";
+
+import { onFollow, SEND_NOW, track } from "@/lib/analytics";
+
+interface GamePageLinkProps {
+  name: string;
+  url: string;
+  /** The game's place on the page, from 1. */
+  position: number;
+  className?: string;
+}
+
+/** A game's name on a page with our own data. It leads to the publisher, like the links in the finder. */
+export function GamePageLink({ name, url, position, className }: GamePageLinkProps) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+      {...onFollow((clickType) =>
+        track(
+          "external_link_clicked",
+          {
+            game_name: name,
+            link_location: "own_list",
+            link_host: new URL(url).hostname,
+            is_game_page: true,
+            list_position: position,
+            click_type: clickType,
+          },
+          SEND_NOW
+        )
+      )}
+    >
+      {name}
+    </a>
+  );
+}

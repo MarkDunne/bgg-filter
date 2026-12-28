@@ -1,0 +1,118 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { answersFromAddress, answersToAddress, type FinderGame } from "./evening-finder.ts";
+import { buildOwnList, FEWEST_GAMES, OWN_LIST_PAGES, ownListPath } from "./own-lists.ts";
+
+// The real data, so a corrected fact that empties a page or makes one of its sentences wrong fails here
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+const GAMES: FinderGame[] = JSON.parse(read("../data/finder-games.json"));
+const pages = OWN_LIST_PAGES.map((page) => {
+  const list = buildOwnList(page, GAMES);
+  return { page, list, matches: list.groups.flatMap(({ matches }) => matches) };
+});
+const listOf = (slug: string) => pages.find(({ page }) => page.slug === slug)!;
+
+test("every page has enough games, in groups that aren't empty", () => {
+  for (const { page, list, matches } of pages) {
+    assert.ok(matches.length >= FEWEST_GAMES, `${page.slug} has ${matches.length} games`);
+    for (const { heading, matches } of list.groups) {
+      assert.ok(matches.length >= 2, `${page.slug}: "${heading}" has ${matches.length}`);
+    }
+  }
+});
+
+test("no page lists a game twice, or one that doesn't suit the question", () => {
+  for (const { page, matches } of pages) {
+    const names = matches.map(({ game }) => game.name);
+    assert.equal(new Set(names).size, names.length, page.slug);
+    for (const { game, misses, unknowns } of matches) {
+      assert.deepEqual([...misses, ...unknowns], [], `${page.slug}: ${game.name}`);
+    }
+  }
+});
+
+test("each page opens with three of its own games, and none with a warning", () => {
+  for (const { page, list, matches } of pages) {
+    assert.equal(list.start.length, 3, page.slug);
+    for (const match of list.start) {
+      assert.ok(matches.includes(match), `${page.slug}: ${match?.game.name} isn't on the page`);
+      assert.ok(!match.tableNote?.isWarning, `${page.slug}: ${match.game.name}`);
+    }
+  }
+});
+
+test("no two pages are nearly the same list", () => {
+  for (const a of pages) {
+    for (const b of pages) {
+      if (a === b) continue;
+      const names = new Set(b.matches.map(({ game }) => game.name));
+      const shared = a.matches.filter(({ game }) => names.has(game.name)).length;
+      assert.ok(shared / a.matches.length <= 0.6, `${a.page.slug} shares ${shared} with ${b.page.slug}`);
+    }
+  }
+});
+
+test("titles, descriptions, addresses and links are right", () => {
+  const slugs = OWN_LIST_PAGES.map(({ slug }) => slug);
+  for (const field of ["slug", "title", "h1", "description", "label"] as const) {
+    assert.equal(new Set(OWN_LIST_PAGES.map((page) => page[field])).size, slugs.length, field);
+  }
+  for (const page of OWN_LIST_PAGES) {
+    assert.match(ownListPath(page), /^\/board-games\/[a-z0-9-]+$/);
+    assert.ok(page.title.length <= 60, `${page.slug}: a title of ${page.title.length}`);
+    assert.ok(page.description.length <= 170, `${page.slug}: a description of ${page.description.length}`);
+    assert.ok(page.related.length > 0);
+    for (const slug of page.related) assert.ok(slugs.includes(slug) && slug !== page.slug, slug);
+    // The finder has to understand the answers in the link
+    assert.deepEqual(answersFromAddress(answersToAddress(page.answers)), page.answers, page.slug);
+  }
+  const linked = new Set(OWN_LIST_PAGES.flatMap(({ related }) => related));
+  assert.deepEqual(slugs.filter((slug) => !linked.has(slug)), [], "pages that no other page links to");
+});
+
+test("the texts name no game, and nothing comes from BoardGameGeek", () => {
+  for (const { page, list } of pages) {
+    const texts = [
+      page.title, page.h1, page.description, page.lead, page.finderLinkText,
+      page.intro({ suitable: list.suitable, all: GAMES.length }),
+      ...page.groups.flatMap(({ heading, text = "" }) => [heading, text]),
+      ...page.advice.flatMap(({ heading, text }) => [heading, text]),
+    ].join("\n");
+    for (const { name } of GAMES) assert.ok(!texts.includes(name), `${page.slug} names ${name}`);
+    assert.doesNotMatch(texts, /boardgamegeek|\bbgg\b/i);
+  }
+  for (const file of ["./own-lists.ts", "../components/own-list.tsx", "../app/board-games/[slug]/page.tsx", "../app/board-games/[slug]/opengraph-image.tsx"]) {
+    assert.doesNotMatch(read(file), /from "[^"]*(\/games|games\.json|seo-pages|question-pages|list-parts|page-header|seo-footer)(\.ts)?"(?<!finder-games\.json")/, file);
+  }
+});
+
+test("what the texts say about the lists is true", () => {
+  const six = listOf("for-6-year-olds-and-adults");
+  for (const { matches } of six.list.groups.slice(0, 2)) {
+    for (const { game } of matches) {
+      assert.ok(game.age! <= 6 && game.maxMinutes! <= 30, `${game.name} is too long or too hard for the text`);
+    }
+  }
+  for (const { game } of listOf("co-op-for-5-or-6-players").list.start) {
+    assert.ok(game.minPlayers <= 5 && game.maxPlayers >= 6, `${game.name} doesn't take five and six`);
+  }
+  for (const { game } of [...listOf("co-op-for-families").matches, ...listOf("co-op-for-5-or-6-players").matches]) {
+    assert.equal(game.evenings[0], "together", game.name);
+  }
+  const [youngest, eight, ten] = listOf("co-op-for-families").list.start.map(({ game }) => game.age!);
+  assert.ok(youngest <= 6 && eight === 8 && ten === 10, "the three for families go by age");
+  for (const { game } of listOf("for-6-players-under-an-hour").matches) {
+    assert.ok((game.minutesEach !== null ? game.minutesEach * 6 : game.maxMinutes!) <= 60, game.name);
+  }
+  for (const { game } of listOf("for-10-or-more-people").matches) {
+    assert.ok(game.maxPlayers >= 10 || game.orMore, game.name);
+  }
+  for (const { game } of listOf("for-8-year-olds-and-adults").matches) {
+    assert.ok(game.age === 7 || game.age === 8, game.name);
+  }
+  for (const { game } of listOf("deep-games-under-2-hours").matches) {
+    const column = listOf("deep-games-under-2-hours").page.column!.text(game);
+    assert.match(column, /^\d+(–\d+|(, \d+)+)?$/, `${game.name}: "${column}"`);
+  }
+});

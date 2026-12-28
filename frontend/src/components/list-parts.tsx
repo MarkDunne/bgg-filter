@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import { formatYear, slugify } from "@/lib/games";
+import { formatYear } from "@/lib/games";
+import { slugify } from "@/lib/slugify";
 import type { GameGroup, GameList, ListedGame } from "@/lib/game-lists";
 import type { ListGuide, QuestionPage } from "@/lib/question-pages";
 import { SITE_NAME, SITE_URL } from "@/lib/site";

@@ -1,0 +1,590 @@
+/**
+ * Pages that answer one question with a list, made only from data/finder-games.json: the facts that
+ * this site collected itself. See "Lists on our own data" in the README. Nothing here may import
+ * games.ts or anything else that holds BoardGameGeek's data.
+ *
+ * The lists come from the finder's own rules. The texts name no game and give no number that isn't
+ * worked out here, so that a corrected fact can't leave a wrong sentence behind.
+ */
+import {
+  findGames,
+  readingMinutes,
+  rulesText,
+  type Answers,
+  type Evening,
+  type FinderGame,
+  type Match,
+} from "./evening-finder.ts";
+
+export const OWN_LISTS_PATH = "/board-games";
+
+/** Fewer games than this make a thin page, which harms the whole site. A test holds every page to it. */
+export const FEWEST_GAMES = 8;
+
+interface GroupRule {
+  heading: string;
+  /** Said under the heading. */
+  text?: string;
+  /** Takes what the groups before it have left. */
+  keep: (match: Match) => boolean;
+  most?: number;
+}
+
+interface Column {
+  label: string;
+  text: (game: FinderGame) => string;
+}
+
+export interface OwnListPage {
+  slug: string;
+  /** For breadcrumbs and links. */
+  label: string;
+  title: string;
+  h1: string;
+  description: string;
+  /** What the link to the finder has filled in. The three games to start with suit these. */
+  answers: Answers;
+  /** Games that suit any of these belong on the page, those of the first table first. Without it, `answers`. */
+  tables?: Answers[];
+  /** What the question asks beyond what the finder can. */
+  keep?: (game: FinderGame) => boolean;
+  groups: GroupRule[];
+  /** Opens with the best of each group, on a page whose groups are the answer. */
+  startsWithGroups?: boolean;
+  /** Narrows down the three that the page opens with. */
+  startsWith?: (game: FinderGame) => boolean;
+  /** Before the names of three games: "With eight people, start with". */
+  lead: string;
+  /** After them. `suitable` is how many of our `all` games suit the question. */
+  intro: (counts: { suitable: number; all: number }) => string;
+  column?: Column;
+  /** Easiest first, by the length of the rules, instead of the finder's order. */
+  byRules?: boolean;
+  /** Set where the advice says it once for all the games. */
+  hidesFirstTime?: boolean;
+  advice: { heading: string; text: string }[];
+  finderLinkText: string;
+  /** Slugs of other pages like this one. */
+  related: string[];
+}
+
+export interface OwnList {
+  /** Three to start with. All of them are in the groups too. */
+  start: Match[];
+  groups: { heading: string; text?: string; matches: Match[] }[];
+  suitable: number;
+}
+
+const mainly =
+  (...evenings: Evening[]) =>
+  ({ game }: Match) =>
+    evenings.includes(game.evenings[0]);
+const tagged =
+  (tag: string) =>
+  ({ game }: Match) =>
+    game.tags.includes(tag);
+const isEasyFit = ({ tableNote }: Match) => !tableNote?.isWarning;
+const everyMatch = () => true;
+
+/** "The Crew: Mission Deep Sea" and "The Crew: The Quest for Planet Nine" are one family. */
+const family = (game: FinderGame) => game.name.split(":")[0];
+
+/** Every game that suits one of the tables in full. A fact we don't know keeps a game out. */
+function suitableMatches(games: FinderGame[], tables: Answers[]): Match[] {
+  const found = new Map<string, Match>();
+  for (const answers of tables) {
+    const { picks, fits } = findGames(games, answers);
+    const matches = [...picks.filter((m) => m.misses.length === 0 && m.unknowns.length === 0), ...fits];
+    // The three picks come in an order of their own, made for variety
+    matches.sort((a, b) => b.score - a.score || a.game.name.localeCompare(b.game.name, "en"));
+    for (const match of matches) {
+      if (!found.has(match.game.name)) found.set(match.game.name, match);
+    }
+  }
+  return [...found.values()];
+}
+
+export function buildOwnList(page: OwnListPage, all: FinderGame[]): OwnList {
+  const games = page.keep ? all.filter(page.keep) : all;
+  const suitable = suitableMatches(games, page.tables ?? [page.answers]);
+  if (page.byRules) suitable.sort((a, b) => a.game.ruleWords! - b.game.ruleWords!);
+
+  // What the page opens with has to be on it, even where a group is cut short.
+  // Nor does it open with a game that is less good with this many people.
+  const canStart = ({ game }: Match) => page.startsWith?.(game) ?? true;
+  const starters = suitableMatches(games, [page.answers]).filter((m) => isEasyFit(m) && canStart(m));
+  const picks = page.startsWithGroups
+    ? []
+    : findGames(starters.map(({ game }) => game), page.answers).picks;
+  const rank = (match: Match) => (picks.some(({ game }) => game === match.game) ? 0 : 1);
+
+  const taken = new Set<FinderGame>();
+  const families = new Set<string>();
+  const groups = page.groups.map(({ heading, text, keep, most = Infinity }) => {
+    const matches: Match[] = [];
+    for (const match of [...suitable].sort((a, b) => rank(a) - rank(b))) {
+      if (matches.length === most) break;
+      if (taken.has(match.game) || families.has(family(match.game)) || !keep(match)) continue;
+      taken.add(match.game);
+      families.add(family(match.game));
+      matches.push(match);
+    }
+    if (page.byRules) matches.sort((a, b) => a.game.ruleWords! - b.game.ruleWords!);
+    return { heading, text, matches };
+  });
+
+  const start = page.startsWithGroups
+    ? groups.slice(0, 3).map(({ matches }) => matches[0])
+    : picks.map(({ game }) => suitable.find((match) => match.game === game)!);
+  return { start, groups, suitable: suitable.length };
+}
+
+export const ownListPath = ({ slug }: OwnListPage) => `${OWN_LISTS_PATH}/${slug}`;
+
+export function findOwnListPage(slug: string): OwnListPage | undefined {
+  return OWN_LIST_PAGES.find((page) => page.slug === slug);
+}
+
+const LONGEST_SHORT_RULES = 5;
+const isShortRulebook = ({ ruleWords }: FinderGame) =>
+  ruleWords !== null && readingMinutes(ruleWords) <= LONGEST_SHORT_RULES;
+
+const DEEP_TABLES = ["4", "3", "2", "1"].map(
+  (players): Answers => ({ players, time: "120", depth: "deep" })
+);
+
+/** "1–4": the numbers of players that suit a game and with which it ends within two hours. */
+function withinTwoHours(game: FinderGame): string {
+  const counts = Array.from({ length: 10 }, (_, i) => i + 1).filter((n) => {
+    const [match] = suitableMatches([game], [{ players: String(n), time: "120" }]);
+    return match !== undefined;
+  });
+  const isRow = counts.every((n, i) => i === 0 || n === counts[i - 1] + 1);
+  if (counts.length === 1) return String(counts[0]);
+  return isRow ? `${counts[0]}–${counts.at(-1)}` : counts.join(", ");
+}
+
+export const OWN_LIST_PAGES: OwnListPage[] = [
+  {
+    slug: "for-7-players",
+    label: "Games for 7 players",
+    title: "Board Games for 7 Players, from Strategy to Party",
+    h1: "Board Games for 7 Players",
+    description:
+      "Games that take seven people at one table: some to plan and build, some to win together and some to laugh at, each with its time, its age and the reason it suits seven.",
+    answers: { players: "7" },
+    lead: "With seven people, start with",
+    intro: ({ suitable, all }) =>
+      `Seven is an awkward number, because many boxes stop at four, five or six. Of the ${all} games we have facts on, ${suitable} suit seven. These are the ones we would look at first, with games to plan ahead of games to laugh at.`,
+    groups: [
+      { heading: "Something to plan or build", keep: (m) => mainly("build", "clash")(m) && m.game.depths[0] !== "deep", most: 5 },
+      { heading: "All on the same side", keep: (m) => mainly("together")(m) && isEasyFit(m), most: 4 },
+      {
+        heading: "For laughs, and made for seven at most",
+        keep: (m) => mainly("party")(m) && isEasyFit(m) && m.game.maxPlayers === 7,
+      },
+      {
+        heading: "For laughs, with room for one more",
+        keep: (m) => mainly("party")(m) && isEasyFit(m),
+        most: 3,
+      },
+    ],
+    advice: [
+      {
+        heading: "Look at what you do between your turns",
+        text: "With seven people, waiting is what spoils an evening. A game that gives each person five minutes a round keeps you waiting for half an hour. Look for games where everybody acts at once, or where other people’s turns concern you too.",
+      },
+      {
+        heading: "Consider two tables",
+        text: "A table of three and a table of four have far more games to choose from than seven people do. If some of you want to think and others want to talk, two tables can be kinder than one compromise.",
+      },
+      {
+        heading: "Check the edition",
+        text: "Some games reach seven only in one edition, or with extra parts. Where we know of that, it stands beside the game.",
+      },
+    ],
+    finderLinkText: "Find a game for seven that also fits your time and mood",
+    related: ["for-8-players", "for-6-players-under-an-hour", "co-op-for-5-or-6-players"],
+  },
+  {
+    slug: "for-8-players",
+    label: "Games for 8 players",
+    title: "Board Games for 8 Players, in Teams or All Together",
+    h1: "Board Games for 8 Players",
+    description:
+      "What can eight people play at one table? Games in two teams and games for everybody at once, with times, ages and what eight people do to each of them.",
+    answers: { players: "8" },
+    lead: "With eight people, start with",
+    intro: ({ suitable, all }) =>
+      `Of the ${all} games we have facts on, ${suitable} take eight and still work. Most of them are quick, because long turns and eight people don’t go together. Choose first how you want to sit: in two teams, or everybody together.`,
+    groups: [
+      { heading: "In two teams", keep: (m) => tagged("teams")(m) && isEasyFit(m) && m.game.maxPlayers < 10 },
+      {
+        heading: "Everybody together",
+        text: "Each for themselves, or all on one side.",
+        keep: (m) => mainly("party", "together")(m) && isEasyFit(m) && m.game.maxPlayers < 10,
+        most: 8,
+      },
+      {
+        heading: "In case a ninth and a tenth turn up",
+        text: "These take ten or more, so nobody has to sit out.",
+        keep: isEasyFit,
+        most: 3,
+      },
+    ],
+    advice: [
+      {
+        heading: "Teams make eight feel like two",
+        text: "In two teams you wait for one other turn, not for seven, and there is always somebody to talk to. It also helps people who don’t know the game, because a team can carry them through the first round.",
+      },
+      {
+        heading: "Plan for the one who cancels",
+        text: "Invite eight, and seven or nine may come. The number of players beside each game shows which ones don’t mind.",
+      },
+      {
+        heading: "Or play four and four",
+        text: "If what you want is a longer game with a plan, two tables of four will serve you better than one table of eight.",
+      },
+    ],
+    finderLinkText: "Find a game for eight that also fits your time and mood",
+    related: ["for-10-or-more-people", "for-7-players", "strategy-for-4-players-under-an-hour"],
+  },
+  {
+    slug: "for-10-or-more-people",
+    label: "Games for 10 or more",
+    title: "Board Games for 10 or More People at One Table",
+    h1: "Board Games for 10 or More People",
+    description:
+      "Games that really take ten people or more: in teams, with secret roles or for the whole room at once. See how many each one takes, how long it lasts and from what age.",
+    answers: { players: "10" },
+    lead: "With ten people or more, start with",
+    intro: ({ suitable, all }) =>
+      `Few boxes go this far: ${suitable} of the ${all} games we have facts on. Look at the number of players before you choose, because some of these stop at exactly ten and others take a whole party.`,
+    groups: [
+      { heading: "In teams", keep: (m) => tagged("teams")(m) && isEasyFit(m) },
+      { heading: "Somebody is lying", keep: (m) => tagged("hidden roles")(m) && isEasyFit(m) },
+      { heading: "The whole room at once", keep: isEasyFit },
+    ],
+    advice: [
+      {
+        heading: "Count again on the day",
+        text: "Large groups grow and shrink. A game in teams copes with a late guest or an early goodbye, while one with a fixed role for each person doesn’t.",
+      },
+      {
+        heading: "Choose somebody to run it",
+        text: "Ten people won’t all listen to the rules. Pick a game that one person can explain in a few sentences, let that person read the rules beforehand, and start with a round that doesn’t count.",
+      },
+      {
+        heading: "Ask before you choose a game about lying",
+        text: "Some people love to be accused of something they didn’t do, and some hate it. One unhappy person can sink the evening, so ask first.",
+      },
+    ],
+    finderLinkText: "Find a game for ten or more that also fits your time and mood",
+    related: ["for-8-players", "for-7-players"],
+  },
+  {
+    slug: "for-6-year-olds-and-adults",
+    label: "Games for 6-year-olds",
+    title: "Board Games for 6-Year-Olds and Their Parents",
+    h1: "Board Games for 6-Year-Olds and Their Parents",
+    description:
+      "Games whose box says age six or younger, picked so that a child has a fair chance against an adult. With playing times, and a few for next year.",
+    answers: { youngest: "6" },
+    tables: [{ youngest: "6" }, { youngest: "8" }],
+    keep: ({ age }) => age !== null && age <= 7,
+    lead: "With a six-year-old at the table, start with",
+    intro: () =>
+      "In the first two lists, a good memory, a quick eye, a steady hand or plain luck counts for more than experience, so no grown-up has to lose on purpose. Each of those games is over in half an hour or less.",
+    groups: [
+      { heading: "The box says 4 or 5 and up", keep: ({ game }) => game.age! <= 5 },
+      { heading: "The box says 6 and up", keep: ({ game }) => game.age === 6 },
+      {
+        heading: "For next year, or a keen six-year-old",
+        text: "The box says 7 and up. Sit beside your child for the first game.",
+        keep: ({ game }) => game.age === 7,
+        most: 4,
+      },
+    ],
+    advice: [
+      {
+        heading: "Losing is the hard part",
+        text: "At six, many children take losing badly. A game where you all win or lose together takes the sting out, and so does one that is over so quickly that the next begins before the tears do.",
+      },
+      {
+        heading: "Look for reading",
+        text: "The age on a box doesn’t tell you how much there is to read. If your child doesn’t read yet, look at a picture of the cards before you buy.",
+      },
+      {
+        heading: "Choose one that you like too",
+        text: "You’ll play it many times. A game that bores you is one that you’ll find reasons to put off.",
+      },
+    ],
+    finderLinkText: "Say how many of you play, and get three games for a six-year-old",
+    related: ["for-8-year-olds-and-adults", "co-op-for-families"],
+  },
+  {
+    slug: "for-8-year-olds-and-adults",
+    label: "Games for 8-year-olds",
+    title: "Board Games for 8-Year-Olds That Adults Enjoy Too",
+    h1: "Board Games for 8-Year-Olds That Adults Enjoy Too",
+    description:
+      "At eight, a child can join in real family games. These say age 7 or 8 on the box and give adults something to think about, with times, players and the reason for each.",
+    answers: { players: "4", youngest: "8" },
+    keep: ({ age, tags }) => age !== null && age >= 7 && !tags.includes("children"),
+    lead: "With an eight-year-old at the table, start with",
+    intro: ({ suitable }) =>
+      `Eight is the age on the box of many games that adults buy for themselves, so you no longer need a children’s game. We have ${suitable} that suit four people of whom one is eight, and these are the ones to look at first.`,
+    groups: [
+      { heading: "A step up: more to think about", keep: ({ game }) => game.depths.includes("medium"), most: 4 },
+      { heading: "Easy to learn, with a plan to make", keep: (m) => mainly("puzzle", "build", "clash")(m), most: 6 },
+      { heading: "Quick ones, for laughs or together", keep: (m) => mainly("party", "together")(m) && isEasyFit(m), most: 5 },
+    ],
+    advice: [
+      {
+        heading: "The age on the box is a guide",
+        text: "It’s the publisher’s, and children differ. One who already plays a lot can often go a step further, and one who has just started may be happier with something quicker.",
+      },
+      {
+        heading: "Play the first game with open cards",
+        text: "Let everybody show what they hold and talk about what they could do. A child learns the rules faster that way, and nobody minds who wins a trial round.",
+      },
+      {
+        heading: "Watch the clock, not only the age",
+        text: "Half an hour is long for some eight-year-olds. Start with a short game, and keep the longer one for a rainy afternoon.",
+      },
+    ],
+    finderLinkText: "Say how long you have, and get three games for an eight-year-old",
+    related: ["for-6-year-olds-and-adults", "co-op-for-families", "rules-in-5-minutes"],
+  },
+  {
+    slug: "co-op-for-families",
+    label: "Co-op games for families",
+    title: "Co-op Board Games for Families, by the Child’s Age",
+    h1: "Co-op Board Games for Families",
+    description:
+      "Board games where parents and children win or lose together, sorted by the age on the box: up to 7, from 8 and from 10. With playing times and what makes each one work.",
+    answers: { evening: "together", youngest: "8" },
+    tables: ["6", "8", "10"].map((youngest) => ({ evening: "together", youngest })),
+    keep: ({ evenings }) => evenings[0] === "together",
+    startsWithGroups: true,
+    lead: "To play on the same side as your children, start with",
+    intro: () =>
+      "The first is for the youngest, the second for eight and up, and the third for ten and up. In all of these you win or lose together, so no child is beaten by a parent, a brother or a sister.",
+    groups: [
+      { heading: "The box says 7 or younger", keep: ({ game }) => game.age! <= 7 },
+      { heading: "The box says 8 and up", keep: ({ game }) => game.age! <= 9 },
+      { heading: "The box says 10 and up", keep: ({ game }) => game.maxPlayers > 2, most: 7 },
+    ],
+    advice: [
+      {
+        heading: "Let the child decide",
+        text: "In a game that you play together, the adult easily ends up giving the orders. Ask “what would you do?” before you say what you’d do. Games where nobody may talk, or where time is short, solve this by themselves.",
+      },
+      {
+        heading: "Expect to lose sometimes",
+        text: "A game that you always win together soon gets dull. Most have an easier way to start and a harder one for later, so begin with the easy one.",
+      },
+      {
+        heading: "Go by your youngest",
+        text: "Older children can enjoy a simpler game when they get to help. The other way round, a small child is soon a spectator.",
+      },
+    ],
+    finderLinkText: "Say how many of you play, and get three games to win together",
+    related: ["for-6-year-olds-and-adults", "for-8-year-olds-and-adults", "co-op-for-5-or-6-players"],
+  },
+  {
+    slug: "co-op-for-5-or-6-players",
+    label: "Co-op games for 5 or 6",
+    title: "Co-op Board Games for 5 or 6 Players",
+    h1: "Co-op Board Games for 5 or 6 Players",
+    description:
+      "Many co-op games stop at four. These take five or six people on the same side, with times, ages, and an honest word on which ones get crowded at six.",
+    answers: { players: "6", evening: "together" },
+    tables: [
+      { players: "6", evening: "together" },
+      { players: "5", evening: "together" },
+    ],
+    keep: ({ evenings }) => evenings[0] === "together",
+    lead: "For six people on the same side, start with",
+    intro: () =>
+      "All three take five as well. Many well-known co-op games stop at four, so the choice is smaller than it looks, and some that say six on the box leave people watching. We’ve kept those apart.",
+    groups: [
+      { heading: "Good with six", keep: (m) => m.game.maxPlayers >= 6 && isEasyFit(m) },
+      { heading: "Up to five", keep: ({ game }) => game.maxPlayers === 5 },
+      {
+        heading: "They take six, but it gets crowded",
+        text: "The box allows it. Each one says what goes wrong.",
+        keep: ({ game }) => game.maxPlayers >= 6,
+      },
+    ],
+    advice: [
+      {
+        heading: "Beware of the one who knows best",
+        text: "With five or six on one side, a confident player can end up playing for everybody. Games that limit what you may say, or that make everyone act at the same time, don’t give them the chance.",
+      },
+      {
+        heading: "Short games suit large groups",
+        text: "In a long co-op with six, you do something only every sixth turn. Several rounds of a quick one keep more people awake.",
+      },
+      {
+        heading: "Two teams of three can work too",
+        text: "If you own a co-op for two to four, play it with three pairs or threes who share a seat. Two heads on one seat often decide better than one.",
+      },
+    ],
+    finderLinkText: "Find a co-op for your group that also fits your time",
+    related: ["co-op-for-families", "for-6-players-under-an-hour", "for-7-players"],
+  },
+  {
+    slug: "for-6-players-under-an-hour",
+    label: "6 players, under an hour",
+    title: "Board Games for 6 Players in Under an Hour",
+    h1: "Board Games for 6 Players in Under an Hour",
+    description:
+      "Games for six people that end within the hour, by the publisher’s own time. First the ones with something to plan, then the ones for laughs, with the reason for each.",
+    answers: { players: "6", time: "60" },
+    keep: ({ evenings }) => evenings[0] !== "together",
+    lead: "For six people with an hour, start with",
+    intro: ({ suitable }) =>
+      `Many games that say six on the box take far longer with six than with three. We have ${suitable} where even the longest time the publisher gives is an hour or less. If you’d rather all be on the same side, there’s a separate list for that below.`,
+    groups: [
+      { heading: "With something to plan", keep: (m) => mainly("build", "clash", "puzzle")(m) && isEasyFit(m), most: 7 },
+      { heading: "For laughs", keep: (m) => mainly("party")(m) && isEasyFit(m), most: 6 },
+    ],
+    advice: [
+      {
+        heading: "Look for turns at the same time",
+        text: "The games that stay short with six are mostly those where everybody chooses, draws or bets at once. Where people take turns one by one, each extra person adds waiting.",
+      },
+      {
+        heading: "Leave time for the rules",
+        text: "The hour is for playing. Where the rules would push a first evening past it, the game says so. It helps if one of you reads them the day before.",
+      },
+      {
+        heading: "Two short games beat one long one",
+        text: "If the first turns out not to be for your group, there is still time for another.",
+      },
+    ],
+    finderLinkText: "Say what kind of evening you want, and get three games for six",
+    related: ["co-op-for-5-or-6-players", "for-7-players", "strategy-for-4-players-under-an-hour"],
+  },
+  {
+    slug: "strategy-for-4-players-under-an-hour",
+    label: "4-player strategy, under an hour",
+    title: "4-Player Strategy Board Games Under an Hour",
+    h1: "4-Player Strategy Board Games Under an Hour",
+    description:
+      "Strategy games for four that fit in a weeknight: something to plan, and over within the hour by the publisher’s own time. With ages, times and what makes each one tick.",
+    answers: { players: "4", time: "60", depth: "medium" },
+    keep: ({ evenings, depths }) =>
+      evenings[0] !== "together" && evenings[0] !== "party" && depths[0] === "medium",
+    lead: "For four people who want to think, with an hour to do it, start with",
+    intro: ({ suitable }) =>
+      `These sit between a family game and a whole evening: enough to plan that a second game goes differently, and over within the hour. We have ${suitable} of them, and here are the first to look at.`,
+    groups: [
+      { heading: "40 minutes or less", keep: ({ game }) => game.maxMinutes! <= 40, most: 6 },
+      { heading: "Up to an hour", keep: everyMatch, most: 7 },
+    ],
+    advice: [
+      {
+        heading: "The first game takes longer",
+        text: "Publishers’ times are for people who know the rules. For a first evening with a game from the second list, keep an hour and a half free.",
+      },
+      {
+        heading: "Decide how much you want to fight",
+        text: "In some of these everybody builds their own thing and you compare at the end. In others you take what a friend needed. Neither is better, but four people should agree on it beforehand.",
+      },
+      {
+        heading: "One that also plays with two or three",
+        text: "Somebody will cancel. The number of players beside each game shows which ones don’t mind.",
+      },
+    ],
+    finderLinkText: "Say what kind of evening you want, and get three for four players",
+    related: ["deep-games-under-2-hours", "for-6-players-under-an-hour", "rules-in-5-minutes"],
+  },
+  {
+    slug: "deep-games-under-2-hours",
+    label: "Deep games under 2 hours",
+    title: "Deep Strategy Board Games You Can Finish in 2 Hours",
+    h1: "Deep Strategy Board Games You Can Finish in 2 Hours",
+    description:
+      "Heavy games that don’t eat the whole evening. For each one, see with how many players it stays within two hours by the publisher’s own time, and what makes it deep.",
+    answers: { time: "120", depth: "deep", players: "4" },
+    tables: DEEP_TABLES,
+    // A campaign isn't finished in one evening
+    keep: ({ tags }) => !tags.includes("campaign"),
+    startsWith: ({ depths }) => depths[0] === "deep",
+    lead: "For a deep game with four that ends within two hours, start with",
+    intro: () =>
+      "That is the playing time once you know the game. A first evening with any of these takes much longer. The last column shows with how many people each one works and stays within two hours, because one player more can add half an hour.",
+    column: { label: "Within 2 hours with", text: withinTwoHours },
+    hidesFirstTime: true,
+    groups: [
+      { heading: "Deep, and done in two hours", keep: ({ game }) => game.depths[0] === "deep" },
+      {
+        heading: "One step lighter",
+        text: "Still plenty to plan, with less to learn first.",
+        keep: ({ game }) => game.depths[0] !== "deep",
+        most: 4,
+      },
+    ],
+    advice: [
+      {
+        heading: "Keep the first evening free",
+        text: "A deep game needs explaining, and the first rounds go slowly. Plan for about twice the time on the box, or watch a video of the rules beforehand and play the first half as practice.",
+      },
+      {
+        heading: "Fewer people, same depth",
+        text: "Most of these lose nothing with two or three, and end sooner. If two hours is a hard limit, that helps more than looking for a shorter game.",
+      },
+      {
+        heading: "Play one of them often",
+        text: "The time comes down with every game, and so does the time spent looking things up. One deep game that you know well fits into an evening more easily than five that you half know.",
+      },
+    ],
+    finderLinkText: "Say how many of you play, and get three deep games",
+    related: ["strategy-for-4-players-under-an-hour", "rules-in-5-minutes"],
+  },
+  {
+    slug: "rules-in-5-minutes",
+    label: "Rules in 5 minutes",
+    title: "Board Games with Rules You Can Read in 5 Minutes",
+    h1: "Board Games with Rules You Can Read in 5 Minutes",
+    description:
+      "We counted the words in the rulebooks. These games have rules that an adult reads in about five minutes or less, sorted from the shortest, with players, time and age.",
+    answers: { depth: "easy" },
+    tables: [{}],
+    keep: isShortRulebook,
+    byRules: true,
+    lead: "For a game that you can open and play almost at once, start with",
+    intro: ({ suitable }) =>
+      `“Easy to learn” is on many boxes, so we counted words instead. We have ${suitable} games for which what a new group has to read takes about five minutes or less, at the average adult’s reading speed.`,
+    column: {
+      label: "Rules to read",
+      text: rulesText,
+    },
+    groups: [
+      { heading: "For a group", keep: ({ game }) => game.maxPlayers > 2 },
+      { heading: "For two", keep: ({ game }) => game.maxPlayers === 2 },
+    ],
+    advice: [
+      {
+        heading: "One person reads, the others don’t",
+        text: "Even short rules are dull when they’re read aloud. Let one person read them alone while the others fetch drinks, and then explain them while pointing at the parts.",
+      },
+      {
+        heading: "Say first how you win",
+        text: "People understand a rule better when they know what it’s for. Start with the goal, then what you do on a turn, and leave the exceptions until they come up.",
+      },
+      {
+        heading: "Short rules don’t mean a shallow game",
+        text: "Some of the shortest rulebooks belong to games that people play for years. What they save you is the first half hour.",
+      },
+      {
+        heading: "A game that isn’t here may still be short",
+        text: "We could count only rulebooks that their publishers let a computer read, so some simple games are missing.",
+      },
+    ],
+    finderLinkText: "Say how many of you play, and get three games that are easy to learn",
+    related: ["for-8-year-olds-and-adults", "for-10-or-more-people", "strategy-for-4-players-under-an-hour"],
+  },
+];
