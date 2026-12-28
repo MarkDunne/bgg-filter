@@ -86,15 +86,17 @@ test("the texts name no game, and nothing comes from BoardGameGeek", () => {
   const allowed = new RegExp(
     `^(next(/.*)?|react|lucide-react|${[
       "@/data/finder-games.json",
-      "@/components/(finder-link|own-list|plain-header|question-page-tracking)",
+      "@/components/(finder-link|own-list|plain-footer|plain-header|question-page-tracking)",
       "@/lib/(analytics|evening-finder|og-image|own-lists|site|slugify|utils)",
-      "\\./(evening-finder\\.ts|game-page-link)",
+      "\\./(about-link|evening-finder\\.ts|game-page-link)",
     ].join("|")})$`
   );
   const files = [
     "./own-lists.ts",
     "../components/own-list.tsx",
     "../components/plain-header.tsx",
+    "../components/plain-footer.tsx",
+    "../components/about-link.tsx",
     "../components/game-page-link.tsx",
     "../components/finder-link.tsx",
     "../app/board-games/[slug]/page.tsx",
