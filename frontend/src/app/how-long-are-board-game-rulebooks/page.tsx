@@ -1,8 +1,8 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import RULEBOOKS from "@/data/rulebooks.json";
 import { FinderLink } from "@/components/finder-link";
+import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
 import { RulebookChart } from "@/components/rulebook-chart";
 import { RulebookTable } from "@/components/rulebook-table";
@@ -16,6 +16,7 @@ import {
   WORDS_PER_MINUTE,
   type Rulebook,
 } from "@/lib/rulebooks";
+import { OWN_LISTS_PATH } from "@/lib/own-lists";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const ROWS = sortRows((RULEBOOKS as Rulebook[]).map(toRow), "words", true);
@@ -76,21 +77,7 @@ export default function RulebooksPage() {
       />
       <PageViewed page="rulebooks" totalGames={ROWS.length} />
 
-      <header className="mb-6">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Link
-            href="/"
-            prefetch={false} // It would load every game
-            className="font-display text-sm font-semibold text-foreground transition-colors hover:text-primary"
-          >
-            {SITE_NAME}
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="font-medium text-foreground/80">Rulebooks</span>
-        </nav>
-        <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-          {H1}
-        </h1>
+      <PlainHeader crumbs={[{ text: "Rulebooks" }]} h1={H1}>
         <p className="mt-2 leading-relaxed text-foreground/90">
           {FINDING} The rules for a first mission of Mission Deep Sea take about{" "}
           {wholeMinutes(DEEP_SEA.readMinutes)} minutes to read, and its rulebook says that the first
@@ -100,7 +87,7 @@ export default function RulebooksPage() {
           The median reading time is {middleMinutes} minutes, and the median share of the playing time
           is {middleShare}. An AI counted the words.
         </p>
-      </header>
+      </PlainHeader>
 
       <main className="space-y-8">
         <RulebookChart rows={ROWS} summary={FINDING} />
@@ -150,6 +137,11 @@ export default function RulebooksPage() {
           <FinderLink location="rulebooks_page" className={LINK_STYLE}>
             What board game should I play?
           </FinderLink>
+        </p>
+        <p className="text-lg">
+          <Link href={`${OWN_LISTS_PATH}/rules-in-5-minutes`} prefetch={false} className={LINK_STYLE}>
+            Board games with rules you can read in 5 minutes
+          </Link>
         </p>
       </main>
     </div>

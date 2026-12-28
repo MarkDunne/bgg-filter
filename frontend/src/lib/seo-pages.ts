@@ -1,8 +1,9 @@
 import { Filters } from "@/types/game";
-import { ALL_GAMES, slugify } from "./games";
+import { ALL_GAMES } from "./games";
 import { GUIDED_PAGES } from "./list-guides";
 import { pickForPage, type OpeningPick } from "./openings";
 import { QUESTION_PAGES, TOP_GAMES, type ListGuide } from "./question-pages";
+import { slugify } from "./slugify";
 
 export interface LandingPageConfig {
   path: string;

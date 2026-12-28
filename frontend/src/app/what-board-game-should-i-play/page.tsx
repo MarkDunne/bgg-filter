@@ -1,9 +1,9 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import FINDER_GAMES from "@/data/finder-games.json";
 import { EveningFinder } from "@/components/evening-finder";
 import { FinderPageView } from "@/components/finder-page-view";
+import { PlainHeader } from "@/components/plain-header";
 import {
   ageText,
   Answers,
@@ -13,6 +13,7 @@ import {
   playersText,
   timeText,
 } from "@/lib/evening-finder";
+import { OWN_LIST_PAGES, ownListPath } from "@/lib/own-lists";
 import { FINDER_PATH, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const GAMES = FINDER_GAMES as FinderGame[];
@@ -84,25 +85,15 @@ export default function FinderPage() {
       />
       <FinderPageView />
 
-      <header className="mb-5">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Link
-            href="/"
-            prefetch={false}
-            className="font-display text-sm font-semibold text-foreground transition-colors hover:text-primary"
-          >
-            {SITE_NAME}
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="font-medium text-foreground/80">What should we play?</span>
-        </nav>
-        <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-          What board game should I play?
-        </h1>
+      <PlainHeader
+        crumbs={[{ text: "What should we play?" }]}
+        h1="What board game should I play?"
+        className="mb-5"
+      >
         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
           Tell us about your table and get three games that suit it, with the reasons.
         </p>
-      </header>
+      </PlainHeader>
 
       <main>
         <noscript>
@@ -152,6 +143,26 @@ export default function FinderPage() {
               </section>
             ))}
           </div>
+        </section>
+
+        <section className="mt-12 border-t pt-10">
+          <h2 className="font-display text-2xl font-bold tracking-tight">Lists for one question</h2>
+          <p className="mt-2 max-w-2xl leading-relaxed text-foreground/90">
+            Each answers a question that people often ask, from the same facts as the finder.
+          </p>
+          <ul className="mt-3 grid gap-x-10 sm:grid-cols-2">
+            {OWN_LIST_PAGES.map((page) => (
+              <li key={page.slug}>
+                <Link
+                  href={ownListPath(page)}
+                  prefetch={false}
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {page.h1}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section id="facts" className="mt-12 border-t pt-10">

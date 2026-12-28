@@ -59,6 +59,15 @@ When fewer than three games fit, the picks that miss something come nearest firs
 
 `node --test "src/**/*.test.ts"` tries every combination of answers.
 
+## Lists on our own data
+
+The pages under `/board-games/` each answer one question with a list, such as "Board Games for 8 Players". They run on the same facts as the finder and on its rules: `src/lib/own-lists.ts` says for each page which answers it stands for, how its games are grouped, and its texts. **Nothing on them comes from BoardGameGeek**, so they use `PlainHeader` and not `PageHeader` or `SeoFooter`, and a test checks their imports.
+
+- To add a page, add an entry to `OWN_LIST_PAGES`. Its address, sharing picture, place in the sitemap and link on the finder's page follow. Give it to at least one other page as `related`.
+- Add one only for a question that people demonstrably ask, and only if our games answer it well. The tests ask for at least 8 games (`FEWEST_GAMES`), and at most 60% of them shared with any other page.
+- The texts name no game and give no number that isn't worked out, because the facts change. Where a text says something about the whole list, `own-lists.test.ts` holds the list to it.
+- `line`, `why` and `tableNotes` come from the game's own entry, so correct them there.
+
 ## A/B tests
 
 A test shows each visitor one of two versions and records which one they saw. None is running unless its key is `true` in `src/lib/experiments.ts`.

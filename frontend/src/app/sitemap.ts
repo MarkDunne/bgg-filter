@@ -2,6 +2,7 @@ import { MetadataRoute } from "next";
 import { FINDER_PATH, SITE_URL } from "@/lib/site";
 import { DATASET_META } from "@/lib/games";
 import { ALL_LANDING_PAGES } from "@/lib/seo-pages";
+import { OWN_LIST_PAGES, ownListPath } from "@/lib/own-lists";
 import { RULEBOOKS_PATH } from "@/lib/rulebooks";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -15,6 +16,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1.0,
     },
     { url: `${SITE_URL}${FINDER_PATH}`, changeFrequency: "monthly", priority: 0.9 },
+    ...OWN_LIST_PAGES.map((page) => ({
+      url: `${SITE_URL}${ownListPath(page)}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
     ...ALL_LANDING_PAGES.map((page) => ({
       url: `${SITE_URL}${page.path}`,
       lastModified,

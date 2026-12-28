@@ -273,7 +273,7 @@ export function depthText({ depths }: FinderGame): string {
   return depths.includes("deep") ? "fairly deep" : "fairly easy";
 }
 
-function readingMinutes(words: number): number {
+export function readingMinutes(words: number): number {
   return Math.max(1, Math.round(words / READING_WORDS_PER_MINUTE));
 }
 
