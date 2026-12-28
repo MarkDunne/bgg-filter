@@ -11,6 +11,7 @@ import {
   findGames,
   FinderGame,
   playersText,
+  QUESTIONS,
   timeText,
 } from "@/lib/evening-finder";
 import { OWN_LIST_PAGES, ownListPath } from "@/lib/own-lists";
@@ -75,8 +76,15 @@ const breadcrumbs = {
   ],
 };
 
+const LINK_EXAMPLE = `${FINDER_PATH}${answersToAddress({ players: "2", time: "120", depth: "deep" })}`;
+
+interface FinderPageProps {
+  /** Only from answered/page.tsx. The plain address has none, so it stays a static page. */
+  served?: string;
+}
+
 // Links to the home page aren't prefetched: that would load its 2 MB of game data here.
-export default function FinderPage() {
+export default function FinderPage({ served }: FinderPageProps) {
   return (
     <div className="container mx-auto min-h-screen max-w-6xl px-3.5 py-5 sm:px-6 sm:py-8">
       <script
@@ -99,10 +107,14 @@ export default function FinderPage() {
         <noscript>
           <p className="mb-5 rounded-lg border bg-card p-4 leading-relaxed">
             The questions need JavaScript, which is off in your browser. Eight common tables are
-            answered below.
+            answered below, and you can{" "}
+            <a href="#answers-in-the-address" className="underline underline-offset-2">
+              write your answers into the address
+            </a>{" "}
+            instead.
           </p>
         </noscript>
-        <EveningFinder location="finder_page" keepInAddress />
+        <EveningFinder location="finder_page" keepInAddress served={served} />
 
         <section className="mt-14 border-t pt-10">
           <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
@@ -203,6 +215,40 @@ export default function FinderPage() {
               &ldquo;Surprise me&rdquo; adds some luck.
             </p>
           </div>
+        </section>
+
+        <section id="answers-in-the-address" className="mt-12 border-t pt-10">
+          <h2 className="font-display text-2xl font-bold tracking-tight">
+            Link straight to three games
+          </h2>
+          <p className="mt-2 max-w-2xl leading-relaxed text-foreground/90">
+            This page keeps your answers in its address. Send that address to your friends, or write
+            one yourself, and it opens with the three games for that table. It can hold one of these
+            answers or several:
+          </p>
+          <dl className="mt-4 max-w-2xl space-y-2 leading-relaxed text-foreground/90">
+            {QUESTIONS.map(({ id, text, options }) => (
+              <div key={id}>
+                <dt className="inline font-semibold">{text}</dt>{" "}
+                <dd className="inline">
+                  <code className="text-sm">{id}=</code>{" "}
+                  {options
+                    .map(({ value, label }) => (value === label ? value : `${value} (${label})`))
+                    .join(", ")}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 max-w-2xl leading-relaxed text-foreground/90">
+            For example, two people with two hours who like a deep game:{" "}
+            <a
+              href={LINK_EXAMPLE}
+              className="break-words font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {SITE_URL}
+              {LINK_EXAMPLE}
+            </a>
+          </p>
         </section>
       </main>
 

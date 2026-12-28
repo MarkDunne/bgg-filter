@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   answersFromAddress,
+  answersText,
   answersToAddress,
   EXTRA_QUESTIONS,
   DRAWS,
@@ -417,6 +418,16 @@ test("answers survive the address, and anything else in it is ignored", () => {
     assert.equal(answersFromAddress(address).draw, undefined);
   }
   assert.equal(answersToAddress({}), "");
+});
+
+test("the answers read as words", () => {
+  assert.equal(
+    answersText({ players: "2", time: "120", evening: "party", depth: "deep", youngest: "8" }),
+    "2 players · 2 hours · Laugh a lot · The deeper the better · Youngest is 8"
+  );
+  assert.equal(answersText({ players: "1" }), "1 player");
+  assert.equal(answersText({ players: "10", youngest: "adult" }), "10+ players · All adults");
+  assert.equal(answersText({}), "");
 });
 
 test("above a list, the finder asks three questions that the page hasn't answered", () => {

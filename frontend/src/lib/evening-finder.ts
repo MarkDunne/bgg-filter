@@ -163,7 +163,7 @@ export const EXTRA_QUESTIONS: Question[] = [
   },
 ];
 
-const QUESTIONS = [...MAIN_QUESTIONS, ...EXTRA_QUESTIONS];
+export const QUESTIONS = [...MAIN_QUESTIONS, ...EXTRA_QUESTIONS];
 
 /** Reads answers from an address, ignoring anything that isn't one of the options. */
 export function answersFromAddress(search: string): Answers {
@@ -194,6 +194,17 @@ export function answersToAddress(answers: Answers): string {
   if (answers.draw) params.set("draw", String(answers.draw));
   const query = params.toString();
   return query ? `?${query}` : "";
+}
+
+/** The answers in words: "2 players · 2 hours · The deeper the better". */
+export function answersText(answers: Answers): string {
+  return QUESTIONS.flatMap(({ id, options }) => {
+    const option = options.find(({ value }) => value === answers[id]);
+    if (!option) return [];
+    if (id === "players") return `${option.label} ${option.value === "1" ? "player" : "players"}`;
+    if (id === "youngest" && option.value !== "adult") return `Youngest is ${option.label}`;
+    return option.label;
+  }).join(" · ");
 }
 
 // ---------------------------------------------------------------- Games put aside

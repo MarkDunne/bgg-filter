@@ -30,6 +30,7 @@ import {
   ageText,
   Answers,
   answersFromAddress,
+  answersText,
   answersToAddress,
   awardText,
   countAnswers,
@@ -81,18 +82,28 @@ interface EveningFinderProps {
    * whose address already means something else, like the home page.
    */
   keepInAddress?: boolean;
+  /**
+   * With `keepInAddress`: the answers that the server found in the address, as `answersToAddress`
+   * writes them. The served page then holds their games, and the browser has nothing to change.
+   */
+  served?: string;
   /** Asks fewer questions and shows only the three games, for a page with a list of its own. */
   short?: ShortFinder;
 }
 
 const NOTHING: Answers = {};
 
-export function EveningFinder({ location, keepInAddress = false, short }: EveningFinderProps) {
-  // The served page has no answers in it. A shared address fills them in once the page is awake.
+export function EveningFinder({
+  location,
+  keepInAddress = false,
+  served = "",
+  short,
+}: EveningFinderProps) {
+  // The browser has the last word, because the page for the plain address can stand at a filled-in one.
   const shared = useSyncExternalStore(
     neverChanges,
-    () => (keepInAddress ? window.location.search : ""),
-    () => ""
+    () => (keepInAddress ? answersToAddress(answersFromAddress(window.location.search)) : ""),
+    () => served
   );
   const [chosen, setChosen] = useState<Answers | null>(null);
   const given = short?.given ?? NOTHING;
@@ -351,6 +362,10 @@ export function EveningFinder({ location, keepInAddress = false, short }: Evenin
             </button>
           )}
         </div>
+
+        {keepInAddress && asked > 0 && (
+          <p className="mt-1 text-sm font-medium sm:text-base">Your answers: {answersText(answers)}</p>
+        )}
 
         {isSurprise && (
           <button
