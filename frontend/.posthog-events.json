@@ -198,5 +198,10 @@
     "event_name": "rulebook_table_sorted",
     "description": "User sorts the table of rulebook lengths (properties: sort_by, descending)",
     "file_path": "src/components/rulebook-table.tsx"
+  },
+  {
+    "event_name": "robot_page_opened",
+    "description": "One of OpenAI's robots opens a page. Sent by the server, without a person (properties: robot, robot_confirmed, page_path, page_status, finder_answers)",
+    "file_path": "src/proxy.ts"
   }
 ]
