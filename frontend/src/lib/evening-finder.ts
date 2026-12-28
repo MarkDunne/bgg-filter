@@ -273,7 +273,7 @@ export function depthText({ depths }: FinderGame): string {
   return depths.includes("deep") ? "fairly deep" : "fairly easy";
 }
 
-function readingMinutes(words: number): number {
+export function readingMinutes(words: number): number {
   return Math.max(1, Math.round(words / READING_WORDS_PER_MINUTE));
 }
 
@@ -711,7 +711,7 @@ function suitsYoungest({ game, missedOn }: Match): boolean {
 }
 
 /** "Codenames" and "Codenames: Duet" are one family, and so are "Splendor" and "Splendor Duel". */
-function sameFamily(a: FinderGame, b: FinderGame): boolean {
+export function sameFamily(a: FinderGame, b: FinderGame): boolean {
   const words = (name: string) =>
     name.split(":")[0].replace(/^The /, "").replace(/[^\p{L}\d ]/gu, "").toLowerCase() + " ";
   const [first, second] = [words(a.name), words(b.name)];

@@ -46,14 +46,6 @@ export const ALL_MECHANICS: string[] = Array.from(
   new Set(ALL_GAMES.flatMap((g) => g.mechanics))
 ).sort();
 
-export function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
 export function formatUpdatedDate(isoDate: string): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return isoDate;
