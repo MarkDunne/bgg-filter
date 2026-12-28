@@ -217,8 +217,9 @@ export default function FirstPlayersPage() {
           <p>
             <strong className="font-semibold">Games:</strong> {RULES.length} from award lists, buying
             guides and this site&apos;s own ranking, counted in December 2026. They are mostly hobby
-            games, not a sample of all board games. Publishers whose terms or sites seem to bar programs
-            were left out, so several big ones are missing.
+            games, not a sample of all board games. Several big publishers are
+            missing because their terms or sites seem to bar programs. A few of the games counted turned
+            out later to come from publishers with such terms.
           </p>
           <p>
             <strong className="font-semibold">Other games could give other numbers:</strong> in the 62
