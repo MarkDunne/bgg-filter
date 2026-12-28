@@ -133,7 +133,7 @@
   {"name": "Res Arcana", "way": "pick", "rulebook": "https://sandcastle-games.com/assets/PDFs/ResArcanaRulesEN20201003.pdf", "page": 4},
   {"name": "Return to Dark Tower", "way": "pick", "rulebook": "https://restorationgames.com/wp-content/uploads/2023/10/RtDT_Rulebook-v2-web.pdf", "page": 6},
   {"name": "Rococo", "way": "pick", "rulebook": "https://www.malz-spiele.de/files/Rokoko_Rules_GB.pdf", "page": 2},
-  {"name": "Root", "way": "silent", "rulebook": "https://cdn.shopify.com/s/files/1/0106/0162/7706/files/Root_Base_Learn_to_Play_web_Oct_15_2020.pdf", "page": 4},
+  {"name": "Root", "way": "chance", "rulebook": "https://cdn.shopify.com/s/files/1/0106/0162/7706/files/Root_Base_Law_Oct_2025.pdf", "page": 5},
   {"name": "Sagrada", "way": "chance", "rulebook": "https://cdn.shopify.com/s/files/1/2319/3985/files/Sagrada-Rule-Book.pdf", "page": 2},
   {"name": "Saint Petersburg", "way": "chance", "rulebook": "https://www.hans-im-glueck.de/wp-content/uploads/2026/06/SanktPeter_rulebook_EN_f3.pdf", "page": 3},
   {"name": "Seasons", "way": "youngest", "rulebook": "https://cdn.svc.asmodee.net/production-libelludv2/uploads/2026/08/SEASONS_RULES_EN_compressed.pdf", "page": 5},

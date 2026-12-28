@@ -211,13 +211,14 @@ export default function FirstPlayersPage() {
             has checked it. It answered for 143 of the rulebooks twice, the second time without seeing
             its first answers, and 134 of the answers matched. The other nine were settled by the written
             rule for counting. The remaining 31 have one answer. A last look at 33 rulebooks, 30 of them
-            drawn at random, found no clear mistake, but there may be a few.
+            drawn at random, found no clear mistake. A later check found one, in Root, which is corrected
+            here. There may be a few more.
           </p>
           <p>
             <strong className="font-semibold">Games:</strong> {RULES.length} from award lists, buying
             guides and this site&apos;s own ranking, counted in December 2026. They are mostly hobby
-            games, not a sample of all board games. Several big publishers are missing, such as Hasbro,
-            Ravensburger and Days of Wonder, because their sites don&apos;t allow automatic reading.
+            games, not a sample of all board games. Publishers whose terms or sites seem to bar programs
+            were left out, so several big ones are missing.
           </p>
           <p>
             <strong className="font-semibold">Other games could give other numbers:</strong> in the 62
