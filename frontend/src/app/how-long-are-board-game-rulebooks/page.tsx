@@ -17,6 +17,7 @@ import {
   WORDS_PER_MINUTE,
   type Rulebook,
 } from "@/lib/rulebooks";
+import { FIRST_PLAYERS_PATH } from "@/lib/first-players";
 import { OWN_LISTS_PATH } from "@/lib/own-lists";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -142,6 +143,11 @@ export default function RulebooksPage() {
         <p className="text-lg">
           <Link href={`${OWN_LISTS_PATH}/rules-in-5-minutes`} prefetch={false} className={LINK_STYLE}>
             Board games with rules you can read in 5 minutes
+          </Link>
+        </p>
+        <p className="text-lg">
+          <Link href={FIRST_PLAYERS_PATH} prefetch={false} className={LINK_STYLE}>
+            Who goes first in board games?
           </Link>
         </p>
       </main>
