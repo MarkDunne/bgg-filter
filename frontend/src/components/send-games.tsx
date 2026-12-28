@@ -42,7 +42,8 @@ export function SendGames({ answers, games }: SendGamesProps) {
         return;
       } catch (error) {
         report("finder_send_cancelled", "menu");
-        if ((error as Error).name === "AbortError") return;
+        // Closed by the visitor, or a second tap while the menu is opening
+        if (["AbortError", "InvalidStateError"].includes((error as Error).name)) return;
       }
     }
     try {
