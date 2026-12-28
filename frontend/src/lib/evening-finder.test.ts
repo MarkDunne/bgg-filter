@@ -221,7 +221,8 @@ test("when nothing fits a deep table, the picks are the nearest and not light ga
   for (const game of [...hour, ...short, ...shortTogether, ...laughing, ...withChild]) {
     assert.notEqual(game.depths[0], "easy", game.name);
   }
-  assert.equal(shortTogether[0].name, "Marvel Champions: The Card Game");
+  // Bomb Busters fits the time. Marvel Champions can take twice as long, so it comes after it.
+  assert.deepEqual(shortTogether.slice(0, 2).map(({ name }) => name), ["Bomb Busters", "Marvel Champions: The Card Game"]);
   // Nobody told us how long Dune: Imperium takes, but it is no game for twenty minutes.
   const quick = pick({ players: "3", time: "20" });
   assert.ok(quick.every(({ name }) => name !== "Dune: Imperium"));
@@ -336,6 +337,8 @@ test("a time per player counts everyone at the table", () => {
     findGames([findGame("Agricola")], { players, time: "60" }).picks[0].misses.length;
   assert.equal(agricola("2"), 0);
   assert.equal(agricola("4"), 1);
+  // The edition on sale takes four at most.
+  assert.equal(playersText(findGame("Agricola")), "1–4 players");
 });
 
 test("a table counts on its own part of a wide range, and a full one on the top of it", () => {
@@ -355,7 +358,9 @@ test("a table counts on its own part of a wide range, and a full one on the top 
       assert.notEqual(names({ players: "6", time: "120", evening, depth })[0], "Eclipse: Second Dawn for the Galaxy");
       assert.ok(!names({ players: "4", time: "60", evening, depth }).includes("Brass: Birmingham"), `${evening} ${depth}`);
       for (const players of ["8", "9", "10"]) {
-        assert.notEqual(names({ players, time: "45", evening, depth })[0], "Blood on the Clocktower");
+        for (const time of ["45", "60"]) {
+          assert.notEqual(names({ players, time, evening, depth })[0], "Blood on the Clocktower");
+        }
       }
     }
   }
@@ -384,7 +389,7 @@ test("no reason promises rules in a minute", () => {
 });
 
 test("missing facts read as not known", () => {
-  assert.equal(timeText(findGame("Everdell")), "time not known");
+  assert.equal(timeText(findGame("Dune: Imperium")), "time not known");
   assert.equal(rulesText(findGame("Azul")), "length not known");
 });
 

@@ -481,6 +481,9 @@ const TOO_YOUNG = 15;
 /** Where we don't know the age on the box, the game ranks as if it said this, as many easy games do. */
 const USUAL_AGE = 8;
 
+/** For a game that needs twice the time that people have, so that it is never close. */
+const TWICE_THE_TIME = 2.2;
+
 /** For each person beyond the number that a game was made for, when it already counts as too thin there. */
 const ONE_TOO_MANY = 1;
 
@@ -603,7 +606,7 @@ function match(game: FinderGame, answers: Answers): Match | null {
         const needed = Math.max(low > limit ? high : likely, game.depths[0] === "deep" ? LONGER_THAN.deep : 0);
         const over = Math.max(needed / limit - 1, 0);
         const perhapsOver = Math.max(high - Math.max(needed, limit), 0) / limit;
-        distance += 1 + over * 1.8 + perhapsOver / 2;
+        distance += 1 + over * TWICE_THE_TIME + perhapsOver / 2;
       }
       // A large group, or one that came to laugh, plays a short party game again and again.
       const playsAgain =
