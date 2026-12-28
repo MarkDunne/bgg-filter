@@ -93,6 +93,13 @@ export const WRONG_EXAMPLES: Record<string, ReadonlyMap<number, string>> = {
   "Take That": new Map([
     [182028, "Through the Ages"], // You build a civilization, and attacks are one small part
     [25613, "Through the Ages"], // The older edition
+    [316554, "Dune: Imperium"], // You send agents out and build a deck. The same goes for its cards
+    [167791, "Terraforming Mars"], // You make a planet fit to live on, and few cards hurt anyone
+    [187645, "Star Wars: Rebellion"], // One side hunts for the other's hidden base
+    [421006, "The Lord of the Rings: Duel for Middle-earth"], // You draft cards from a shared row
+    [169786, "Scythe"], // You build an economy, and fight a few times at most
+    [36218, "Dominion"], // You build a deck, and in many games nobody has an attack
+    [209418, "Dominion"], // The newer edition
   ]),
 };
 
@@ -103,7 +110,7 @@ export const NEEDS_ANOTHER_BOX: ReadonlyMap<number, string> = new Map([
   [121288, "Dixit: Journey"], // Now sold as cards alone, for use with Dixit
   [295564, "Unmatched Game System"], // The whole series, and no box of its own
   [366161, "Wingspan Asia"], // Enough for two. More players need Wingspan
-  [77423, "The Lord of the Rings: The Card Game"], // Enough for two. More need a second copy
+  [77423, "The Lord of the Rings: The Card Game"], // The box of 2011, enough for two. The revised one seats four
   [243, "Advanced Squad Leader"], // A rulebook, to use with a module that has the maps and counters
   [463, "Magic: The Gathering"], // Each player brings a deck
   [387866, "Star Wars: Unlimited"], // The same. A starter box has two
@@ -141,8 +148,9 @@ const isOneEvening: Fits = (game) =>
 function fewPlayersNote({ max_players, recommendedwith }: Game): string | undefined {
   if (max_players === 1) return "one player only";
   if (max_players === 2) return "two players only";
-  const isOnlyForTwo = recommendedwith.length > 0 && recommendedwith.every((count) => count === 2);
-  return isOnlyForTwo ? "best with two players" : undefined;
+  if (recommendedwith.length === 0 || recommendedwith.some((count) => count > 2)) return undefined;
+  if (!recommendedwith.includes(2)) return "best with one player";
+  return recommendedwith.includes(1) ? "best with one or two players" : "best with two players";
 }
 
 /** BoardGameGeek gives a playing time of 0 where it has none. */
@@ -226,7 +234,7 @@ export function pickGames(
 
   let praise = "is highly rated";
   if (best === ranked[0]) praise = "is the best rated";
-  else if (isInTopFew(best)) praise = "is among the five best rated";
+  else if (isInTopFew(best)) praise = "is among the five best rated here";
   const isLong = best.playing_time >= LONG_GAME;
   if (isLong) praise += `, but can take ${hoursOf(best.playing_time)}`;
 

@@ -57,6 +57,16 @@ interface FilterControlsProps {
   totalCount: number;
 }
 
+/**
+ * The filters stand in one row from `xl` on. Each column has the width, in pixels at 1,280, that
+ * its usual texts need: search, tier, players, time, year, category, mechanic and sorting.
+ */
+const ONE_ROW =
+  "xl:grid-cols-[minmax(0,168fr)_minmax(0,164fr)_minmax(0,134fr)_minmax(0,112fr)_minmax(0,102fr)_minmax(0,105fr)_minmax(0,105fr)_minmax(0,226fr)]";
+
+/** From `lg` on, the text of a select has as much room as that of the category beside it. */
+const SELECT_STYLE = "w-full h-9 bg-background/60 lg:gap-1 lg:px-2.5";
+
 function GameCount({
   count,
   total,
@@ -230,11 +240,13 @@ export function FilterControls({
       </div>
 
       {/* Row 2: Main controls */}
-      <div className="max-sm:contents grid sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-10 gap-3 items-end">
+      <div
+        className={cn("max-sm:contents grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end", ONE_ROW)}
+      >
         {/* Search */}
         <div
           ref={searchBarRef}
-          className="max-sm:sticky top-0 max-sm:z-20 max-sm:-mx-3.5 max-sm:-my-2 max-sm:px-3.5 max-sm:py-2 max-sm:bg-background flex gap-2 xl:col-span-2"
+          className="max-sm:sticky top-0 max-sm:z-20 max-sm:-mx-3.5 max-sm:-my-2 max-sm:px-3.5 max-sm:py-2 max-sm:bg-background flex gap-2"
         >
           <div className="flex-1 min-w-0 space-y-1">
             <label
@@ -312,7 +324,7 @@ export function FilterControls({
                 onTrack("filter_applied", { filter_type: "pareto", filter_value: value });
               }}
             >
-              <SelectTrigger className="w-full h-9 bg-background/60" aria-labelledby="pareto-label">
+              <SelectTrigger className={SELECT_STYLE} aria-labelledby="pareto-label">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -377,7 +389,7 @@ export function FilterControls({
                 onTrack("player_count_filtered", { player_count: playerCount });
               }}
             >
-              <SelectTrigger className="w-full h-9 bg-background/60" aria-labelledby="players-label">
+              <SelectTrigger className={SELECT_STYLE} aria-labelledby="players-label">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -407,7 +419,7 @@ export function FilterControls({
                 });
               }}
             >
-              <SelectTrigger className="w-full h-9 bg-background/60" aria-labelledby="time-label">
+              <SelectTrigger className={SELECT_STYLE} aria-labelledby="time-label">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -436,7 +448,7 @@ export function FilterControls({
                 });
               }}
             >
-              <SelectTrigger className="w-full h-9 bg-background/60" aria-labelledby="year-label">
+              <SelectTrigger className={SELECT_STYLE} aria-labelledby="year-label">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -494,7 +506,7 @@ export function FilterControls({
           </div>
 
           {/* Sort */}
-          <div className="max-sm:col-span-full xl:col-span-2 space-y-1">
+          <div className="max-sm:col-span-full space-y-1">
             <label id="sort-label" className="text-xs font-medium text-muted-foreground">
               Sort By
             </label>
@@ -507,7 +519,7 @@ export function FilterControls({
                 onTrack("sort_changed", { sort_by: sortBy, sort_order: sortOrder });
               }}
             >
-              <SelectTrigger className="w-full h-9 bg-background/60" aria-labelledby="sort-label">
+              <SelectTrigger className={SELECT_STYLE} aria-labelledby="sort-label">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

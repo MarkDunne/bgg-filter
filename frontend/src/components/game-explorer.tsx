@@ -357,7 +357,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     handlePin,
     handleMobileClick,
     handleScatterClick,
-  } = useGameSelection(displayedGames);
+  } = useGameSelection(displayedGames, tableBoxRef);
 
   const activeGame = useMemo(
     () => displayedGames.find((g) => g.id === activeGameId) ?? null,

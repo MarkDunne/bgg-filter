@@ -57,7 +57,10 @@ export function RulebookTable({ rows }: { rows: RulebookRow[] }) {
                     onClick={() => sortBy(key)}
                     className={cn(
                       "flex min-h-12 w-full cursor-pointer items-center gap-0.5 leading-tight hover:text-foreground",
-                      key === "name" ? "pl-3 text-left sm:pl-4" : "justify-end pr-2 text-right sm:pr-4",
+                      // On phones the arrow stands under the word, which has no room beside it
+                      key === "name"
+                        ? "pl-3 text-left sm:pl-4"
+                        : "justify-end pr-2 text-right max-sm:flex-col max-sm:items-end max-sm:justify-center max-sm:gap-0 sm:pr-4",
                       isSorted && "text-foreground"
                     )}
                   >

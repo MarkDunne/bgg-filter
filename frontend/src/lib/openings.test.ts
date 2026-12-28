@@ -39,7 +39,7 @@ const listedOn = (filters: Partial<Filters>, from = games) =>
 /** What each phrase claims about a game among those that its page lists. */
 const CLAIMS: [RegExp, (game: Game, listed: Game[]) => boolean][] = [
   [/^is the best rated/, (game, all) => all.every((g) => g.bayesaverage <= game.bayesaverage)],
-  [/^is among the five/, (game, all) => all.filter((g) => g.bayesaverage > game.bayesaverage).length < 5],
+  [/^is among the five best rated here/, (game, all) => all.filter((g) => g.bayesaverage > game.bayesaverage).length < 5],
   [/can take (\d+) hours$/, (game) => game.playing_time >= 180 && game.playing_time % 60 === 0],
   [/can take over (\d+) hours$/, (game) => game.playing_time > 180],
   [/^is easy to learn/, (game) => game.complexity < 2],
@@ -54,6 +54,13 @@ const CLAIMS: [RegExp, (game: Game, listed: Game[]) => boolean][] = [
   [/fits in two hours/, (game) => game.playing_time > 90 && game.playing_time <= 120],
   [/^is highly rated|^is worth a look too$/, () => true],
 ];
+
+/** What a page for groups adds, by the numbers of players that a game with more seats is recommended for. */
+const FEW_PLAYERS: Record<string, string | undefined> = {
+  "1": "best with one player",
+  "2": "best with two players",
+  "1,2": "best with one or two players",
+};
 
 function checkClaims(filters: Partial<Filters>, from = games) {
   const listed = listedOn(filters, from);
@@ -73,8 +80,8 @@ function checkClaims(filters: Partial<Filters>, from = games) {
     const isForFew = isForGroups && most <= 2;
     assert.equal(note === "two players only", isForFew && most === 2, `${page}: ${name}`);
     assert.equal(note === "one player only", isForFew && most === 1, `${page}: ${name}`);
-    const isBestWithTwo = most > 2 && String(game.recommendedwith) === "2";
-    assert.equal(note === "best with two players", isForGroups && isBestWithTwo, `${page}: ${name}`);
+    const few = isForGroups && most > 2 ? FEW_PLAYERS[String(game.recommendedwith)] : undefined;
+    assert.equal(note?.startsWith("best with") ? note : undefined, few, `${page}: ${name}`);
   }
   return { picks, listed };
 }
@@ -193,11 +200,22 @@ test("a game for two is named to groups only as the best rated, or for want of o
   ]);
 });
 
+test("a game that seats a group but is recommended only to one or two says so", () => {
+  const note = (recommendedwith: number[], forFewPlayers = false) =>
+    pickGames([made("Best", 8, { recommendedwith })], undefined, forFewPlayers)[0].note;
+  assert.equal(note([1]), "best with one player");
+  assert.equal(note([1, 2]), "best with one or two players");
+  assert.equal(note([2]), "best with two players");
+  assert.equal(note([1, 2, 3]), undefined);
+  assert.equal(note([]), undefined); // Nobody has voted
+  assert.equal(note([1, 2], true), undefined);
+});
+
 test("a box that needs another one isn't named, even as the best rated", () => {
   const [[id, name]] = NEEDS_ANOTHER_BOX;
   const box = made(name, 9, { id, complexity: 1.5, playing_time: 30 });
   assert.deepEqual(pickGames([box]), []);
-  assert.deepEqual(pickGames([box, made("Whole", 8)]), [{ name: "Whole", says: "is among the five best rated" }]);
+  assert.deepEqual(pickGames([box, made("Whole", 8)]), [{ name: "Whole", says: "is among the five best rated here" }]);
 });
 
 test("a very long game comes last, with its time", () => {
@@ -232,7 +250,7 @@ test("on a label's page, a game with a dozen other labels gives way to one of th
   const busy = (count: number) =>
     Array.from({ length: count }, (_, i) => made(`${"ABCDEF"[i]} busy`, 8.5 - i / 100, many));
   const [first] = pickGames([...busy(4), made("Tiles", 8), ...fillers], label);
-  assert.deepEqual(first, { name: "Tiles", says: "is among the five best rated" });
+  assert.deepEqual(first, { name: "Tiles", says: "is among the five best rated here" });
   const [tooFarDown] = pickGames([...busy(6), made("Tiles", 8), ...fillers], label);
   assert.deepEqual(tooFarDown, { name: "A busy", says: "is the best rated" });
 });
