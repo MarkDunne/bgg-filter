@@ -18,6 +18,9 @@ import {
 
 export const OWN_LISTS_PATH = "/board-games";
 
+/** More than this is a catalogue, not an answer. `most` cuts the groups, and a test holds every page to it. */
+export const MOST_GAMES = 24;
+
 /** Fewer games than this make a thin page, which harms the whole site. A test holds every page to it. */
 export const FEWEST_GAMES = 8;
 
@@ -231,13 +234,13 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     startsWith: isGoodAtTable,
     lead: "With eight people, start with",
     intro: ({ suitable, all }) =>
-      `Of the ${all} games we have facts on, ${suitable} take eight and still work. Most of them are quick, because long turns and eight people don’t go together. Choose first how you want to sit: in two teams, or everybody together. If more people may come, look at the third list.`,
+      `Of the ${all} games we have facts on, ${suitable} take eight and still work. Most of them are quick, because long turns and eight people don’t go together. Choose first how you want to sit: in two teams, or everybody together. These are the ones to look at first. If more people may come, look at the third list.`,
     groups: [
-      { heading: "In two teams", keep: (m) => tagged("teams")(m) && isGoodAtTable(m) && m.game.maxPlayers < 10 },
+      { heading: "In two teams", keep: (m) => tagged("teams")(m) && isGoodAtTable(m) && m.game.maxPlayers < 10, most: 6 },
       {
         heading: "Everybody together",
         text: "Each for themselves, or all on one side.",
-        keep: (m) => mainly("party", "together")(m) && isGoodAtTable(m) && m.game.maxPlayers < 10,
+        keep: (m) => mainly("party", "together")(m) && !tagged("teams")(m) && isGoodAtTable(m) && m.game.maxPlayers < 10,
         most: 8,
       },
       {
@@ -276,11 +279,16 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     startsWith: (match) => isGoodAtTable(match) && match.game.maxPlayers >= 10 && match.game.depths[0] === "easy",
     lead: "With ten people or more, start with",
     intro: ({ suitable, all }) =>
-      `Few boxes go this far: ${suitable} of the ${all} games we have facts on. Look at the number of players before you choose, because some of these stop at exactly ten and others take a whole party.`,
+      `Few boxes go this far: ${suitable} of the ${all} games we have facts on. These are the ones to start with. Check the number of players before you choose, because some of these stop at exactly ten and others take a whole party.`,
     groups: [
-      { heading: "Somebody is hiding something", keep: (m) => tagged("hidden roles")(m) && isEasyFit(m) },
-      { heading: "In teams", keep: (m) => tagged("teams")(m) && isEasyFit(m) },
-      { heading: "Each for themselves", keep: isEasyFit },
+      { heading: "Somebody is hiding something", keep: (m) => tagged("hidden roles")(m) && isEasyFit(m), most: 6 },
+      { heading: "In teams", keep: (m) => tagged("teams")(m) && isEasyFit(m), most: 6 },
+      {
+        heading: "Everybody together",
+        text: "Each for themselves, or all on one side.",
+        keep: (m) => !tagged("hidden roles")(m) && !tagged("teams")(m) && isEasyFit(m),
+        most: 6,
+      },
     ],
     advice: [
       {
@@ -309,13 +317,14 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       "Games whose box says age six or younger, picked so that a child has a fair chance against an adult. With playing times, and a few for next year.",
     answers: { youngest: "6" },
     tables: [{ youngest: "6" }, { youngest: "8" }],
-    keep: ({ age }) => age !== null && age <= 7,
+    // The text promises half an hour or less for the first two lists
+    keep: ({ age, maxMinutes }) => age !== null && (age === 7 || (age < 7 && maxMinutes !== null && maxMinutes <= 30)),
     lead: "With a six-year-old at the table, start with",
     intro: () =>
       "In the first two lists, a good memory, a quick eye, a steady hand or plain luck counts for more than experience, so no grown-up has to lose on purpose. Each of those games is over in half an hour or less.",
     groups: [
-      { heading: "The box says 4 or 5 and up", keep: ({ game }) => game.age! <= 5 },
-      { heading: "The box says 6 and up", keep: ({ game }) => game.age === 6 },
+      { heading: "The box says 4 or 5 and up", keep: ({ game }) => game.age! <= 5, most: 8 },
+      { heading: "The box says 6 and up", keep: ({ game }) => game.age === 6, most: 8 },
       {
         heading: "For next year, or a keen six-year-old",
         text: "The box says 7 and up. Sit beside your child for the first game.",
@@ -389,11 +398,17 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     keep: ({ evenings }) => evenings[0] === "together",
     startsWithGroups: true,
     lead: "To play on the same side as your children, start with",
-    intro: () =>
-      "The first is for the youngest, the second for eight and up, and the third for ten and up. In all of these you win or lose together, so no child is beaten by a parent, a brother or a sister.",
+    intro: ({ suitable }) =>
+      `The first is for the youngest, the second for eight and up, and the third for ten and up. In all of these you win or lose together, so no child is beaten by a parent, a brother or a sister. We have ${suitable} such games, and these are the ones to look at first.`,
     groups: [
-      { heading: "The box says 7 or younger", keep: ({ game }) => game.age! <= 7 },
-      { heading: "The box says 8 and up", keep: ({ game }) => game.age === 8 },
+      {
+        heading: "The box says 7 or younger",
+        keep: ({ game }) => game.age! <= 7,
+        // The page opens with the first of them, for the youngest
+        first: ({ game }) => game.age! <= 6,
+        most: 6,
+      },
+      { heading: "The box says 8 and up", keep: ({ game }) => game.age === 8, most: 7 },
       { heading: "The box says 10 and up", keep: ({ game }) => game.age === 10 && game.maxPlayers > 2, most: 7 },
     ],
     advice: [
@@ -428,15 +443,17 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     ],
     keep: ({ evenings }) => evenings[0] === "together",
     lead: "For six people on the same side, start with",
-    intro: () =>
-      "All three take five as well. Many well-known co-op games stop at four, so the choice is smaller than it looks, and some that say six on the box leave people watching. We’ve kept those apart.",
+    intro: ({ suitable }) =>
+      `All three take five as well. Many well-known co-op games stop at four. We have ${suitable} that go further, and these are the ones to look at first. Some that say six on the box leave people watching, so we’ve kept those apart.`,
     groups: [
-      { heading: "Up to six or more", keep: (m) => m.game.maxPlayers >= 6 && isEasyFit(m) },
-      { heading: "Up to five", keep: ({ game }) => game.maxPlayers === 5 },
+      { heading: "Up to six or more", keep: (m) => m.game.maxPlayers >= 6 && isEasyFit(m), most: 8 },
+      { heading: "Up to five", keep: ({ game }) => game.maxPlayers === 5, most: 6 },
       {
         heading: "They take six, but it gets crowded",
         text: "The box allows it. Each one says what goes wrong.",
-        keep: ({ game }) => game.maxPlayers >= 6,
+        // Not simply what the first list had no room for
+        keep: (m) => m.game.maxPlayers >= 6 && !isEasyFit(m),
+        most: 4,
       },
     ],
     advice: [
@@ -547,12 +564,13 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       return maxMinutes <= 90 || (isGoodAtTable(match) && (minMinutes + maxMinutes) / 2 <= 90);
     },
     lead: "For a deep game with four that ends within two hours, start with",
-    intro: () =>
-      "That is the publisher’s time, for people who know the game. Many groups need longer, and a first evening takes much longer. “Within 2 hours with” shows with how many people each game works and can end in that time. If two hours is a hard limit, play with two or three.",
+    intro: ({ suitable }) =>
+      `We have ${suitable} games that can do it, and these are the first to look at. Two hours is the publisher’s time, for people who know the game. Many groups need longer, and a first evening takes much longer. “Within 2 hours with” shows with how many people each game works and can end in that time. If two hours is a hard limit, play with two or three.`,
     column: { label: "Within 2 hours with", text: withinTwoHours },
     hidesFirstTime: true,
     groups: [
-      { heading: "Deep, and done in two hours", keep: ({ game }) => game.depths[0] === "deep" },
+      { heading: "Deep, and over in an hour and a half", keep: (m) => m.game.depths[0] === "deep" && endsWithin(90, m), most: 6 },
+      { heading: "Deep, and done in two hours", keep: ({ game }) => game.depths[0] === "deep", most: 8 },
       {
         heading: "One step lighter",
         text: "Still plenty to plan, with less to learn first.",

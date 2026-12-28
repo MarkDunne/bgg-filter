@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { answersFromAddress, answersToAddress, findGames, type FinderGame } from "./evening-finder.ts";
-import { buildOwnList, FEWEST_GAMES, OWN_LIST_PAGES, ownListPath } from "./own-lists.ts";
+import { buildOwnList, FEWEST_GAMES, MOST_GAMES, OWN_LIST_PAGES, ownListPath } from "./own-lists.ts";
 
 // The real data, so a corrected fact that empties a page or makes one of its sentences wrong fails here
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -13,9 +13,9 @@ const pages = OWN_LIST_PAGES.map((page) => {
 });
 const listOf = (slug: string) => pages.find(({ page }) => page.slug === slug)!;
 
-test("every page has enough games, in groups that aren't empty", () => {
+test("every page has enough games but not too many, in groups that aren't empty", () => {
   for (const { page, list, matches } of pages) {
-    assert.ok(matches.length >= FEWEST_GAMES, `${page.slug} has ${matches.length} games`);
+    assert.ok(matches.length >= FEWEST_GAMES && matches.length <= MOST_GAMES, `${page.slug} has ${matches.length} games`);
     for (const { heading, matches } of list.groups) {
       assert.ok(matches.length >= 2, `${page.slug}: "${heading}" has ${matches.length}`);
     }
@@ -71,6 +71,27 @@ test("titles, descriptions, addresses and links are right", () => {
   assert.deepEqual(slugs.filter((slug) => !linked.has(slug)), [], "pages that no other page links to");
 });
 
+/** Games whose name is also an ordinary word. At the start of a sentence, its capital says nothing. */
+const ORDINARY_WORDS = ["Go"];
+
+/** Whether a text names a game: as words of their own, so that "Good" isn't Go. */
+function namesGame(text: string, name: string): boolean {
+  const start = ORDINARY_WORDS.includes(name) ? "(?<=[\\p{L}\\p{N},;:] [“‘]?)" : "(?<![\\p{L}\\p{N}])";
+  const literal = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`${start}${literal}(?![\\p{L}\\p{N}])`, "u").test(text);
+}
+
+test("a text that names a game is found out", () => {
+  for (const [text, name] of [
+    ["Start with Azul.", "Azul"], ["Azul’s tiles", "Azul"], ["Try boop. tonight", "boop."], ["We like Go.", "Go"], ["Chess, Go or Hive", "Go"],
+  ]) {
+    assert.ok(namesGame(text, name), text);
+  }
+  for (const [text, name] of [["Good games", "Go"], ["Go by your youngest", "Go"], ["It ends. Go on", "Go"], ["Rooted", "Root"]]) {
+    assert.ok(!namesGame(text, name), text);
+  }
+});
+
 test("the texts name no game, and nothing comes from BoardGameGeek", () => {
   for (const { page, list } of pages) {
     const texts = [
@@ -79,7 +100,7 @@ test("the texts name no game, and nothing comes from BoardGameGeek", () => {
       ...page.groups.flatMap(({ heading, text = "" }) => [heading, text]),
       ...page.advice.flatMap(({ heading, text }) => [heading, text]),
     ].join("\n");
-    for (const { name } of GAMES) assert.ok(!texts.includes(name), `${page.slug} names ${name}`);
+    for (const { name } of GAMES) assert.ok(!namesGame(texts, name), `${page.slug} names ${name}`);
     assert.doesNotMatch(texts, /boardgamegeek|\bbgg\b/i);
   }
   // Whatever these files show can come only from here. Everything else has to be looked at first

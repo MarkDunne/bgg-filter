@@ -371,7 +371,8 @@ export interface Results {
   suitYoungestCount: number;
 }
 
-const CLOSE_ENOUGH = 3;
+/** Up to this distance, a game that misses something still counts as near. */
+export const CLOSE_ENOUGH = 3;
 const CLOSE_SHOWN = 9;
 
 const AWARD_RANK = ["Spiel des", "Kennerspiel", "Kinderspiel", "As d'Or", "American", "Mensa"];
@@ -722,12 +723,87 @@ function suitsYoungest({ game, missedOn }: Match): boolean {
   return game.age !== null && !missedOn.includes("youngest");
 }
 
-/** "Codenames" and "Codenames: Duet" are one family, and so are "Splendor" and "Splendor Duel". */
-export function sameFamily(a: FinderGame, b: FinderGame): boolean {
-  const words = (name: string) =>
-    name.split(":")[0].replace(/^The /, "").replace(/[^\p{L}\d ]/gu, "").toLowerCase() + " ";
-  const [first, second] = [words(a.name), words(b.name)];
-  return first.startsWith(second) || second.startsWith(first);
+/**
+ * Games that share most of their rules: one is another edition, size, map, theme or season of the
+ * other, or its sequel. Two of them are hardly a choice, so the finder suggests them together only when
+ * nothing else fits, and a list shows only one.
+ *
+ * Each line is a family, given by how its games' names begin. A shared name is not enough: the Star
+ * Wars games have only their film in common, and Skull and Skull King only a word. A test finds the
+ * names that begin alike, so that somebody decides on each of them.
+ */
+const FAMILIES: string[][] = [
+  ["7 Wonders"],
+  ["Aeon's End"],
+  ["Agricola"],
+  ["Azul"],
+  ["Battlestar Galactica", "Unfathomable"],
+  ["Between Two Cities", "Between Two Castles"],
+  ["Blitzkrieg!", "Caesar!: Seize Rome"],
+  ["Brass"],
+  ["Carcassonne"],
+  ["Century"],
+  ["Chronicles of Crime"],
+  ["Clank"],
+  ["Codenames"],
+  ["Commands & Colors", "Memoir '44", "BattleLore"],
+  ["Descent"],
+  ["Dixit", "Stella: Dixit Universe"],
+  ["Dune: Imperium"],
+  ["Endeavor"],
+  ["Everdell"],
+  ["Forbidden Island", "Forbidden Desert"],
+  ["Gloomhaven", "Frosthaven"],
+  ["Great Western Trail"],
+  ["Kingdomino", "Queendomino", "Dragomino"],
+  ["Legendary"],
+  ["Letters from Whitechapel", "Whitehall Mystery"],
+  ["Libertalia"],
+  ["Maracaibo", "Pirates of Maracaibo"],
+  ["Nemesis"],
+  ["Pandemic", "Iberia", "Reign of Cthulhu", "Fall of Rome", "Star Wars: The Clone Wars"],
+  ["Puerto Rico", "San Juan"],
+  ["Race for the Galaxy", "Roll for the Galaxy"],
+  ["Rhino Hero"],
+  ["Scythe", "My Little Scythe"],
+  ["Splendor"],
+  ["Star Realms", "Hero Realms"],
+  ["Sushi Go"],
+  ["Terra Mystica", "Gaia Project", "Age of Innovation"],
+  ["Terraforming Mars"],
+  ["That's Pretty Clever", "Twice as Clever"],
+  ["The Crew"],
+  ["The Fox in the Forest"],
+  ["The Resistance"],
+  ["The Voyages of Marco Polo", "Marco Polo II"],
+  ["Ticket to Ride"],
+  ["Unmatched"],
+  ["Welcome To"],
+  ["Wingspan", "Wyrmspan", "Finspan"],
+];
+
+/** Without capitals, accents, punctuation and a "The" in front, and with a space after each word. */
+function plainName(name: string): string {
+  const words = name.normalize("NFD").replace(/[^\p{L}\p{N}\s]/gu, "").toLowerCase().split(/\s+/).filter(Boolean);
+  return `${words.join(" ").replace(/^the /, "")} `;
+}
+
+const FAMILY_STARTS = FAMILIES.flatMap((starts, family) => starts.map((start) => ({ family, start: plainName(start) })));
+const familyByName = new Map<string, number | undefined>();
+
+function familyOf(name: string): number | undefined {
+  if (!familyByName.has(name)) {
+    const plain = plainName(name);
+    familyByName.set(name, FAMILY_STARTS.find(({ start }) => plain.startsWith(start))?.family);
+  }
+  return familyByName.get(name);
+}
+
+/** "Codenames" and "Codenames: Duet" are one family, and so are "Wingspan" and "Finspan". A game is its own family. */
+export function sameFamily(a: { name: string }, b: { name: string }): boolean {
+  if (a.name === b.name) return true;
+  const family = familyOf(a.name);
+  return family !== undefined && family === familyOf(b.name);
 }
 
 /**
