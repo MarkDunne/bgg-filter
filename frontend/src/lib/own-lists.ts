@@ -528,7 +528,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     },
     lead: "For a deep game with four that ends within two hours, start with",
     intro: () =>
-      "That is the publisher’s time, for people who know the game. Many groups need longer, and a first evening takes much longer. The last column shows with how many people each game works well and stays within two hours. If two hours is a hard limit, play with two or three.",
+      "That is the publisher’s time, for people who know the game. Many groups need longer, and a first evening takes much longer. “Within 2 hours with” shows with how many people each game works and can end in that time. If two hours is a hard limit, play with two or three.",
     column: { label: "Within 2 hours with", text: withinTwoHours },
     hidesFirstTime: true,
     groups: [
@@ -547,7 +547,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       },
       {
         heading: "Fewer people, same depth",
-        text: "One player more can add half an hour. Many of these are as good with three as with four, and end sooner. The last column shows which ones work with two.",
+        text: "One player more can add half an hour. Many of these are as good with three as with four, and end sooner. “Within 2 hours with” shows which ones work with two.",
       },
       {
         heading: "Play one of them often",
