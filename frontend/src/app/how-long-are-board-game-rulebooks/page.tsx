@@ -2,6 +2,7 @@ import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import RULEBOOKS from "@/data/rulebooks.json";
 import { FinderLink } from "@/components/finder-link";
+import { JumpLink } from "@/components/jump-link";
 import { PlainFooter } from "@/components/plain-footer";
 import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
@@ -98,9 +99,9 @@ export default function RulebooksPage() {
         </p>
         <p className="mt-2 leading-relaxed text-foreground/90">
           An AI counted the words.{" "}
-          <a href="#how" className={LINK_STYLE}>
+          <JumpLink to="how" className={LINK_STYLE}>
             How this was counted
-          </a>
+          </JumpLink>
         </p>
       </PlainHeader>
 
@@ -156,7 +157,7 @@ export default function RulebooksPage() {
           <RulebookTable rows={ROWS} />
         </section>
 
-        <section id="how" className="scroll-mt-4 space-y-3 leading-relaxed text-foreground/90">
+        <section id="how" tabIndex={-1} className="scroll-mt-4 space-y-3 outline-none leading-relaxed text-foreground/90">
           <h2 className="font-display text-2xl font-bold tracking-tight">How this was counted</h2>
           <p>
             <strong className="font-semibold">Counted:</strong> what a new group has to read before
