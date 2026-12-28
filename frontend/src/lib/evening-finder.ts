@@ -313,14 +313,46 @@ function noteText({ text }: TableNote, game: FinderGame, players: number): strin
   return text.replace("{n}", stopsAtTen(game, players) ? "ten" : NUMBER_WORDS[players]);
 }
 
-/** The one page that a game's name leads to: the publisher's or distributor's, or else its rulebook. */
-export function gamePage({ sources, rulebook }: FinderGame): { url: string; text: string } | null {
-  if (sources.length > 0) return { url: sources[0], text: `View on ${hostText(sources[0])}` };
-  return rulebook ? { url: rulebook, text: "View its rulebook" } : null;
+/** Pages of ours that aren't in English, by what their address holds. A test looks for others. */
+const PAGE_LANGUAGES: [language: string, address: RegExp][] = [
+  ["Italian", /asmodee\.it\/|production-asmodeeit\/|ghenosgames\.com\/it\/|giochiuniti\.it\//],
+  [
+    "French",
+    /asmodee\.fr\/|production-asmodeefr|iello\.fr\/|supermeeple\.com\/|www\.gigamic\.com\/|origames\.fr\/|pixiegames\.fr\/|tribuo\.fr\/|www\.cocktailgames\.com\/|grrre-games\.com\/|nutspublishing\.com\/|ludonaute\.fr\/produit\//,
+  ],
+  ["Spanish", /asmodee\.es\/|production-asmodeees\//],
+  ["Dutch", /asmodee\.nl\/|999games\.nl\/|whitegoblingames\.com\//],
+  [
+    "German",
+    /heidelbaer\.de\/|abacusspiele\.de\/produkt\/|Tichu_Regel\.pdf|feuerland-spiele\.de\/spiele\/|franjos\.de\/|franjos-shop\.de\/|piatnik\.com\/spiele\/|edition-spielwiese\.de\/|2f-spiele\.de\/|schwerkraft-verlag\.de\/|giant-roc\.com\/|boardgamecircus\.com\/|cdn\.hff\.de\/|haba-play\.com\/de-|hans-im-glueck\.de\/game\/|_Spielregel\.pdf/,
+  ],
+  ["Czech", /mindok\.cz\/|_CC15_5-cz\.pdf/],
+  ["Polish", /sklep\.portalgames\.pl\/|_PL\.pdf/],
+];
+
+/** The language of a page, or null for English. */
+export function pageLanguage(url: string): string | null {
+  return PAGE_LANGUAGES.find(([, address]) => address.test(url))?.[0] ?? null;
+}
+
+/** The one page that a game's name leads to: a publisher's or distributor's, in English if we have one, or else its rulebook. */
+export function gamePage({ sources, rulebook }: FinderGame): { url: string; text: string; language: string | null } | null {
+  const url = sources.find((source) => pageLanguage(source) === null) ?? sources[0];
+  if (url) {
+    const language = pageLanguage(url);
+    return { url, text: `View on ${hostText(url)}${language ? `, in ${language}` : ""}`, language };
+  }
+  return rulebook ? { url: rulebook, text: "View its rulebook", language: pageLanguage(rulebook) } : null;
 }
 
 export function hostText(url: string): string {
   return new URL(url).hostname.replace(/^www\./, "");
+}
+
+/** How a source is named among a game's facts: "asmodee.it (in Italian)". */
+export function sourceText(url: string, name = hostText(url)): string {
+  const language = pageLanguage(url);
+  return language ? `${name} (in ${language})` : name;
 }
 
 export function awardText({ name, year, result }: FinderGame["awards"][number]): string {

@@ -32,7 +32,6 @@ import {
   findGames,
   FinderGame,
   gamePage,
-  hostText,
   MAIN_QUESTIONS,
   Match,
   playersText,
@@ -42,6 +41,7 @@ import {
   rulesText,
   ShortFinder,
   shortQuestions,
+  sourceText,
   timeText,
 } from "@/lib/evening-finder";
 import { FINDER_PATH, FULL_LIST_ID } from "@/lib/site";
@@ -800,8 +800,8 @@ interface GameFactsProps {
 function GameFacts({ game, hasOneLink = false, onSource }: GameFactsProps) {
   const page = gamePage(game);
   const links = [
-    ...game.sources.map((url) => ({ url, text: hostText(url) })),
-    ...(game.rulebook ? [{ url: game.rulebook, text: "the rulebook" }] : []),
+    ...game.sources.map((url) => ({ url, text: sourceText(url) })),
+    ...(game.rulebook ? [{ url: game.rulebook, text: sourceText(game.rulebook, "the rulebook") }] : []),
   ];
   const facts: [string, ReactNode][] = [
     ["Publisher", game.publisher],

@@ -6,12 +6,13 @@ import {
   answersText,
   answersToAddress,
   CLOSE_ENOUGH,
-  EXTRA_QUESTIONS,
   DRAWS,
+  EXTRA_QUESTIONS,
   findGames,
   gamePage,
   MAIN_QUESTIONS,
   match,
+  pageLanguage,
   parsePutAside,
   plainName,
   playersText,
@@ -19,6 +20,7 @@ import {
   sameFamily,
   SHORT_FINDERS,
   shortQuestions,
+  sourceText,
   timeText,
   type Answers,
   type FinderGame,
@@ -547,4 +549,33 @@ test("every game leads to one page, and never to a missing one", () => {
   for (const game of games) assert.ok(gamePage(game), game.name);
   assert.equal(gamePage(findGame("Wingspan"))!.text, "View on stonemaiergames.com");
   assert.equal(gamePage({ ...findGame("Sky Team"), sources: [] })!.text, "View its rulebook");
+});
+
+test("a page that isn't in English says so, and an English one goes first", () => {
+  const english = "https://www.asmodee.co.uk/products/azul";
+  const italian = "https://www.asmodee.it/giochi/azul";
+  const game = findGame("Azul");
+  assert.equal(gamePage({ ...game, sources: [italian, english] })!.url, english);
+  assert.equal(gamePage({ ...game, sources: [italian] })!.text, "View on asmodee.it, in Italian");
+  assert.equal(sourceText(italian), "asmodee.it (in Italian)");
+  assert.equal(sourceText(english), "asmodee.co.uk");
+
+  // An address in a country's own domain is in that country's language, unless it says otherwise.
+  const national = /\.(at|be|ch|cz|de|es|fr|it|nl|pl)$/;
+  const saysEnglish = /[/_-](en|eng|gb|us|englisch)(?=[/_.-]|$)/i;
+  const ENGLISH_ALL_THE_SAME = [
+    "https://en.portalgames.pl/",
+    "https://shop.portalgames.pl/",
+    "https://pearlgames.be/boardgame/",
+    "https://www.hans-im-glueck.de/wp-content/uploads/2023/06/stone_age_rules.pdf",
+    "https://www.malz-spiele.de/games_rokoko.htm",
+  ];
+  for (const { name, sources, rulebook } of games) {
+    for (const url of [...sources, ...(rulebook ? [rulebook] : [])]) {
+      const { hostname, pathname } = new URL(url);
+      if (!national.test(hostname) || saysEnglish.test(pathname)) continue;
+      if (ENGLISH_ALL_THE_SAME.some((start) => url.startsWith(start))) continue;
+      assert.ok(pageLanguage(url), `${name}: which language is ${url} in? Add it to PAGE_LANGUAGES`);
+    }
+  }
 });

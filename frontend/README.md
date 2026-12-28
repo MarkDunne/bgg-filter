@@ -50,6 +50,7 @@ It runs only on `src/data/finder-games.json`: facts that we collected from publi
 - `exceptPlayers` lists numbers inside the range that don't work, such as `[3]` for a game for two or four.
 - `playedOnce` is a sentence shown on the card of a game that is used up once it's played or solved. Such a game ranks lower and is left out of the page's advice on what to buy.
 - `note` is shown to visitors: the edition, or where two sources disagree.
+- `sources` are pages that we may link to, over https. A page in another language says so beside its link, and an English one goes first (`PAGE_LANGUAGES`, `gamePage`). Take a foreign page only for the facts that no English page gives, and write a `note` only where its edition differs from the English one.
 - `awards` come from the prize's own site, for the box that the entry is about. An empty list says "none that we know of" on the card, so look before you leave it empty.
 
 The three games never come from the same family. `FAMILIES` in `evening-finder.ts` lists by hand which games are too alike, because a shared name says little: Dune and Dune: Imperium have nothing in common but the desert. When a new game's name begins like another's, a test asks which it is. Add the pair to `FAMILIES`, or to `ONLY_A_NAME_IN_COMMON` in the test.
