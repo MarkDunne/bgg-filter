@@ -102,6 +102,11 @@ const isEasyFit = ({ tableNote }: Match) => !tableNote?.isWarning;
 /** We can say why it's good with this many people. */
 const isGoodAtTable = ({ tableNote }: Match) => tableNote != null && !tableNote.isWarning;
 const takesTen = ({ game }: Match) => game.maxPlayers >= 10 || game.orMore;
+/** Suits this many too, and nothing speaks against it. For a text that promises more than one number. */
+const isEasyWith = (players: string, { game }: Match) =>
+  suitableMatches([game], [{ players }]).some(isEasyFit);
+/** Somebody at the table may secretly play against the others. */
+const hasTraitor = ({ tags }: FinderGame) => tags.includes("hidden roles");
 const endsWithin = (minutes: number, { game }: Match) => game.maxMinutes !== null && game.maxMinutes <= minutes;
 const everyMatch = () => true;
 
@@ -127,12 +132,15 @@ export function buildOwnList(page: OwnListPage, all: FinderGame[]): OwnList {
 
   // What the page opens with has to be on it, even where a group is cut short.
   // Nor does it open with a game that is less good with this many people.
-  const canStart = (match: Match) => page.startsWith?.(match) ?? true;
+  const canStart = (match: Match) =>
+    (page.startsWith?.(match) ?? true) && page.groups.some(({ keep }) => keep(match));
   const starters = suitableMatches(games, [page.answers]).filter((m) => isEasyFit(m) && canStart(m));
   const picks = page.startsWithGroups
     ? []
     : findGames(starters.map(({ game }) => game), page.answers).picks;
   const rank = (match: Match) => (picks.some(({ game }) => game === match.game) ? 0 : 1);
+  const isLikePick = (match: Match) =>
+    picks.some(({ game }) => game !== match.game && sameFamily(game, match.game));
 
   const taken: FinderGame[] = [];
   const groups = page.groups.map(({ heading, text, keep, most = Infinity, first = everyMatch }) => {
@@ -141,7 +149,7 @@ export function buildOwnList(page: OwnListPage, all: FinderGame[]): OwnList {
     for (const match of [...suitable].sort((a, b) => place(a) - place(b))) {
       if (matches.length === most) break;
       // One game of each family, such as one of the two called The Crew
-      if (taken.some((game) => sameFamily(game, match.game)) || !keep(match)) continue;
+      if (isLikePick(match) || taken.some((game) => sameFamily(game, match.game)) || !keep(match)) continue;
       taken.push(match.game);
       matches.push(match);
     }
@@ -246,7 +254,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       {
         heading: "In case a ninth and a tenth turn up",
         text: "These take ten or more, in teams or all together, so nobody has to sit out.",
-        keep: (m) => isEasyFit(m) && takesTen(m),
+        keep: (m) => isEasyFit(m) && takesTen(m) && isEasyWith("9", m) && isEasyWith("10", m),
         most: 3,
       },
     ],
@@ -279,7 +287,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     startsWith: (match) => isGoodAtTable(match) && match.game.maxPlayers >= 10 && match.game.depths[0] === "easy",
     lead: "With ten people or more, start with",
     intro: ({ suitable, all }) =>
-      `Few boxes go this far: ${suitable} of the ${all} games we have facts on. These are the ones to start with. Check the number of players before you choose, because some of these stop at exactly ten and others take a whole party.`,
+      `Few boxes go this far: ${suitable} of the ${all} games we have facts on. These are the ones to start with. Check the number of players before you choose, because a game may stop at exactly ten.`,
     groups: [
       { heading: "Somebody is hiding something", keep: (m) => tagged("hidden roles")(m) && isEasyFit(m), most: 6 },
       { heading: "In teams", keep: (m) => tagged("teams")(m) && isEasyFit(m), most: 6 },
@@ -317,13 +325,17 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       "Games whose box says age six or younger, picked so that a child has a fair chance against an adult. With playing times, and a few for next year.",
     answers: { youngest: "6" },
     tables: [{ youngest: "6" }, { youngest: "8" }],
-    // The text promises half an hour or less for the first two lists
-    keep: ({ age, maxMinutes }) => age !== null && (age === 7 || (age < 7 && maxMinutes !== null && maxMinutes <= 30)),
+    // The text promises half an hour or less for the first two lists, and that experience counts for little.
+    // Go and Blokus are for small children too, by the box, but there the better player wins.
+    keep: ({ age, maxMinutes, evenings, tags }) =>
+      age === 7 ||
+      (age !== null && age < 7 && maxMinutes !== null && maxMinutes <= 30 &&
+        (tags.includes("children") || evenings[0] === "party" || evenings[0] === "together")),
     lead: "With a six-year-old at the table, start with",
     intro: () =>
       "In the first two lists, a good memory, a quick eye, a steady hand or plain luck counts for more than experience, so no grown-up has to lose on purpose. Each of those games is over in half an hour or less.",
     groups: [
-      { heading: "The box says 4 or 5 and up", keep: ({ game }) => game.age! <= 5, most: 8 },
+      { heading: "The box says 5 or younger", keep: ({ game }) => game.age! <= 5, most: 8 },
       { heading: "The box says 6 and up", keep: ({ game }) => game.age === 6, most: 8 },
       {
         heading: "For next year, or a keen six-year-old",
@@ -395,7 +407,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       "Board games where parents and children win or lose together, sorted by the age on the box: up to 7, from 8 and from 10. With playing times and what makes each one work.",
     answers: { evening: "together", youngest: "8" },
     tables: ["6", "8", "10"].map((youngest) => ({ evening: "together", youngest })),
-    keep: ({ evenings }) => evenings[0] === "together",
+    keep: (game) => game.evenings[0] === "together" && !hasTraitor(game),
     startsWithGroups: true,
     lead: "To play on the same side as your children, start with",
     intro: ({ suitable }) =>
@@ -441,12 +453,13 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       { players: "6", evening: "together" },
       { players: "5", evening: "together" },
     ],
-    keep: ({ evenings }) => evenings[0] === "together",
+    keep: (game) => game.evenings[0] === "together" && !hasTraitor(game),
+    startsWith: (match) => isEasyWith("5", match),
     lead: "For six people on the same side, start with",
     intro: ({ suitable }) =>
       `All three take five as well. Many well-known co-op games stop at four. We have ${suitable} that go further, and these are the ones to look at first. Some that say six on the box leave people watching, so we’ve kept those apart.`,
     groups: [
-      { heading: "Up to six or more", keep: (m) => m.game.maxPlayers >= 6 && isEasyFit(m), most: 8 },
+      { heading: "Up to six or more", keep: (m) => m.game.maxPlayers >= 6 && isEasyWith("6", m), most: 8 },
       { heading: "Up to five", keep: ({ game }) => game.maxPlayers === 5, most: 6 },
       {
         heading: "They take six, but it gets crowded",
@@ -617,8 +630,8 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
         `about ${(Math.round(ruleWords! / 50) * 50).toLocaleString("en-GB")} words, ${readingMinutes(ruleWords!)} min to read`,
     },
     groups: [
-      { heading: "For three or more", keep: ({ game }) => game.maxPlayers > 2 },
-      { heading: "For two", keep: ({ game }) => game.maxPlayers === 2 },
+      { heading: "For three or more", keep: ({ game }) => game.maxPlayers > 2, most: 16 },
+      { heading: "For two", keep: ({ game }) => game.maxPlayers === 2, most: 8 },
     ],
     advice: [
       {

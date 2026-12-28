@@ -128,15 +128,28 @@ test("the texts name no game, and nothing comes from BoardGameGeek", () => {
   }
 });
 
+/** Suits this many too, without a warning. */
+function assertEasyWith(players: number, game: FinderGame) {
+  const [found] = findGames([game], { players: String(players) }).picks;
+  assert.ok(found, `${game.name} can't be played with ${players}`);
+  assert.deepEqual([...found.misses, ...found.unknowns], [], `${game.name} with ${players}`);
+  assert.ok(!found.tableNote?.isWarning, `${game.name} with ${players}`);
+}
+
 test("what the texts say about the lists is true", () => {
   const six = listOf("for-6-year-olds-and-adults");
   for (const { matches } of six.list.groups.slice(0, 2)) {
     for (const { game } of matches) {
       assert.ok(game.age! <= 6 && game.maxMinutes !== null && game.maxMinutes <= 30, `${game.name} is too long or too hard for the text`);
+      // Where a better player simply wins, a child has no fair chance
+      assert.ok(game.tags.includes("children") || ["party", "together"].includes(game.evenings[0]), game.name);
     }
   }
   for (const { game } of listOf("co-op-for-5-or-6-players").list.start) {
-    assert.ok(game.minPlayers <= 5 && game.maxPlayers >= 6, `${game.name} doesn't take five and six`);
+    for (const players of [5, 6]) assertEasyWith(players, game);
+  }
+  for (const { game } of listOf("for-8-players").list.groups[2].matches) {
+    for (const players of [9, 10]) assertEasyWith(players, game);
   }
   // A game can be on this page for five alone, and then it mustn't stand among those for six
   const [upToSix, , crowded] = listOf("co-op-for-5-or-6-players").list.groups;
@@ -146,7 +159,7 @@ test("what the texts say about the lists is true", () => {
     assert.equal(picks[0].tableNote?.isWarning ?? false, crowded.matches.some((m) => m.game === game), game.name);
   }
   for (const { game } of [...listOf("co-op-for-families").matches, ...listOf("co-op-for-5-or-6-players").matches]) {
-    assert.equal(game.evenings[0], "together", game.name);
+    assert.ok(game.evenings[0] === "together" && !game.tags.includes("hidden roles"), game.name);
   }
   const [youngest, eight, ten] = listOf("co-op-for-families").list.start.map(({ game }) => game.age!);
   assert.ok(youngest <= 6 && eight === 8 && ten === 10, "the three for families go by age");

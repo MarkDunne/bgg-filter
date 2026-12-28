@@ -476,6 +476,9 @@ const NEAR_EVENINGS: Record<Evening, Evening[]> = {
 /** Minutes that a game of this depth surely needs more than. Only for one without a known time, or a deep one. */
 const LONGER_THAN: Record<Depth, number> = { easy: 0, medium: 45, deep: 60 };
 
+/** Minutes that most games of this depth need at most, for judging how far off one without a known time is. */
+const USUAL_MINUTES: Record<Depth, number> = { easy: 30, medium: 60, deep: 120 };
+
 /*
  * How far off each kind of miss is. Someone who asks for a deep game would sooner play one of another
  * kind than a lighter one, so a step in depth counts for more than a kind of evening that is near.
@@ -596,7 +599,7 @@ export function match(game: FinderGame, answers: Answers): Match | null {
     if (!length && limit <= LONGER_THAN[game.depths[0]]) {
       misses.push(`Probably longer than your ${YOUR_TIME[answers.time]}, though we have no exact time.`);
       missedOn.push("time");
-      distance += 2 * (LONGER_THAN[game.depths[0]] / limit);
+      distance += 1 + (USUAL_MINUTES[game.depths[0]] / limit - 1) * TWICE_THE_TIME;
     } else if (!length && limit !== Infinity) {
       unknowns.push("We don't know how long it takes.");
     } else if (length) {
@@ -643,7 +646,7 @@ export function match(game: FinderGame, answers: Answers): Match | null {
       distance += eveningMiss(game, evening);
     }
   } else if (players !== null && players >= CROWD && game.evenings[0] === "puzzle") {
-    score -= 2; // So many people have probably come to talk, so quiet waits until someone asks for it.
+    score -= 4; // So many people have probably come to talk, so quiet waits until someone asks for it.
   }
 
   // Depth
@@ -735,21 +738,23 @@ function suitsYoungest({ game, missedOn }: Match): boolean {
 const FAMILIES: string[][] = [
   ["7 Wonders"],
   ["Aeon's End"],
-  ["Agricola"],
+  ["Age of Steam", "Railways of the World"],
+  ["Agricola", "Caverna"],
   ["Azul"],
   ["Battlestar Galactica", "Unfathomable"],
   ["Between Two Cities", "Between Two Castles"],
-  ["Blitzkrieg!", "Caesar!: Seize Rome"],
+  ["Blitzkrieg!", "Paolo Mori's Blitzkrieg!", "Caesar!"],
   ["Brass"],
   ["Carcassonne"],
   ["Century"],
   ["Chronicles of Crime"],
   ["Clank"],
   ["Codenames"],
-  ["Commands & Colors", "Memoir '44", "BattleLore"],
-  ["Descent"],
+  ["Commands & Colors", "Memoir '44", "BattleLore", "Star Wars: Battle of Hoth"],
+  ["Descent: Journeys in the Dark", "Star Wars: Imperial Assault"],
   ["Dixit", "Stella: Dixit Universe"],
   ["Dune: Imperium"],
+  ["Dwellings of Eldervale", "Andromeda's Edge"],
   ["Endeavor"],
   ["Everdell"],
   ["Forbidden Island", "Forbidden Desert"],
@@ -760,8 +765,9 @@ const FAMILIES: string[][] = [
   ["Letters from Whitechapel", "Whitehall Mystery"],
   ["Libertalia"],
   ["Maracaibo", "Pirates of Maracaibo"],
+  ["Monikers", "Time's Up!"],
   ["Nemesis"],
-  ["Pandemic", "Iberia", "Reign of Cthulhu", "Fall of Rome", "Star Wars: The Clone Wars"],
+  ["Pandemic", "Iberia", "Reign of Cthulhu", "Fall of Rome", "Star Wars: The Clone Wars", "The Lord of the Rings: Fate of the Fellowship"],
   ["Puerto Rico", "San Juan"],
   ["Race for the Galaxy", "Roll for the Galaxy"],
   ["Rhino Hero"],
@@ -780,10 +786,11 @@ const FAMILIES: string[][] = [
   ["Unmatched"],
   ["Welcome To"],
   ["Wingspan", "Wyrmspan", "Finspan"],
+  ["Wizard", "Skull King"],
 ];
 
 /** Without capitals, accents, punctuation and a "The" in front, and with a space after each word. */
-function plainName(name: string): string {
+export function plainName(name: string): string {
   const words = name.normalize("NFD").replace(/[^\p{L}\p{N}\s]/gu, "").toLowerCase().split(/\s+/).filter(Boolean);
   return `${words.join(" ").replace(/^the /, "")} `;
 }

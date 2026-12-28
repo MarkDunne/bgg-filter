@@ -50,6 +50,9 @@ It runs only on `src/data/finder-games.json`: facts that we collected from publi
 - `exceptPlayers` lists numbers inside the range that don't work, such as `[3]` for a game for two or four.
 - `playedOnce` is a sentence shown on the card of a game that is used up once it's played or solved. Such a game ranks lower and is left out of the page's advice on what to buy.
 - `note` is shown to visitors: the edition, or where two sources disagree.
+- `awards` come from the prize's own site, for the box that the entry is about. An empty list says "none that we know of" on the card, so look before you leave it empty.
+
+The three games never come from the same family. `FAMILIES` in `evening-finder.ts` lists by hand which games are too alike, because a shared name says little: Dune and Dune: Imperium have nothing in common but the desert. When a new game's name begins like another's, a test asks which it is. Add the pair to `FAMILIES`, or to `ONLY_A_NAME_IN_COMMON` in the test.
 
 A box that says "60–240 minutes" means a small table and a full one. So `duration` counts on the part of that range where the number of players stands among those that the game takes: four hours for a full table. It never counts on less than the middle, because someone who gets a suggestion has often never played it. `minutesEach` needs no such guess, so prefer it wherever a publisher or a rulebook gives a time for each player.
 
@@ -77,6 +80,7 @@ The pages under `/board-games/` each answer one question with a list, such as "B
 
 - To add a page, add an entry to `OWN_LIST_PAGES`. Its address, sharing picture, place in the sitemap, link on the finder's page and link at the foot of the list pages follow. `topic` says under which heading it stands there. Give it to at least one other page as `related`.
 - Add one only for a question that people demonstrably ask, and only if our games answer it well. The tests ask for at least 8 games (`FEWEST_GAMES`), and at most 60% of them shared with any other page.
+- A page shows at most `MOST_GAMES`. `most` on a group says how many of its games to show, the best first, and the intro gives the count, so nobody takes the list for all that there is.
 - The texts name no game and give no number that isn't worked out, because the facts change. Where a text says something about the whole list, `own-lists.test.ts` holds the list to it.
 - `line`, `why` and `tableNotes` come from the game's own entry, so correct them there.
 

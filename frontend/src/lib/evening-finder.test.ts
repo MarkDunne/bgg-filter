@@ -13,6 +13,7 @@ import {
   MAIN_QUESTIONS,
   match,
   parsePutAside,
+  plainName,
   playersText,
   rulesText,
   sameFamily,
@@ -169,7 +170,7 @@ test("a saved list survives, and a broken one is dropped", () => {
 });
 
 /** Names that begin alike without a family behind them. Decided one by one, so extend it with care. */
-const ONLY_A_NAME_IN_COMMON = ["Cthulhu", "Detective", "Dune", "Magic", "Mind", "Skull", "Star Wars", "The Lord of the Rings"];
+const ONLY_A_NAME_IN_COMMON = ["Cthulhu", "Descent", "Detective", "Dune", "Magic", "Mind", "Skull", "Star Wars", "The Lord of the Rings"];
 
 test("games of one family are listed as one, and somebody has decided on every name that begins alike", () => {
   const same = (a: string, b: string) => sameFamily({ name: a }, { name: b });
@@ -196,9 +197,8 @@ test("games of one family are listed as one, and somebody has decided on every n
   ]) {
     assert.ok(!same(a, b) && !same(b, a), `${a} and ${b}`);
   }
-  const plain = (name: string) => `${name.replace(/^The /, "").replace(/[^\p{L}\d ]/gu, "").toLowerCase()} `;
-  const front = (name: string) => plain(name.split(":")[0]);
-  const isDecided = (name: string) => ONLY_A_NAME_IN_COMMON.some((start) => plain(name).startsWith(plain(start)));
+  const front = (name: string) => plainName(name.split(":")[0]);
+  const isDecided = (name: string) => ONLY_A_NAME_IN_COMMON.some((start) => plainName(name).startsWith(plainName(start)));
   for (const { name: a } of games) {
     for (const { name: b } of games) {
       if (a === b || !front(b).startsWith(front(a)) || same(a, b)) continue;
@@ -266,7 +266,8 @@ test("a pick never hides what it misses, and comes only when too few games fit",
     assert.equal(moreFits, fitCount - full.length);
     for (const { game, misses } of picks) {
       const limit = Number(answers.time);
-      if (limit && game.maxMinutes !== null && game.maxMinutes > limit) {
+      const longest = game.minutesEach !== null ? game.minutesEach * Number(answers.players) : game.maxMinutes ?? 0;
+      if (limit && longest > limit) {
         assert.ok(misses.length > 0, `${game.name} for ${JSON.stringify(answers)}`);
       }
     }
@@ -392,7 +393,7 @@ test("picks that miss something come nearest first, and it is said when even the
     const nearest = distances.find((distance) => distance > 0);
     assert.equal(isFarOff, nearest !== undefined && nearest > CLOSE_ENOUGH && closeCount === 0, table);
     // Nor once the near ones are put aside
-    if (isFarOff || nearest === undefined || answers.youngest) continue;
+    if (isFarOff || nearest === undefined) continue;
     const names = picks.map(({ game }) => game.name);
     assert.ok(!findGames(games, answers, names).isFarOff, `${table} without ${names}`);
   }
@@ -471,10 +472,21 @@ test("a game of short rounds fits a short time", () => {
   assert.deepEqual(spyfall.misses, []);
 });
 
+test("a game without a known time is no nearer to a short evening than others as deep", () => {
+  const known = findGame("Agricola");
+  const unknown: FinderGame = { ...known, minMinutes: null, maxMinutes: null, minutesEach: null };
+  for (const time of ["20", "30", "45", "60"]) {
+    const [far, near] = [unknown, known].map((game) => match(game, { players: "4", time })!.distance);
+    assert.ok(Math.abs(far - near) < near / 2, `${time} minutes: ${far} and ${near}`);
+  }
+});
+
 test("nobody with twenty minutes is sent to a deep game first", () => {
   for (const { answers, picks: [{ game }] } of everyResult) {
     if (answers.time !== "20") continue;
-    assert.ok(game.depths[0] !== "deep" || game.maxMinutes! <= 45, `${JSON.stringify(answers)} ${game.name}`);
+    // With a time for each player, somebody who plays alone may get through a deep one
+    const longest = game.minutesEach !== null ? game.minutesEach * Number(answers.players ?? 2) : game.maxMinutes ?? Infinity;
+    assert.ok(game.depths[0] !== "deep" || longest <= 45, `${JSON.stringify(answers)} ${game.name}`);
   }
 });
 

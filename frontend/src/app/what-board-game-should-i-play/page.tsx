@@ -210,9 +210,9 @@ export default function FinderPage({ served }: FinderPageProps) {
             <p>
               <strong className="font-semibold">The order</strong> comes from how well a game suits
               your answers and from awards, such as Germany&apos;s Spiel des Jahres and
-              France&apos;s As d&apos;Or. Those come from Wikipedia and the American Tabletop
-              Awards&apos; own site. There are no ratings here and nobody pays for a place.
-              &ldquo;Surprise me&rdquo; adds some luck.
+              France&apos;s As d&apos;Or. The awards come from each prize&apos;s own site. Ratings play
+              no part in the order and nobody pays for a place. &ldquo;Surprise me&rdquo; adds some
+              luck.
             </p>
           </div>
         </section>
