@@ -21,6 +21,10 @@ const COLUMNS: { key: SortKey; label: string; unit?: string; width: string }[] =
   { key: "share", label: "Share", width: "w-[15%] sm:w-[13%]" },
 ];
 
+/** The share of a time for each player depends on how many play. */
+const remarks = (row: RulebookRow) =>
+  [row.note, row.minutesEach && `Share at ${row.maxPlayers} players`].filter(Boolean).join(". ");
+
 export function RulebookTable({ rows }: { rows: RulebookRow[] }) {
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({
     key: "words",
@@ -91,8 +95,8 @@ export function RulebookTable({ rows }: { rows: RulebookRow[] }) {
                 >
                   {row.name}
                 </a>
-                {row.note && (
-                  <span className="mt-0.5 block text-xs text-muted-foreground">{row.note}</span>
+                {remarks(row) && (
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{remarks(row)}</span>
                 )}
               </th>
               <td className="py-2.5 pr-2 text-right tabular-nums sm:pr-4">

@@ -8,8 +8,10 @@ import { PageViewed } from "@/components/question-page-tracking";
 import { RulebookChart } from "@/components/rulebook-chart";
 import { RulebookTable } from "@/components/rulebook-table";
 import {
+  byPlayingTime,
   median,
   percentText,
+  quartiles,
   RULEBOOKS_PATH,
   sortRows,
   toRow,
@@ -30,10 +32,14 @@ const TITLE = `How Long Are Board Game Rulebooks? ${ROWS.length} Counted, in Min
 const DESCRIPTION = `How long the rules of ${ROWS.length} board games take to read, next to how long each game takes to play. One chart and one table, from ${SHORTEST.name} to ${LONGEST.name}.`;
 
 const middleMinutes = wholeMinutes(median(ROWS.map((row) => row.readMinutes)));
-const middleShare = percentText(median(ROWS.map((row) => row.share)));
+const [lower, upper] = quartiles(ROWS.map((row) => row.share));
+const GROUPS = byPlayingTime(ROWS);
+const groupShares = GROUPS.map((group) => group.share).sort((a, b) => a - b);
 
-// A test fails if this stops being true
-const FINDING = `Only two of these ${ROWS.length} rulebooks take longer to read than a first game takes to play, and both are The Crew.`;
+// Tests fail if these stop being true
+const FINDING = `In these ${ROWS.length} rulebooks, the rules typically take about a fifth as long to read as the game takes to play, at the longest time given.`;
+const EXCEPTIONS =
+  "Only two of these rulebooks take longer to read than a first game takes to play, and both are The Crew.";
 const DEEP_SEA = ROWS.find((row) => row.name === "The Crew: Mission Deep Sea")!;
 
 export async function generateMetadata(
@@ -80,21 +86,77 @@ export default function RulebooksPage() {
 
       <PlainHeader crumbs={[{ text: "Rulebooks" }]} h1={H1}>
         <p className="mt-2 leading-relaxed text-foreground/90">
-          {FINDING} The rules for a first mission of Mission Deep Sea take about{" "}
+          {FINDING} The middle half lie between {percentText(lower)} and {percentText(upper)}. From
+          quick games to long ones, the median stays between {percentText(groupShares[0])} and{" "}
+          {percentText(groupShares[GROUPS.length - 1])}. The median reading time is {middleMinutes}{" "}
+          minutes.
+        </p>
+        <p className="mt-2 leading-relaxed text-foreground/90">
+          {EXCEPTIONS} The rules for a first mission of Mission Deep Sea take about{" "}
           {wholeMinutes(DEEP_SEA.readMinutes)} minutes to read, and its rulebook says that the first
           few missions rarely take more than five.
         </p>
         <p className="mt-2 leading-relaxed text-foreground/90">
-          The median reading time is {middleMinutes} minutes, and the median share of the playing time
-          is {middleShare}. An AI counted the words.
+          An AI counted the words.{" "}
+          <a href="#how" className={LINK_STYLE}>
+            How this was counted
+          </a>
         </p>
       </PlainHeader>
 
       <main className="space-y-8">
-        <RulebookChart rows={ROWS} summary={FINDING} />
-        <RulebookTable rows={ROWS} />
+        <RulebookChart rows={ROWS} summary={`${FINDING} ${EXCEPTIONS}`} />
 
-        <section className="space-y-3 leading-relaxed text-foreground/90">
+        <section>
+          <h2 className="font-display text-2xl font-bold tracking-tight">Short and long games</h2>
+          <div className="mt-3 overflow-hidden rounded-xl border bg-card shadow-2xs">
+            <table className="w-full text-sm">
+              <caption className="sr-only">
+                Median minutes to read the rulebook, and reading time as a share of playing time, for
+                short and for long games
+              </caption>
+              <thead className="border-b text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="py-2.5 pl-3 text-left font-medium sm:pl-4">
+                    Game takes
+                  </th>
+                  <th scope="col" className="py-2.5 pr-2 text-right font-medium sm:pr-4">
+                    Games
+                  </th>
+                  <th scope="col" className="py-2.5 pr-2 text-right font-medium sm:pr-4">
+                    Median read
+                  </th>
+                  <th scope="col" className="py-2.5 pr-3 text-right font-medium sm:pr-4">
+                    Median share
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y tabular-nums">
+                {GROUPS.map((group) => (
+                  <tr key={group.text}>
+                    <th scope="row" className="py-2.5 pl-3 text-left font-medium sm:pl-4">
+                      {group.text}
+                    </th>
+                    <td className="py-2.5 pr-2 text-right sm:pr-4">{group.games}</td>
+                    <td className="py-2.5 pr-2 text-right font-medium sm:pr-4">
+                      {wholeMinutes(group.readMinutes)} min
+                    </td>
+                    <td className="py-2.5 pr-3 text-right sm:pr-4">{percentText(group.share)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="mb-3 font-display text-2xl font-bold tracking-tight">
+            All {ROWS.length} rulebooks
+          </h2>
+          <RulebookTable rows={ROWS} />
+        </section>
+
+        <section id="how" className="scroll-mt-4 space-y-3 leading-relaxed text-foreground/90">
           <h2 className="font-display text-2xl font-bold tracking-tight">How this was counted</h2>
           <p>
             <strong className="font-semibold">Counted:</strong> what a new group has to read before
@@ -117,20 +179,23 @@ export default function RulebooksPage() {
           </p>
           <p>
             <strong className="font-semibold">Playing time:</strong> what the rulebook says, or else
-            the publisher or its distributor. The share uses the longest time given. For The Crew it
-            is a first mission, because the rules counted are for that one.
+            the publisher or its distributor. The share uses the longest time given, or a full table
+            where the time is for each player. With the shortest time, the rules would typically take
+            about a quarter as long. For The Crew it is a first mission, because the rules counted
+            are for that one.
           </p>
           <p>
-            <strong className="font-semibold">Checks:</strong> the AI counted 28 of the rulebooks a
-            second time without seeing its first count. 26 came within 3%. The farthest apart was
-            The Crew: The Quest for Planet Nine, at 15%. {SCANS} rulebooks are scans, so their
-            counts are less exact.
+            <strong className="font-semibold">Checks:</strong> the AI counted 65 of the rulebooks a
+            second time without seeing its first count. 58 came within 3%, and all but two within 7%.
+            The farthest apart were Trickerion and The Crew: The Quest for Planet Nine, at 15%.
+            Trickerion&apos;s first count had missed an example, so it is corrected. {SCANS} rulebooks
+            are scans, so their counts are less exact.
           </p>
           <p>
-            <strong className="font-semibold">Games:</strong> {ROWS.length} well-known ones, mostly
-            from award lists and buying guides, so the medians don&apos;t speak for all board games.
+            <strong className="font-semibold">Games:</strong> {ROWS.length} from award lists, buying
+            guides and this site&apos;s own ranking. They aren&apos;t a sample of all board games.
             Some famous games are missing because their publishers ask robots to stay out, give no
-            playing time, or keep part of the first rules on cards.
+            playing time, or keep part of the first rules in another booklet or on cards.
           </p>
         </section>
 
