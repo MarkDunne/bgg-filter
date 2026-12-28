@@ -94,8 +94,9 @@ export default function AboutPage() {
             and says what doesn&apos;t match.
           </p>
           <p>
-            It chooses from {FINDER_GAMES.length} games and doesn&apos;t look at ratings. How deep a game
-            is, which evening it suits and how well it works with your number are judgements, not facts.
+            It chooses from {FINDER_GAMES.length} games. Ratings helped to choose which games are among
+            them, but they play no part in what it suggests. How deep a game is, which evening it suits
+            and how well it works with your number are judgements, not facts.
           </p>
         </Section>
 
