@@ -447,5 +447,5 @@ test("above a list, the finder asks three questions that the page hasn't answere
 test("every game leads to one page, and never to a missing one", () => {
   for (const game of games) assert.ok(gamePage(game), game.name);
   assert.equal(gamePage(findGame("Wingspan"))!.text, "View on stonemaiergames.com");
-  assert.equal(gamePage(findGame("Sky Team"))!.text, "View its rulebook");
+  assert.equal(gamePage({ ...findGame("Sky Team"), sources: [] })!.text, "View its rulebook");
 });
