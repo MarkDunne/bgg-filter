@@ -326,7 +326,7 @@ const PAGE_LANGUAGES: [language: string, address: RegExp][] = [
   ["Dutch", /asmodee\.nl\/|999games\.nl\/|whitegoblingames\.com\//],
   [
     "German",
-    /heidelbaer\.de\/|abacusspiele\.de\/produkt\/|Tichu_Regel\.pdf|feuerland-spiele\.de\/spiele\/|franjos\.de\/|franjos-shop\.de\/|piatnik\.com\/spiele\/|edition-spielwiese\.de\/|2f-spiele\.de\/|schwerkraft-verlag\.de\/|giant-roc\.com\/|boardgamecircus\.com\/|cdn\.hff\.de\/|haba-play\.com\/de-|www\.amigo-spiele\.de\/|-DE-AmigoRule\.pdf|gamefactory-spiele\.com\/|gamefactory-games\.com\/spielanleitungen\/\w+_de\.pdf|hans-im-glueck\.de\/game\/|_Spielregel\.pdf/,
+    /heidelbaer\.de\/|abacusspiele\.de\/produkt\/|Tichu_Regel\.pdf|feuerland-spiele\.de\/spiele\/|franjos\.de\/|franjos-shop\.de\/|piatnik\.com\/spiele\/|edition-spielwiese\.de\/|2f-spiele\.de\/|schwerkraft-verlag\.de\/|giant-roc\.com\/|boardgamecircus\.com\/|cdn\.hff\.de\/|haba-play\.com\/de-|www\.amigo-spiele\.de\/|-DE-AmigoRule\.pdf|gamefactory-spiele\.com\/|gamefactory-games\.com\/spielanleitungen\/\w+_de\.pdf|hans-im-glueck\.de\/game\/|_Spielregel\.pdf|spiel-des-jahres\.de\/spiele\//,
   ],
   ["Czech", /mindok\.cz\/|_CC15_5-cz\.pdf/],
   ["Polish", /sklep\.portalgames\.pl\/|_PL\.pdf/],
@@ -543,6 +543,12 @@ function likelyAge(game: FinderGame): number {
 /** For a game that needs twice the time that people have, so that it is never close. */
 const TWICE_THE_TIME = 2.2;
 
+/**
+ * How many times over a warning about the number of players counts, so that a game without one mostly
+ * goes first. Not for one person: there the note mostly says that the game runs the others.
+ */
+const WARNED = 2;
+
 /** For each person beyond the number that a game was made for, when it already counts as too thin there. */
 const ONE_TOO_MANY = 1;
 
@@ -624,12 +630,13 @@ export function match(game: FinderGame, answers: Answers): Match | null {
       missedOn.push("players");
       // A game made for two that "also works" with more is no answer for a crowd of nine.
       distance += 0.5 - note.fit + Math.max(players - game.maxPlayers, 0) * ONE_TOO_MANY;
-    } else if (note) {
-      score += note.fit;
     } else {
-      // Four people at a game for up to twelve are at its edge, not in its middle.
+      const fit = note?.fit ?? 0;
+      score += fit < 0 && players > 1 ? fit * WARNED : fit;
+      // Four people at a game for up to twelve are at its edge, not in its middle, unless its note
+      // has judged that already. One with a fit of 0 only says what changes for them.
       const spare = game.maxPlayers - players;
-      if (players > 1 && spare > 2) score -= Math.min((spare - 2) * 0.3, 1.2);
+      if (players > 1 && spare > 2 && fit === 0) score -= Math.min((spare - 2) * 0.3, 1.2);
     }
   } else if (game.minPlayers > 4 || game.maxPlayers < 4 || isTooThin(game, 4)) {
     // Nobody said how many are playing, so a game for a special number is a long shot.
