@@ -29,7 +29,7 @@ export function LeaveOutButton() {
         {failed
           ? "Your browser doesn’t let this site keep that choice, so it can’t be done here."
           : leftOut
-            ? "Visits from this browser are no longer recorded."
+            ? "Visits from this browser are no longer recorded. Some browsers, such as Safari, can forget this choice after a week without a visit here. Then press the button again."
             : ""}
       </p>
     </div>

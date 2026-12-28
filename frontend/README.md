@@ -148,9 +148,10 @@ It names nobody. To show a name, set `SITE_OWNER` in `src/lib/site.ts`, and "for
 - Where a visitor came from (`utm_*`, `$referrer`) is only sure on their first `$pageview`. A later page doesn't know it any more.
 - `$web_vitals` needs a session in the browser in this version of `posthog-js`, so none arrive.
 - "Don't record my visits" on `/about` sets `leave-my-visits-out` in localStorage. PostHog then doesn't start, and the visitor is in no A/B test. PostHog's own `opt_out_capturing` does nothing in this mode.
+- Safari deletes localStorage after seven days of use without a visit to the site (https://webkit.org/?p=10218). It then forgets that choice, the `?internal=1` mark and the version of an A/B test.
 - `?internal=1` in an address marks a browser as our own, and `?internal=0` undoes it. The mark is `internal-visits` in localStorage, and every event from there has `is_internal`.
 - `clearOldRecords` removes the visitor number that PostHog kept in browsers before, and the versions of tests that have ended.
-- The last lines on older records can go 30 days after this went live, once the replays are deleted. Then say what is left.
+- The last lines on older records can go 30 days after this went live, once the replays are deleted. Then say what is left: PostHog keeps the profiles of visitors from before until somebody deletes them, and the first events go on 3 April 2027.
 
 ## The page on rulebook lengths
 

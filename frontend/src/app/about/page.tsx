@@ -166,7 +166,10 @@ export default function AboutPage() {
           </p>
           <p>
             Older records also hold a lasting number, the internet address, the approximate place and a
-            replay of the visit. The replays are deleted after 30 days.
+            replay of the visit. The replays are deleted after 30 days, and the oldest of the other
+            records, from 2025, in April 2027. PostHog also has a short profile of each earlier visitor,
+            with that number, the approximate place, the browser and the first and last page opened.
+            These profiles have no end date yet.
           </p>
           <p>
             Under European law, the reason for these records is the site&apos;s legitimate interest in
