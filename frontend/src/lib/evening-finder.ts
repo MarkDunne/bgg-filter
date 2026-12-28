@@ -320,7 +320,7 @@ const PAGE_LANGUAGES: [language: string, address: RegExp][] = [
   ["Italian", /asmodee\.it\/|production-asmodeeit\/|ghenosgames\.com\/it\/|giochiuniti\.it\//],
   [
     "French",
-    /asmodee\.fr\/|production-asmodeefr|iello\.fr\/|supermeeple\.com\/|www\.gigamic\.com\/|origames\.fr\/|pixiegames\.fr\/|tribuo\.fr\/|www\.cocktailgames\.com\/|grrre-games\.com\/|nutspublishing\.com\/|ludonaute\.fr\/produit\//,
+    /asmodee\.fr\/|production-asmodeefr|iello\.fr\/|supermeeple\.com\/|www\.gigamic\.com\/|origames\.fr\/|pixiegames\.fr\/|tribuo\.fr\/|www\.cocktailgames\.com\/|grrre-games\.com\/|nutspublishing\.com\/|ludonaute\.fr\/(produit|en\/product\/lewis-clark)\//,
   ],
   ["Spanish", /asmodee\.es\/|production-asmodeees\//],
   ["Dutch", /asmodee\.nl\/|999games\.nl\/|whitegoblingames\.com\//],
