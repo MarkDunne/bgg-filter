@@ -39,7 +39,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 `/what-board-game-should-i-play` asks who is at the table, how long they have, what kind of evening they want and how deep a game, and answers with three games. The `EveningFinder` component can stand on any page. The matching is in `src/lib/evening-finder.ts`, with tests beside it.
 
-It runs only on `src/data/finder-games.json`: facts that we collected from publishers, distributors and rulebooks. **Keep BoardGameGeek's data, pictures and links out of it**, and don't import `src/lib/games.ts` on its page. To add a game, copy an entry and fill in every field from the sources that you list in it:
+It runs only on `src/data/finder-games.json`: facts that we collected from publishers, distributors and rulebooks. **Keep BoardGameGeek's data, pictures and links out of it**, and don't import `src/lib/games.ts` on its page. Ratings only helped to choose which games are in the file, and play no part in the order. To add a game, copy an entry and fill in every field from the sources that you list in it:
 
 - `null` means not known, and the page says so. Never guess.
 - `minutesEach` replaces `minMinutes` and `maxMinutes` when the publisher gives a time for each player.
