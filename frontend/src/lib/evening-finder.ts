@@ -320,7 +320,7 @@ const PAGE_LANGUAGES: [language: string, address: RegExp][] = [
   ["Italian", /asmodee\.it\/|production-asmodeeit\/|ghenosgames\.com\/it\/|giochiuniti\.it\//],
   [
     "French",
-    /asmodee\.fr\/|production-asmodeefr|iello\.fr\/|supermeeple\.com\/|www\.gigamic\.com\/|origames\.fr\/|pixiegames\.fr\/|tribuo\.fr\/|www\.cocktailgames\.com\/|www\.asmodee\.ca\/product\/|grrre-games\.com\/|nutspublishing\.com\/|ludonaute\.fr\/(produit|en\/product\/lewis-clark)\//,
+    /asmodee\.fr\/|production-asmodeefr|iello\.fr\/|supermeeple\.com\/|www\.gigamic\.com\/|origames\.fr\/|pixiegames\.fr\/|tribuo\.fr\/|www\.cocktailgames\.com\/|www\.asmodee\.ca\/product\/|ipa-gameshop\.com\/en\/family-games\/2983-|grrre-games\.com\/|nutspublishing\.com\/|ludonaute\.fr\/(produit|en\/product\/lewis-clark)\//,
   ],
   ["Spanish", /asmodee\.es\/|production-asmodeees\//],
   ["Dutch", /asmodee\.nl\/|999games\.nl\/|whitegoblingames\.com\//],
@@ -328,8 +328,15 @@ const PAGE_LANGUAGES: [language: string, address: RegExp][] = [
     "German",
     /heidelbaer\.de\/|abacusspiele\.de\/produkt\/|Tichu_Regel\.pdf|feuerland-spiele\.de\/spiele\/|franjos\.de\/|franjos-shop\.de\/|piatnik\.com\/spiele\/|edition-spielwiese\.de\/|2f-spiele\.de\/|schwerkraft-verlag\.de\/|giant-roc\.com\/|boardgamecircus\.com\/|cdn\.hff\.de\/|haba-play\.com\/de-|www\.amigo-spiele\.de\/|-DE-AmigoRule\.pdf|gamefactory-spiele\.com\/|gamefactory-games\.com\/spielanleitungen\/\w+_de\.pdf|hans-im-glueck\.de\/game\/|_Spielregel\.pdf/,
   ],
-  ["Czech", /mindok\.cz\/|_CC15_5-cz\.pdf/],
-  ["Polish", /sklep\.portalgames\.pl\/|_PL\.pdf/],
+  ["Czech", /mindok\.cz\/|_CC15_5-cz\.pdf|tlamagames\.com\/|albi\.cz\//],
+  ["Polish", /sklep\.portalgames\.pl\/|_PL\.pdf|galakta\.pl\/|portalgames\.blob\.core\.windows\.net\//],
+  ["Russian", /lavkaigr\.ru\//],
+  ["Japanese", /hobbyjapan\.games\/|newgamesorder\.jp\//],
+  // The jury's English site shows some games' pages in German.
+  [
+    "German",
+    /spiel-des-jahres\.de\/(spiele|en\/games\/(blokus|carcassonne-die-burg|chinatown|einfach-genial|euphrat-tigris))\/|feuerland-spiele\.de\/fileadmin\/game\/Dinosaur_Island\//,
+  ],
 ];
 
 /** The language of a page, or null for English. */
