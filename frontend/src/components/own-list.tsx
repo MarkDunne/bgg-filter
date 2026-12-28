@@ -48,12 +48,12 @@ function Remark({ Icon, isWarning = false, children }: { Icon: LucideIcon; isWar
   );
 }
 
-/** Which edition the facts are for, or where two sources differ, without what it says about facts that this page doesn't show. */
+/** Which edition the facts are for, or where two sources differ. Leaves out what is about awards or the count of the rules, unless they are shown. */
 function editionNote(game: FinderGame, page: OwnListPage): string | undefined {
-  const isAboutHidden = page.byRules ? /\b(award|prizes) went\b/ : /\b(award|prizes) went\b|\brules\b/i;
+  if (game.note?.startsWith("The rules") && !page.byRules) return undefined;
   return game.note
     ?.split(/(?<=\.) /)
-    .filter((sentence) => !isAboutHidden.test(sentence))
+    .filter((sentence) => !/\b(awards?|prizes) went\b/.test(sentence) && (page.byRules || !/\brules length\b/.test(sentence)))
     .join(" ");
 }
 

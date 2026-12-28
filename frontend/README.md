@@ -109,7 +109,7 @@ The finder above the list, against only the list, on the pages in `SHORT_FINDERS
 
 Each of its games has one link to the game's own page, as many clicks away as in the list: on the name in a wide window, and inside the opened game on a phone. Keep it that way, or the count isn't fair.
 
-On `external_link_clicked`, a click on one of the three games has `finder_location` "home" or "list_page". On the finder's own page it is "finder_page", and in the list there is none. The pages under `/board-games/` send none either, with `link_location` "own_list". The counting query holds these pages and the filters in `HAS_FILTERS` by name, so change it with them.
+On `external_link_clicked`, a click on one of the three games has `finder_location` "home" or "list_page". On the finder's own page it is "finder_page", and in the list there is none. The pages under `/board-games/` send none either, with `link_location` "own_list", and the counting query leaves them out. The counting query holds these pages and the filters in `HAS_FILTERS` by name, so change it with them.
 
 ## The page on rulebook lengths
 
