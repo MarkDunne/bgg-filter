@@ -105,7 +105,8 @@ test("a game for small children is no fit for a table without them", () => {
 });
 
 test("a game whose length we don't know isn't sent to a table that is surely too short of time", () => {
-  const dune = (time: string) => findGames([findGame("Dune: Imperium")], { players: "3", time }).picks[0];
+  const untimed = { ...findGame("Dune: Imperium"), minMinutes: null, maxMinutes: null };
+  const dune = (time: string) => findGames([untimed], { players: "3", time }).picks[0];
   assert.match(dune("20").misses.join(), /Probably longer than your 20 minutes/);
   assert.deepEqual([dune("120").misses.length, dune("120").unknowns.length], [0, 1]);
   assert.deepEqual([dune("evening").misses.length, dune("evening").unknowns.length], [0, 0]);
@@ -221,8 +222,8 @@ test("when nothing fits a deep table, the picks are the nearest and not light ga
   for (const game of [...hour, ...short, ...shortTogether, ...laughing, ...withChild]) {
     assert.notEqual(game.depths[0], "easy", game.name);
   }
-  assert.equal(shortTogether[0].name, "Marvel Champions: The Card Game");
-  // Nobody told us how long Dune: Imperium takes, but it is no game for twenty minutes.
+  // Bomb Busters fits the time. Marvel Champions can take twice as long, so it comes after it.
+  assert.deepEqual(shortTogether.slice(0, 2).map(({ name }) => name), ["Bomb Busters", "Marvel Champions: The Card Game"]);
   const quick = pick({ players: "3", time: "20" });
   assert.ok(quick.every(({ name }) => name !== "Dune: Imperium"));
   assert.ok(laughing.some(({ name }) => name === "Cosmic Encounter"));
@@ -265,6 +266,15 @@ test("one of the three always suits the youngest player, also after a game was p
     if (forChild.length > 1 || (youngest === 6 && Number(answers.players) >= 9)) continue;
     assert.ok(findGames(games, answers, forChild).picks.some(suitsChild), `${JSON.stringify(answers)} without ${forChild}`);
   }
+});
+
+test("it is counted how many picks the youngest is old enough for, and only when an age was given", () => {
+  const count = (answers: Answers) => findGames(games, answers).suitYoungestCount;
+  const five: Answers = { players: "5", time: "60", evening: "together" };
+  assert.deepEqual(["6", "8", "adult", undefined].map((youngest) => count({ ...five, youngest })), [1, 3, 0, 0]);
+  // We don't know the age on the box of Between Two Cities, so it isn't counted.
+  assert.equal(count({ players: "6", evening: "build", youngest: "6" }), 2);
+  assert.equal(findGames([findGame("Between Two Cities")], { players: "6", youngest: "6" }).suitYoungestCount, 0);
 });
 
 test("a box age counts for more the further it is above the child's, and never without a child", () => {
@@ -327,10 +337,72 @@ test("a time per player counts everyone at the table", () => {
     findGames([findGame("Agricola")], { players, time: "60" }).picks[0].misses.length;
   assert.equal(agricola("2"), 0);
   assert.equal(agricola("4"), 1);
+  // The edition on sale takes four at most.
+  assert.equal(playersText(findGame("Agricola")), "1–4 players");
+});
+
+test("a table counts on its own part of a wide range, and a full one on the top of it", () => {
+  const eclipse = (players: string | undefined, time: string) => {
+    const [{ distance, misses }] = findGames([findGame("Eclipse: Second Dawn for the Galaxy")], { players, time }).picks;
+    return { distance, miss: misses[0] };
+  };
+  const names = (answers: Answers) => findGames(games, answers).picks.map(({ game }) => game.name);
+  assert.match(eclipse("6", "120").miss, /^With six, count on more than your/);
+  assert.match(eclipse("2", "120").miss, /^Count on more than your/);
+  assert.match(eclipse(undefined, "120").miss, /^Count on more than your/);
+  assert.ok(eclipse("6", "60").distance > eclipse("2", "60").distance);
+  assert.ok(eclipse("6", "60").distance > eclipse("6", "120").distance);
+  for (const depth of [undefined, "medium", "deep"]) {
+    for (const evening of [undefined, "party", "together", "puzzle", "build", "clash"]) {
+      assert.ok(!names({ players: "6", time: "60", evening, depth }).includes("Eclipse: Second Dawn for the Galaxy"), `${evening} ${depth}`);
+      assert.notEqual(names({ players: "6", time: "120", evening, depth })[0], "Eclipse: Second Dawn for the Galaxy");
+      assert.ok(!names({ players: "4", time: "60", evening, depth }).includes("Brass: Birmingham"), `${evening} ${depth}`);
+      for (const players of ["8", "9", "10"]) {
+        for (const time of ["45", "60"]) {
+          assert.notEqual(names({ players, time, evening, depth })[0], "Blood on the Clocktower");
+        }
+      }
+    }
+  }
+});
+
+test("nobody with an hour or less gets Dune: Imperium, which takes longer", () => {
+  for (const answers of everyTable()) {
+    if (!["20", "45", "60"].includes(answers.time!)) continue;
+    const names = findGames(games, answers).picks.map(({ game }) => game.name);
+    assert.ok(!names.includes("Dune: Imperium"), JSON.stringify(answers));
+  }
+});
+
+test("a game of short rounds fits a short time", () => {
+  const spyfall = findGames([findGame("Spyfall")], { players: "6", time: "20", evening: "party" }).picks[0];
+  assert.deepEqual(spyfall.misses, []);
+});
+
+test("nobody with twenty minutes is sent to a deep game first", () => {
+  for (const answers of everyTable()) {
+    if (answers.time !== "20") continue;
+    const [{ game }] = findGames(games, answers).picks;
+    assert.ok(game.depths[0] !== "deep" || game.maxMinutes! <= 45, `${JSON.stringify(answers)} ${game.name}`);
+  }
+});
+
+test("a game made for a few is no answer for a crowd that wants to play together", () => {
+  for (const players of ["8", "9", "10"]) {
+    for (const answers of everyTable()) {
+      if (answers.players !== players) continue;
+      const names = findGames(games, answers).picks.map(({ game }) => game.name);
+      assert.notEqual(names[0], "Codenames: Duet", JSON.stringify(answers));
+    }
+  }
+});
+
+test("no reason promises rules in a minute", () => {
+  for (const { name, why, line } of games) assert.doesNotMatch(`${why} ${line}`, /takes? a minute/, name);
 });
 
 test("missing facts read as not known", () => {
-  assert.equal(timeText(findGame("Everdell")), "time not known");
+  assert.equal(timeText(findGame("Crokinole")), "time not known");
   assert.equal(rulesText(findGame("Azul")), "length not known");
 });
 
