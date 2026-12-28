@@ -132,3 +132,15 @@ Until the test ends, its pages don't get the links to our own lists and the find
 `words` counts what a new group has to read before its first standard game. That leaves out solo games and variants, optional help, strategy tips, later missions, summaries, background stories, credits and words in pictures. Lists that explain single cards or tokens are left out if a game usually shows only some of them. Use the same rule for every game, or the comparison means nothing. A game whose first rules are partly on cards that aren't in the file stays out. Check that the publisher doesn't ask robots to stay out of its rulebooks, on the site that holds the file and on the publisher's own.
 
 The playing time has to be for the same game as the words. Both games called The Crew count the rules for a first mission, so they have the five minutes that their rulebooks give for one, and not the 20 of a whole game. A time in the rulebook wins over the publisher's page. The page works out most of its numbers, and `src/lib/rulebooks.test.ts` fails if its main claim, that only the two games called The Crew take longer to read than a first game takes to play, stops being true.
+
+## What ChatGPT opens
+
+When somebody asks ChatGPT a question, its robot `ChatGPT-User` may open a page of ours, also if nobody clicks afterwards. It runs no scripts, so PostHog can't see it. `src/proxy.ts` tells PostHog about each such visit, and about those of `OAI-SearchBot`, which collects pages for ChatGPT's search. **Nobody else's request may pass through that file:** the `matcher` in it lets only these two names in, and every page and script stays the same with or without it.
+
+The record is sent after the page. It is the event `robot_page_opened`, with no person:
+
+- `robot`: the name. `robot_confirmed`: true if the visit came from one of the addresses that OpenAI publishes for this robot, false if not, and missing if the list couldn't be read. The visitor's address itself isn't recorded.
+- `page_path`, and `finder_answers` for the finder, such as "?players=4&time=60". Nothing else in the address is recorded.
+- `page_status`: 404 for a page that doesn't exist. A second, short request for the same path finds this out, without what follows the "?".
+
+Give the event no `$host` and no `$session_id`: the queries that count people take only events that have ours, and so leave this one out. To stop recording, delete `src/proxy.ts`.
