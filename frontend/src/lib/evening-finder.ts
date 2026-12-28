@@ -856,7 +856,12 @@ export function findGames(
     const worth = (m: Match) => m.score - likeness(m, others, answers) - m.distance * 3;
     // The last of three is for the youngest, if neither of the others is.
     const forYoungest = Number(answers.youngest) && others.length === 2 && !others.some(suitsYoungest);
-    const pools = [fits, unsure, missing];
+    // It also keeps the time or the kind of evening if both others miss it and something near keeps it.
+    const missedByBoth = (["time", "evening"] as const).filter(
+      (question) => others.length === 2 && others.every((m) => m.missedOn.includes(question))
+    );
+    const keepsMissed = (m: Match) => m.distance <= CLOSE_ENOUGH && missedByBoth.some((question) => !m.missedOn.includes(question));
+    const pools = [fits, unsure, missing.filter(keepsMissed), missing];
     if (forYoungest) pools.unshift(matches.filter(suitsYoungest));
     for (const pool of pools) {
       const left = pool.filter((m) => !others.includes(m) && !aside.has(m.game.name));
