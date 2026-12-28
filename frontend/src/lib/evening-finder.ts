@@ -48,6 +48,8 @@ export interface FinderGame {
   awards: { name: string; year: number; result: "winner" | "nominated" | "recommended" }[];
   /** For a game that is used up once played or solved: a sentence that says so. */
   playedOnce?: string;
+  /** Our own judgement, for a game whose subject isn't for children, whatever age the box gives or doesn't. */
+  notForChildren?: true;
   note: string | null;
   sources: string[];
   rulebook: string | null;
@@ -310,7 +312,7 @@ function stopsAtTen(game: FinderGame, players: number | null): boolean {
 }
 
 function noteText({ text }: TableNote, game: FinderGame, players: number): string {
-  return text.replace("{n}", stopsAtTen(game, players) ? "ten" : NUMBER_WORDS[players]);
+  return text.replace(/\{n\}/g, stopsAtTen(game, players) ? "ten" : NUMBER_WORDS[players]);
 }
 
 /** Pages of ours that aren't in English, by what their address holds. A test looks for others. */
@@ -525,8 +527,18 @@ const NOT_TOGETHER = 6;
  * 5 for a child of six and as much as a step in depth, 2.5, for one of twelve.
  */
 const TOO_YOUNG = 15;
-/** Where we don't know the age on the box, the game ranks as if it said this, as many easy games do. */
-const USUAL_AGE = 8;
+/**
+ * Where we don't know the age on the box, the game ranks as if it said this: the age that boxes of its
+ * depth usually give. Between two depths it's the age halfway. A test holds this against the ages we know.
+ */
+const USUAL_AGE: Record<Depth, number> = { easy: 8, medium: 12, deep: 14 };
+/** For a game that is `notForChildren`. */
+const GROWN_UP = 17;
+
+function likelyAge(game: FinderGame): number {
+  if (game.notForChildren) return Math.max(game.age ?? 0, GROWN_UP);
+  return game.age ?? game.depths.reduce((sum, depth) => sum + USUAL_AGE[depth], 0) / game.depths.length;
+}
 
 /** For a game that needs twice the time that people have, so that it is never close. */
 const TWICE_THE_TIME = 2.2;
@@ -699,13 +711,22 @@ export function match(game: FinderGame, answers: Answers): Match | null {
   const forChildren = game.tags.includes("children");
   const youngest = Number(answers.youngest);
   if (youngest) {
-    if (game.age === null) {
-      unknowns.push("We don't know the age on the box.");
-    } else if (game.age > youngest) {
-      misses.push(`The box says age ${game.age} and up.`);
+    const tooYoungBy = Math.max(0, likelyAge(game) - youngest);
+    if (tooYoungBy > 0) {
+      misses.push(
+        game.notForChildren
+          ? "Its subject isn't for children."
+          : game.age === null
+            ? "We don't know the age on the box, but most games like it are for older players."
+            : `The box says age ${game.age} and up.`
+      );
       missedOn.push("youngest");
+    } else if (game.age === null) {
+      unknowns.push("We don't know the age on the box.");
     }
-    distance += (TOO_YOUNG * Math.max(0, (game.age ?? USUAL_AGE) - youngest)) / youngest;
+    distance += (TOO_YOUNG * tooYoungBy) / youngest;
+    // So a box that gives this age goes before a game where we only expect it
+    if (tooYoungBy > 0 && game.age === null) distance += 1;
   }
   if (forChildren && !(youngest <= 10)) {
     misses.push("It's made for young children.");

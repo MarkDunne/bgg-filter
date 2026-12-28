@@ -579,3 +579,49 @@ test("a page that isn't in English says so, and an English one goes first", () =
     }
   }
 });
+
+test("a game whose subject isn't for children is far from fitting any child", () => {
+  const notForChildren = games.filter((game) => game.notForChildren);
+  assert.ok(notForChildren.some((game) => game.name === "Secret Hitler"));
+  for (const game of notForChildren) {
+    const players = String(game.maxPlayers);
+    for (const youngest of ["6", "8", "10", "12"]) {
+      const { distance, missedOn } = match(game, { players, youngest })!;
+      assert.ok(missedOn.includes("youngest") && distance > CLOSE_ENOUGH, `${game.name} for ${youngest}`);
+    }
+    assert.ok(!match(game, { players, youngest: "adult" })!.missedOn.includes("youngest"), game.name);
+  }
+  for (const { answers, picks } of everyResult) {
+    if (!Number(answers.youngest)) continue;
+    assert.ok(!picks.some(({ game }) => game.notForChildren), JSON.stringify(answers));
+  }
+});
+
+test("a game of unknown age counts as too old for a child when most games of its depth are", () => {
+  for (const game of games.filter(({ age, notForChildren }) => age === null && !notForChildren)) {
+    const alike = games.filter(({ age, depths }) => age !== null && depths.join() === game.depths.join());
+    for (const youngest of [6, 8, 10, 12]) {
+      const { misses, missedOn, unknowns } = match(game, { youngest: String(youngest) })!;
+      const olderShare = alike.filter(({ age }) => age! > youngest).length / alike.length;
+      const text = `${game.name} for ${youngest}: ${olderShare}`;
+      if (missedOn.includes("youngest")) {
+        assert.match(misses.join(), /most games like it are for older players/, text);
+        assert.ok(olderShare > 0.5, text);
+      } else {
+        assert.deepEqual(unknowns.filter((unknown) => unknown.includes("age")).length, 1, text);
+        assert.ok(olderShare < 0.55, text);
+      }
+    }
+  }
+});
+
+test("a note about the number of players shows that number wherever it stands", () => {
+  for (const game of games) {
+    for (const { players } of game.tableNotes ?? []) {
+      for (const number of players) {
+        const { tableNote, misses } = match(game, { players: String(number) })!;
+        assert.doesNotMatch([tableNote?.text, ...misses].join(" "), /[{}]/, game.name);
+      }
+    }
+  }
+});
