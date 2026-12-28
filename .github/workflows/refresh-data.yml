@@ -12,11 +12,16 @@ on:
         default: "1000"
 
 permissions:
-  contents: write
+  contents: read
 
+# Each job gets only the rights it needs, and the data passes between them as an artifact. Its
+# checksums go from job to job separately, so that exactly the fetched data is built and saved.
 jobs:
-  refresh-data:
+  fetch:
     runs-on: ubuntu-latest
+    outputs:
+      checksums: ${{ steps.checksums.outputs.checksums }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,7 +29,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:
-          enable-cache: true
+          enable-cache: false # So that nothing from an earlier run is used here
 
       - name: Set up Python
         run: uv python install 3.12
@@ -44,18 +49,82 @@ jobs:
             --no-cache \
             --verbose
 
+      - name: Record the data's checksums
+        id: checksums
+        working-directory: frontend/src/data
+        run: |
+          {
+            echo "checksums<<END"
+            sha256sum games.json meta.json
+            echo "END"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Hand over the data
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-data
+          path: |
+            frontend/src/data/games.json
+            frontend/src/data/meta.json
+          if-no-files-found: error
+          overwrite: true # So that the whole run can be started again
+
+  build:
+    needs: fetch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Get the refreshed data
+        uses: actions/download-artifact@v4
+        with:
+          name: game-data
+          path: frontend/src/data
+
+      - name: Check that it is the data that was fetched
+        working-directory: frontend/src/data
+        env:
+          CHECKSUMS: ${{ needs.fetch.outputs.checksums }}
+        run: echo "$CHECKSUMS" | sha256sum --check --strict
+
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
           node-version: 22
 
       - name: Build site with refreshed data
-        # If the build fails, the job stops here and the data is not saved.
+        # If the build fails, the next job doesn't start and the data is not saved.
         working-directory: frontend
         run: |
           corepack enable pnpm
           pnpm install --frozen-lockfile
           pnpm build
+
+  save:
+    needs: [fetch, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Get the refreshed data
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.fetch.outputs.artifact-id }} # The one that the fetch job uploaded
+          path: ${{ runner.temp }}/game-data
+
+      - name: Check that it is the data that was fetched, and copy it in
+        # Only the two data files are copied in. Nothing else in the artifact takes part in the save.
+        working-directory: ${{ runner.temp }}/game-data
+        env:
+          CHECKSUMS: ${{ needs.fetch.outputs.checksums }}
+        run: |
+          echo "$CHECKSUMS" | sha256sum --check --strict
+          cp games.json meta.json "$GITHUB_WORKSPACE/frontend/src/data/"
 
       - name: Commit and push updated dataset
         run: |
