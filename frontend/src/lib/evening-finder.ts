@@ -48,6 +48,8 @@ export interface FinderGame {
   awards: { name: string; year: number; result: "winner" | "nominated" | "recommended" }[];
   /** For a game that is used up once played or solved: a sentence that says so. */
   playedOnce?: string;
+  /** Our own judgement, for a game whose subject isn't for children, whatever age the box gives or doesn't. */
+  notForChildren?: true;
   note: string | null;
   sources: string[];
   rulebook: string | null;
@@ -310,17 +312,49 @@ function stopsAtTen(game: FinderGame, players: number | null): boolean {
 }
 
 function noteText({ text }: TableNote, game: FinderGame, players: number): string {
-  return text.replace("{n}", stopsAtTen(game, players) ? "ten" : NUMBER_WORDS[players]);
+  return text.replace(/\{n\}/g, stopsAtTen(game, players) ? "ten" : NUMBER_WORDS[players]);
 }
 
-/** The one page that a game's name leads to: the publisher's or distributor's, or else its rulebook. */
-export function gamePage({ sources, rulebook }: FinderGame): { url: string; text: string } | null {
-  if (sources.length > 0) return { url: sources[0], text: `View on ${hostText(sources[0])}` };
-  return rulebook ? { url: rulebook, text: "View its rulebook" } : null;
+/** Pages of ours that aren't in English, by what their address holds. A test looks for others. */
+const PAGE_LANGUAGES: [language: string, address: RegExp][] = [
+  ["Italian", /asmodee\.it\/|production-asmodeeit\/|ghenosgames\.com\/it\/|giochiuniti\.it\//],
+  [
+    "French",
+    /asmodee\.fr\/|production-asmodeefr|iello\.fr\/|supermeeple\.com\/|www\.gigamic\.com\/|origames\.fr\/|pixiegames\.fr\/|tribuo\.fr\/|www\.cocktailgames\.com\/|grrre-games\.com\/|nutspublishing\.com\/|ludonaute\.fr\/(produit|en\/product\/lewis-clark)\//,
+  ],
+  ["Spanish", /asmodee\.es\/|production-asmodeees\//],
+  ["Dutch", /asmodee\.nl\/|999games\.nl\/|whitegoblingames\.com\//],
+  [
+    "German",
+    /heidelbaer\.de\/|abacusspiele\.de\/produkt\/|Tichu_Regel\.pdf|feuerland-spiele\.de\/spiele\/|franjos\.de\/|franjos-shop\.de\/|piatnik\.com\/spiele\/|edition-spielwiese\.de\/|2f-spiele\.de\/|schwerkraft-verlag\.de\/|giant-roc\.com\/|boardgamecircus\.com\/|cdn\.hff\.de\/|haba-play\.com\/de-|hans-im-glueck\.de\/game\/|_Spielregel\.pdf/,
+  ],
+  ["Czech", /mindok\.cz\/|_CC15_5-cz\.pdf/],
+  ["Polish", /sklep\.portalgames\.pl\/|_PL\.pdf/],
+];
+
+/** The language of a page, or null for English. */
+export function pageLanguage(url: string): string | null {
+  return PAGE_LANGUAGES.find(([, address]) => address.test(url))?.[0] ?? null;
+}
+
+/** The one page that a game's name leads to: a publisher's or distributor's, in English if we have one, or else its rulebook. */
+export function gamePage({ sources, rulebook }: FinderGame): { url: string; text: string; language: string | null } | null {
+  const url = sources.find((source) => pageLanguage(source) === null) ?? sources[0];
+  if (url) {
+    const language = pageLanguage(url);
+    return { url, text: `View on ${hostText(url)}${language ? `, in ${language}` : ""}`, language };
+  }
+  return rulebook ? { url: rulebook, text: "View its rulebook", language: pageLanguage(rulebook) } : null;
 }
 
 export function hostText(url: string): string {
   return new URL(url).hostname.replace(/^www\./, "");
+}
+
+/** How a source is named among a game's facts: "asmodee.it (in Italian)". */
+export function sourceText(url: string, name = hostText(url)): string {
+  const language = pageLanguage(url);
+  return language ? `${name} (in ${language})` : name;
 }
 
 export function awardText({ name, year, result }: FinderGame["awards"][number]): string {
@@ -371,7 +405,8 @@ export interface Results {
   suitYoungestCount: number;
 }
 
-const CLOSE_ENOUGH = 3;
+/** Up to this distance, a game that misses something still counts as near. */
+export const CLOSE_ENOUGH = 3;
 const CLOSE_SHOWN = 9;
 
 const AWARD_RANK = ["Spiel des", "Kennerspiel", "Kinderspiel", "As d'Or", "American", "Mensa"];
@@ -475,6 +510,9 @@ const NEAR_EVENINGS: Record<Evening, Evening[]> = {
 /** Minutes that a game of this depth surely needs more than. Only for one without a known time, or a deep one. */
 const LONGER_THAN: Record<Depth, number> = { easy: 0, medium: 45, deep: 60 };
 
+/** Minutes that most games of this depth need at most, for judging how far off one without a known time is. */
+const USUAL_MINUTES: Record<Depth, number> = { easy: 30, medium: 60, deep: 120 };
+
 /*
  * How far off each kind of miss is. Someone who asks for a deep game would sooner play one of another
  * kind than a lighter one, so a step in depth counts for more than a kind of evening that is near.
@@ -489,8 +527,18 @@ const NOT_TOGETHER = 6;
  * 5 for a child of six and as much as a step in depth, 2.5, for one of twelve.
  */
 const TOO_YOUNG = 15;
-/** Where we don't know the age on the box, the game ranks as if it said this, as many easy games do. */
-const USUAL_AGE = 8;
+/**
+ * Where we don't know the age on the box, the game ranks as if it said this: the age that boxes of its
+ * depth usually give. Between two depths it's the age halfway. A test holds this against the ages we know.
+ */
+const USUAL_AGE: Record<Depth, number> = { easy: 8, medium: 12, deep: 14 };
+/** For a game that is `notForChildren`. */
+const GROWN_UP = 17;
+
+function likelyAge(game: FinderGame): number {
+  if (game.notForChildren) return Math.max(game.age ?? 0, GROWN_UP);
+  return game.age ?? game.depths.reduce((sum, depth) => sum + USUAL_AGE[depth], 0) / game.depths.length;
+}
 
 /** For a game that needs twice the time that people have, so that it is never close. */
 const TWICE_THE_TIME = 2.2;
@@ -595,7 +643,7 @@ export function match(game: FinderGame, answers: Answers): Match | null {
     if (!length && limit <= LONGER_THAN[game.depths[0]]) {
       misses.push(`Probably longer than your ${YOUR_TIME[answers.time]}, though we have no exact time.`);
       missedOn.push("time");
-      distance += 2 * (LONGER_THAN[game.depths[0]] / limit);
+      distance += 1 + (USUAL_MINUTES[game.depths[0]] / limit - 1) * TWICE_THE_TIME;
     } else if (!length && limit !== Infinity) {
       unknowns.push("We don't know how long it takes.");
     } else if (length) {
@@ -642,7 +690,7 @@ export function match(game: FinderGame, answers: Answers): Match | null {
       distance += eveningMiss(game, evening);
     }
   } else if (players !== null && players >= CROWD && game.evenings[0] === "puzzle") {
-    score -= 2; // So many people have probably come to talk, so quiet waits until someone asks for it.
+    score -= 4; // So many people have probably come to talk, so quiet waits until someone asks for it.
   }
 
   // Depth
@@ -663,13 +711,22 @@ export function match(game: FinderGame, answers: Answers): Match | null {
   const forChildren = game.tags.includes("children");
   const youngest = Number(answers.youngest);
   if (youngest) {
-    if (game.age === null) {
-      unknowns.push("We don't know the age on the box.");
-    } else if (game.age > youngest) {
-      misses.push(`The box says age ${game.age} and up.`);
+    const tooYoungBy = Math.max(0, likelyAge(game) - youngest);
+    if (tooYoungBy > 0) {
+      misses.push(
+        game.notForChildren
+          ? "Its subject isn't for children."
+          : game.age === null
+            ? "We don't know the age on the box, but most games like it are for older players."
+            : `The box says age ${game.age} and up.`
+      );
       missedOn.push("youngest");
+    } else if (game.age === null) {
+      unknowns.push("We don't know the age on the box.");
     }
-    distance += (TOO_YOUNG * Math.max(0, (game.age ?? USUAL_AGE) - youngest)) / youngest;
+    distance += (TOO_YOUNG * tooYoungBy) / youngest;
+    // So a box that gives this age goes before a game where we only expect it
+    if (tooYoungBy > 0 && game.age === null) distance += 1;
   }
   if (forChildren && !(youngest <= 10)) {
     misses.push("It's made for young children.");
@@ -722,12 +779,91 @@ function suitsYoungest({ game, missedOn }: Match): boolean {
   return game.age !== null && !missedOn.includes("youngest");
 }
 
-/** "Codenames" and "Codenames: Duet" are one family, and so are "Splendor" and "Splendor Duel". */
-export function sameFamily(a: FinderGame, b: FinderGame): boolean {
-  const words = (name: string) =>
-    name.split(":")[0].replace(/^The /, "").replace(/[^\p{L}\d ]/gu, "").toLowerCase() + " ";
-  const [first, second] = [words(a.name), words(b.name)];
-  return first.startsWith(second) || second.startsWith(first);
+/**
+ * Games that share most of their rules: one is another edition, size, map, theme or season of the
+ * other, or its sequel. Two of them are hardly a choice, so the finder suggests them together only when
+ * nothing else fits, and a list shows only one.
+ *
+ * Each line is a family, given by how its games' names begin. A shared name is not enough: the Star
+ * Wars games have only their film in common, and Skull and Skull King only a word. A test finds the
+ * names that begin alike, so that somebody decides on each of them.
+ */
+const FAMILIES: string[][] = [
+  ["7 Wonders"],
+  ["Aeon's End"],
+  ["Age of Steam", "Railways of the World"],
+  ["Agricola", "Caverna"],
+  ["Azul"],
+  ["Battlestar Galactica", "Unfathomable"],
+  ["Between Two Cities", "Between Two Castles"],
+  ["Blitzkrieg!", "Paolo Mori's Blitzkrieg!", "Caesar!"],
+  ["Brass"],
+  ["Carcassonne"],
+  ["Century"],
+  ["Chronicles of Crime"],
+  ["Clank"],
+  ["Codenames"],
+  ["Commands & Colors", "Memoir '44", "BattleLore", "Star Wars: Battle of Hoth"],
+  ["Descent: Journeys in the Dark", "Star Wars: Imperial Assault"],
+  ["Dixit", "Stella: Dixit Universe"],
+  ["Dune: Imperium"],
+  ["Dwellings of Eldervale", "Andromeda's Edge"],
+  ["Endeavor"],
+  ["Everdell"],
+  ["Forbidden Island", "Forbidden Desert"],
+  ["Gloomhaven", "Frosthaven"],
+  ["Great Western Trail"],
+  ["Kingdomino", "Queendomino", "Dragomino"],
+  ["Legendary"],
+  ["Letters from Whitechapel", "Whitehall Mystery"],
+  ["Libertalia"],
+  ["Maracaibo", "Pirates of Maracaibo"],
+  ["Monikers", "Time's Up!"],
+  ["Nemesis"],
+  ["Pandemic", "Iberia", "Reign of Cthulhu", "Fall of Rome", "Star Wars: The Clone Wars", "The Lord of the Rings: Fate of the Fellowship"],
+  ["Puerto Rico", "San Juan"],
+  ["Race for the Galaxy", "Roll for the Galaxy"],
+  ["Rhino Hero"],
+  ["Scythe", "My Little Scythe"],
+  ["Splendor"],
+  ["Star Realms", "Hero Realms"],
+  ["Sushi Go"],
+  ["Terra Mystica", "Gaia Project", "Age of Innovation"],
+  ["Terraforming Mars"],
+  ["That's Pretty Clever", "Twice as Clever"],
+  ["The Crew"],
+  ["The Fox in the Forest"],
+  ["The Resistance"],
+  ["The Voyages of Marco Polo", "Marco Polo II"],
+  ["Ticket to Ride"],
+  ["Unmatched"],
+  ["Welcome To"],
+  ["Wingspan", "Wyrmspan", "Finspan"],
+  ["Wizard", "Skull King"],
+];
+
+/** Without capitals, accents, punctuation and a "The" in front, and with a space after each word. */
+export function plainName(name: string): string {
+  const words = name.normalize("NFD").replace(/[^\p{L}\p{N}\s]/gu, "").toLowerCase().split(/\s+/).filter(Boolean);
+  return `${words.join(" ").replace(/^the /, "")} `;
+}
+
+const FAMILY_STARTS = FAMILIES.flatMap((starts, family) => starts.map((start) => ({ family, start: plainName(start) })));
+const familyByName = new Map<string, number | undefined>();
+
+function familyOf(name: string): number | undefined {
+  if (!familyByName.has(name)) {
+    const plain = plainName(name);
+    familyByName.set(name, FAMILY_STARTS.find(({ start }) => plain.startsWith(start))?.family);
+  }
+  return familyByName.get(name);
+}
+
+/** "Codenames" and "Codenames: Duet" are one family, and so are "Wingspan" and "Finspan". A game is its own family. */
+export function sameFamily(a: { name: string }, b: { name: string }): boolean {
+  if (a.name === b.name) return true;
+  const family = familyOf(a.name);
+  return family !== undefined && family === familyOf(b.name);
 }
 
 /**
@@ -773,7 +909,12 @@ export function findGames(
     const worth = (m: Match) => m.score - likeness(m, others, answers) - m.distance * 3;
     // The last of three is for the youngest, if neither of the others is.
     const forYoungest = Number(answers.youngest) && others.length === 2 && !others.some(suitsYoungest);
-    const pools = [fits, unsure, missing];
+    // It also keeps the time or the kind of evening if both others miss it and something near keeps it.
+    const missedByBoth = (["time", "evening"] as const).filter(
+      (question) => others.length === 2 && others.every((m) => m.missedOn.includes(question))
+    );
+    const keepsMissed = (m: Match) => m.distance <= CLOSE_ENOUGH && missedByBoth.some((question) => !m.missedOn.includes(question));
+    const pools = [fits, unsure, missing.filter(keepsMissed), missing];
     if (forYoungest) pools.unshift(matches.filter(suitsYoungest));
     for (const pool of pools) {
       const left = pool.filter((m) => !others.includes(m) && !aside.has(m.game.name));

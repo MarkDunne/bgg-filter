@@ -4,6 +4,12 @@ export const SITE_TITLE = "Board Game Finder: Players, Time & Complexity";
 export const SITE_DESCRIPTION =
   "Find a board game that suits your group. Filter 1,000 top-rated games by number of players, play time and complexity, and see the best rated at every level.";
 
+/** Who the site belongs to, as the "About" page may show it. Until it holds a name, the page gives none. */
+export const SITE_OWNER: string | null = null;
+
+/** Says how the site works, who looks after it and where its facts come from. */
+export const ABOUT_PATH = "/about";
+
 /** The evening finder: "What board game should I play?" */
 export const FINDER_PATH = "/what-board-game-should-i-play";
 

@@ -1,5 +1,5 @@
 import { MetadataRoute } from "next";
-import { FINDER_PATH, SITE_URL } from "@/lib/site";
+import { ABOUT_PATH, FINDER_PATH, SITE_URL } from "@/lib/site";
 import { DATASET_META } from "@/lib/games";
 import { ALL_LANDING_PAGES } from "@/lib/seo-pages";
 import { OWN_LIST_PAGES, ownListPath } from "@/lib/own-lists";
@@ -28,5 +28,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: page.group === "players" || page.group === "complexity" ? 0.85 : 0.75,
     })),
     { url: `${SITE_URL}${RULEBOOKS_PATH}`, changeFrequency: "yearly", priority: 0.75 },
+    { url: `${SITE_URL}${ABOUT_PATH}`, changeFrequency: "yearly", priority: 0.5 },
   ];
 }

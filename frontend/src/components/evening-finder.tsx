@@ -32,7 +32,6 @@ import {
   findGames,
   FinderGame,
   gamePage,
-  hostText,
   MAIN_QUESTIONS,
   Match,
   playersText,
@@ -42,6 +41,7 @@ import {
   rulesText,
   ShortFinder,
   shortQuestions,
+  sourceText,
   timeText,
 } from "@/lib/evening-finder";
 import { FINDER_PATH, FULL_LIST_ID } from "@/lib/site";
@@ -54,6 +54,8 @@ const GAMES = FINDER_GAMES as FinderGame[];
 const EXAMPLE: Answers = { players: "4", time: "60" };
 
 const LIST_START = 8;
+/** How many more each press brings. With few answers, well over a hundred games can fit. */
+const LIST_STEP = 20;
 
 const neverChanges = () => () => {};
 
@@ -798,8 +800,8 @@ interface GameFactsProps {
 function GameFacts({ game, hasOneLink = false, onSource }: GameFactsProps) {
   const page = gamePage(game);
   const links = [
-    ...game.sources.map((url) => ({ url, text: hostText(url) })),
-    ...(game.rulebook ? [{ url: game.rulebook, text: "the rulebook" }] : []),
+    ...game.sources.map((url) => ({ url, text: sourceText(url) })),
+    ...(game.rulebook ? [{ url: game.rulebook, text: sourceText(game.rulebook, "the rulebook") }] : []),
   ];
   const facts: [string, ReactNode][] = [
     ["Publisher", game.publisher],
@@ -868,11 +870,12 @@ interface GameListProps {
 }
 
 function GameList({ title, note, matches, firstPosition, onOpen, onSource }: GameListProps) {
-  const [showsAll, setShowsAll] = useState(false);
+  const [limit, setLimit] = useState(LIST_START);
   if (matches.length === 0) return null;
 
   // Folding away one or two games would hide them for nothing.
-  const shown = showsAll || matches.length <= LIST_START + 2 ? matches : matches.slice(0, LIST_START);
+  const shown = matches.length <= limit + 2 ? matches : matches.slice(0, limit);
+  const left = matches.length - shown.length;
   return (
     <section className="mt-9">
       <h3 className="font-display text-xl font-bold tracking-tight">{title}</h3>
@@ -906,13 +909,13 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
           </li>
         ))}
       </ul>
-      {shown.length < matches.length && (
+      {left > 0 && (
         <button
           type="button"
-          onClick={() => setShowsAll(true)}
+          onClick={() => setLimit(limit + LIST_STEP)}
           className="mt-3 min-h-11 w-full rounded-lg border border-foreground/20 bg-card px-4 text-sm font-semibold hover:border-primary hover:text-primary sm:w-auto"
         >
-          Show all {matches.length}
+          Show {left <= LIST_STEP + 2 ? left : LIST_STEP} more
         </button>
       )}
     </section>

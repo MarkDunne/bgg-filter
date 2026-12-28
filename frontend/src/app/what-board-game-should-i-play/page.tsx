@@ -3,6 +3,7 @@ import Link from "next/link";
 import FINDER_GAMES from "@/data/finder-games.json";
 import { EveningFinder } from "@/components/evening-finder";
 import { FinderPageView } from "@/components/finder-page-view";
+import { PlainFooter } from "@/components/plain-footer";
 import { PlainHeader } from "@/components/plain-header";
 import {
   ageText,
@@ -210,9 +211,9 @@ export default function FinderPage({ served }: FinderPageProps) {
             <p>
               <strong className="font-semibold">The order</strong> comes from how well a game suits
               your answers and from awards, such as Germany&apos;s Spiel des Jahres and
-              France&apos;s As d&apos;Or. Those come from Wikipedia and the American Tabletop
-              Awards&apos; own site. There are no ratings here and nobody pays for a place.
-              &ldquo;Surprise me&rdquo; adds some luck.
+              France&apos;s As d&apos;Or. The awards come from each prize&apos;s own site. Ratings
+              helped to choose which games are here, but they play no part in the order, and nobody
+              pays for a place. &ldquo;Surprise me&rdquo; adds some luck.
             </p>
           </div>
         </section>
@@ -252,11 +253,11 @@ export default function FinderPage({ served }: FinderPageProps) {
         </section>
       </main>
 
-      <footer className="mt-12 flex flex-wrap gap-x-6 gap-y-2 border-t pb-8 pt-2 text-sm text-muted-foreground">
+      <PlainFooter>
         <Link href="/" prefetch={false} className="inline-flex min-h-11 items-center hover:text-foreground">
           Browse 1,000 games by rating and difficulty
         </Link>
-      </footer>
+      </PlainFooter>
     </div>
   );
 }

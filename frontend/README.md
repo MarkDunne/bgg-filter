@@ -39,7 +39,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 `/what-board-game-should-i-play` asks who is at the table, how long they have, what kind of evening they want and how deep a game, and answers with three games. The `EveningFinder` component can stand on any page. The matching is in `src/lib/evening-finder.ts`, with tests beside it.
 
-It runs only on `src/data/finder-games.json`: facts that we collected from publishers, distributors and rulebooks. **Keep BoardGameGeek's data, pictures and links out of it**, and don't import `src/lib/games.ts` on its page. To add a game, copy an entry and fill in every field from the sources that you list in it:
+It runs only on `src/data/finder-games.json`: facts that we collected from publishers, distributors and rulebooks. **Keep BoardGameGeek's data, pictures and links out of it**, and don't import `src/lib/games.ts` on its page. Ratings only helped to choose which games are in the file, and play no part in the order. To add a game, copy an entry and fill in every field from the sources that you list in it:
 
 - `null` means not known, and the page says so. Never guess.
 - `minutesEach` replaces `minMinutes` and `maxMinutes` when the publisher gives a time for each player.
@@ -50,10 +50,15 @@ It runs only on `src/data/finder-games.json`: facts that we collected from publi
 - `exceptPlayers` lists numbers inside the range that don't work, such as `[3]` for a game for two or four.
 - `playedOnce` is a sentence shown on the card of a game that is used up once it's played or solved. Such a game ranks lower and is left out of the page's advice on what to buy.
 - `note` is shown to visitors: the edition, or where two sources disagree.
+- `notForChildren` is our own judgement, for a game whose subject isn't for children. The finder then keeps the game from families, even where the box gives a low age or `age` is `null`.
+- `sources` are pages that we may link to, over https. A page in another language says so beside its link, and an English one goes first (`PAGE_LANGUAGES`, `gamePage`). Take a foreign page only for the facts that no English page gives, and write a `note` only where its edition differs from the English one.
+- `awards` come from the prize's own site, for the box that the entry is about. An empty list says "none that we know of" on the card, so look before you leave it empty.
+
+The three games never come from the same family. `FAMILIES` in `evening-finder.ts` lists by hand which games are too alike, because a shared name says little: Dune and Dune: Imperium have nothing in common but the desert. When a new game's name begins like another's, a test asks which it is. Add the pair to `FAMILIES`, or to `ONLY_A_NAME_IN_COMMON` in the test.
 
 A box that says "60–240 minutes" means a small table and a full one. So `duration` counts on the part of that range where the number of players stands among those that the game takes: four hours for a full table. It never counts on less than the middle, because someone who gets a suggestion has often never played it. `minutesEach` needs no such guess, so prefer it wherever a publisher or a rulebook gives a time for each player.
 
-When fewer than three games fit, the picks that miss something come nearest first. A step in depth counts for more than a kind of evening that is near (`DEPTH_STEP`, `NEAR_EVENING`). Not playing on the same side, when that was asked, counts for more still (`NOT_TOGETHER`). An age on the box above the youngest player's counts as a share of that player's age (`TOO_YOUNG`): 14+ is far off for a child of six, and nearly right for one of twelve. A game that needs twice the time that people have is never close (`TWICE_THE_TIME`). A game that is thin with this many people is further off with each person that it wasn't made for (`ONE_TOO_MANY`), so a game for two is no answer for nine. If neither of the first two picks suits the youngest, the third one does. When even the nearest is further off than `CLOSE_ENOUGH`, the page says that nothing comes close, or, with a child at the table, for how many of the three the youngest is old enough.
+When fewer than three games fit, the picks that miss something come nearest first. A step in depth counts for more than a kind of evening that is near (`DEPTH_STEP`, `NEAR_EVENING`). Not playing on the same side, when that was asked, counts for more still (`NOT_TOGETHER`). An age on the box above the youngest player's counts as a share of that player's age (`TOO_YOUNG`): 14+ is far off for a child of six, and nearly right for one of twelve. A game that needs twice the time that people have is never close (`TWICE_THE_TIME`). A game that is thin with this many people is further off with each person that it wasn't made for (`ONE_TOO_MANY`), so a game for two is no answer for nine. If neither of the first two picks suits the youngest, the third one does. If both miss the time or the kind of evening, the third one keeps it, as long as a game that does is near. When even the nearest is further off than `CLOSE_ENOUGH`, the page says that nothing comes close, or, with a child at the table, for how many of the three the youngest is old enough.
 
 "We have this one" and "Not this one" keep a list in the visitor's own browser, in localStorage under `finder-put-aside`. `findGames` takes the games out one by one in the order in which they were put aside, so that each press changes one pick and leaves the other two.
 
@@ -73,10 +78,11 @@ Under the three games, "Send to my group" hands a numbered message with their na
 
 ## Lists on our own data
 
-The pages under `/board-games/` each answer one question with a list, such as "Board Games for 8 Players". They run on the same facts as the finder and on its rules: `src/lib/own-lists.ts` says for each page which answers it stands for, how its games are grouped, and its texts. **Nothing on them comes from BoardGameGeek**, so they use `PlainHeader` and not `PageHeader` or `SeoFooter`, and a test checks their imports.
+The pages under `/board-games/` each answer one question with a list, such as "Board Games for 8 Players". They run on the same facts as the finder and on its rules: `src/lib/own-lists.ts` says for each page which answers it stands for, how its games are grouped, and its texts. **Nothing on them comes from BoardGameGeek**, so they use `PlainHeader` and `PlainFooter`, not `PageHeader` or `SeoFooter`, and a test checks their imports.
 
 - To add a page, add an entry to `OWN_LIST_PAGES`. Its address, sharing picture, place in the sitemap, link on the finder's page and link at the foot of the list pages follow. `topic` says under which heading it stands there. Give it to at least one other page as `related`.
 - Add one only for a question that people demonstrably ask, and only if our games answer it well. The tests ask for at least 8 games (`FEWEST_GAMES`), and at most 60% of them shared with any other page.
+- A page shows at most `MOST_GAMES`. `most` on a group says how many of its games to show, the best first, and the intro gives the count, so nobody takes the list for all that there is.
 - The texts name no game and give no number that isn't worked out, because the facts change. Where a text says something about the whole list, `own-lists.test.ts` holds the list to it.
 - `line`, `why` and `tableNotes` come from the game's own entry, so correct them there.
 
@@ -124,6 +130,12 @@ Each of its games has one link to the game's own page, as many clicks away as in
 On `external_link_clicked`, a click on one of the three games has `finder_location` "home" or "list_page". On the finder's own page it is "finder_page", and in the list there is none. The pages under `/board-games/` send none either, with `link_location` "own_list", and the counting query leaves them out. The counting query holds these pages and the filters in `HAS_FILTERS` by name, so change it with them.
 
 Until the test ends, its pages don't get the links to our own lists and the finder that the other list pages have at their foot (`linksOwnLists` in `landing-page.tsx`). Clicks on those send `own_list_link_clicked` and `finder_link_clicked` with `link_location` "list_foot", which no counting query takes for going on to a game.
+
+## The About page
+
+`/about` says who looks after the site, how the finder picks, where the facts come from and what the site doesn't do today. A link at the foot of every other page leads to it (`AboutLink`). **Every line on it has to be true**, so change it together with what it describes: the finder's rules, the weekly update, how our own facts are checked, and above all the last section, on the day that the site shows an ad or a link that earns.
+
+It names nobody. To show a name, set `SITE_OWNER` in `src/lib/site.ts`, and "for its owner" becomes "for its owner, <name>".
 
 ## The page on rulebook lengths
 

@@ -9,6 +9,7 @@ import { QUESTION_PAGES } from "@/lib/question-pages";
 import { DATASET_META, formatUpdatedDate } from "@/lib/games";
 import { OWN_LIST_PAGES, OWN_LIST_TOPICS, ownListPath, type OwnListTopic } from "@/lib/own-lists";
 import { RULEBOOKS_PATH } from "@/lib/rulebooks";
+import { AboutLink } from "./about-link";
 import { FinderLink } from "./finder-link";
 import { OwnListLink } from "./own-list-link";
 
@@ -196,6 +197,8 @@ export function SeoFooter({ isListPage = false, linksOwnLists = false }: SeoFoot
           {" · "}Updated {formatUpdatedDate(DATASET_META.sourceDate)}
         </p>
         <p>
+          <AboutLink className="inline-block py-1 hover:text-foreground transition-colors" />
+          {" · "}
           <Link href="/" prefetch={false} className="hover:text-foreground transition-colors">
             Find Me a Boardgame
           </Link>

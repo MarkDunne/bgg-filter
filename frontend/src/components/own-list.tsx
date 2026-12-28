@@ -83,6 +83,9 @@ function GameRow({ match, page, position }: { match: Match; page: OwnListPage; p
         ) : (
           <span className={nameStyle}>{game.name}</span>
         )}
+        {link?.language && (
+          <span className="ml-1.5 whitespace-nowrap text-xs text-muted-foreground">page in {link.language}</span>
+        )}
         <p className="text-xs text-muted-foreground">
           {EVENINGS[evening].label} · {depthText(game)} · {game.tags.join(", ")}
         </p>
