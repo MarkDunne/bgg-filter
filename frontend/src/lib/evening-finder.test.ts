@@ -105,7 +105,8 @@ test("a game for small children is no fit for a table without them", () => {
 });
 
 test("a game whose length we don't know isn't sent to a table that is surely too short of time", () => {
-  const dune = (time: string) => findGames([findGame("Dune: Imperium")], { players: "3", time }).picks[0];
+  const untimed = { ...findGame("Dune: Imperium"), minMinutes: null, maxMinutes: null };
+  const dune = (time: string) => findGames([untimed], { players: "3", time }).picks[0];
   assert.match(dune("20").misses.join(), /Probably longer than your 20 minutes/);
   assert.deepEqual([dune("120").misses.length, dune("120").unknowns.length], [0, 1]);
   assert.deepEqual([dune("evening").misses.length, dune("evening").unknowns.length], [0, 0]);
@@ -223,7 +224,6 @@ test("when nothing fits a deep table, the picks are the nearest and not light ga
   }
   // Bomb Busters fits the time. Marvel Champions can take twice as long, so it comes after it.
   assert.deepEqual(shortTogether.slice(0, 2).map(({ name }) => name), ["Bomb Busters", "Marvel Champions: The Card Game"]);
-  // Nobody told us how long Dune: Imperium takes, but it is no game for twenty minutes.
   const quick = pick({ players: "3", time: "20" });
   assert.ok(quick.every(({ name }) => name !== "Dune: Imperium"));
   assert.ok(laughing.some(({ name }) => name === "Cosmic Encounter"));
@@ -366,6 +366,19 @@ test("a table counts on its own part of a wide range, and a full one on the top 
   }
 });
 
+test("nobody with an hour or less gets Dune: Imperium, which takes longer", () => {
+  for (const answers of everyTable()) {
+    if (!["20", "45", "60"].includes(answers.time!)) continue;
+    const names = findGames(games, answers).picks.map(({ game }) => game.name);
+    assert.ok(!names.includes("Dune: Imperium"), JSON.stringify(answers));
+  }
+});
+
+test("a game of short rounds fits a short time", () => {
+  const spyfall = findGames([findGame("Spyfall")], { players: "6", time: "20", evening: "party" }).picks[0];
+  assert.deepEqual(spyfall.misses, []);
+});
+
 test("nobody with twenty minutes is sent to a deep game first", () => {
   for (const answers of everyTable()) {
     if (answers.time !== "20") continue;
@@ -389,7 +402,7 @@ test("no reason promises rules in a minute", () => {
 });
 
 test("missing facts read as not known", () => {
-  assert.equal(timeText(findGame("Dune: Imperium")), "time not known");
+  assert.equal(timeText(findGame("Crokinole")), "time not known");
   assert.equal(rulesText(findGame("Azul")), "length not known");
 });
 
