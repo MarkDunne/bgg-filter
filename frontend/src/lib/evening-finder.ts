@@ -281,9 +281,21 @@ export function ageText(game: FinderGame): string {
   return game.age === null ? "age not known" : `age ${game.age}+`;
 }
 
-export function depthText({ depths }: FinderGame): string {
+/**
+ * A game of two depths stands between them, and suits whoever asks for either. Beside "Some thinking",
+ * "fairly easy" and "fairly deep" both read as if we hadn't listened, so then it gets the word that was
+ * asked for. "Easy to learn" and "deep" would say too much about it, so those answers change nothing.
+ */
+export function depthText({ depths }: FinderGame, asked?: string): string {
   if (depths.length === 1) return DEPTHS[depths[0]].phrase;
+  if (asked === "medium") return DEPTHS.medium.phrase;
   return depths.includes("deep") ? "fairly deep" : "fairly easy";
+}
+
+/** What that word leaves out about a game of two depths. The opened card adds it. */
+function depthSide({ depths }: FinderGame, asked?: string): string | null {
+  if (depths.length === 1 || asked !== "medium") return null;
+  return depths.includes("deep") ? "on the deep side" : "on the easy side";
 }
 
 export function readingMinutes(words: number): number {
@@ -376,6 +388,10 @@ export interface Match {
   game: FinderGame;
   /** The kind of evening it stands for here: the one asked for, if it suits that. */
   evening: Evening;
+  /** How deep it is, in a word that fits the answer about depth. */
+  depth: string;
+  /** "on the deep side", where that word leaves something out. */
+  depthSide: string | null;
   /** Why it suits this table, as full sentences. */
   reasons: string[];
   /** What this number of players does to it, if that is worth saying and isn't among the misses. */
@@ -773,6 +789,8 @@ export function match(game: FinderGame, answers: Answers): Match | null {
   return {
     game,
     evening: suited,
+    depth: depthText(game, answers.depth),
+    depthSide: depthSide(game, answers.depth),
     reasons,
     tableNote:
       note && note.fit > TOO_THIN

@@ -25,7 +25,6 @@ import {
   answersToAddress,
   awardText,
   countAnswers,
-  depthText,
   DRAWS,
   EVENINGS,
   EXTRA_QUESTIONS,
@@ -699,7 +698,7 @@ interface PickCardProps {
 
 function PickCard(props: PickCardProps) {
   const { match, isShort, replaced, onUndo, onPutAside, onOpen, onSource } = props;
-  const { game, reasons, tableNote, extras, evening } = match;
+  const { game, reasons, tableNote, extras, evening, depth } = match;
   const why = tableNote && !tableNote.isWarning ? [...reasons, tableNote.text] : reasons;
   const extrasLine = extras.length > 0 && (
     <p className="text-sm leading-relaxed text-muted-foreground">{extras.join(" · ")}</p>
@@ -741,7 +740,7 @@ function PickCard(props: PickCardProps) {
         <EveningTile evening={evening} className="size-12" />
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">
-            {EVENINGS[evening].label} · {depthText(game)}
+            {EVENINGS[evening].label} · {depth}
           </p>
           <h3
             tabIndex={-1}
@@ -770,7 +769,7 @@ function PickCard(props: PickCardProps) {
         className="mt-1 pt-1 text-sm font-medium text-primary"
       >
         {isShort && extrasLine}
-        <GameFacts game={game} hasOneLink={isShort} onSource={onSource} />
+        <GameFacts match={match} hasOneLink={isShort} onSource={onSource} />
         {isShort && asideButtons}
       </Opener>
     </article>
@@ -782,7 +781,7 @@ function PickCard(props: PickCardProps) {
  * the link one tap further. An A/B test compares the two, so the same number of clicks has to lead
  * to a game from both.
  */
-function GameName({ game, onSource }: Pick<GameFactsProps, "game" | "onSource">) {
+function GameName({ game, onSource }: Pick<GameFactsProps, "onSource"> & { game: FinderGame }) {
   const page = gamePage(game);
   if (!page) return game.name;
   return (
@@ -906,13 +905,14 @@ function Opener({ label, name, onOpen, className, children }: OpenerProps) {
 }
 
 interface GameFactsProps {
-  game: FinderGame;
+  match: Match;
   /** Names the sources without linking to them, and has one link, to the game's page. */
   hasOneLink?: boolean;
   onSource: (game: FinderGame, url: string, clickType: ClickType) => void;
 }
 
-function GameFacts({ game, hasOneLink = false, onSource }: GameFactsProps) {
+function GameFacts({ match, hasOneLink = false, onSource }: GameFactsProps) {
+  const { game, depth, depthSide } = match;
   const page = gamePage(game);
   const links = [
     ...game.sources.map((url) => ({ url, text: sourceText(url) })),
@@ -921,7 +921,7 @@ function GameFacts({ game, hasOneLink = false, onSource }: GameFactsProps) {
   const facts: [string, ReactNode][] = [
     ["Publisher", game.publisher],
     ["Rules", rulesText(game)],
-    ["Depth", depthText(game)],
+    ["Depth", depthSide ? `${depth}, ${depthSide}` : depth],
     ["Evening", game.evenings.map((evening) => EVENINGS[evening].label.toLowerCase()).join(", ")],
     ["Features", game.tags.join(", ")],
     [
@@ -1018,7 +1018,7 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
               }
             >
               <div className="sm:pl-12">
-                <GameFacts game={match.game} onSource={onSource} />
+                <GameFacts match={match} onSource={onSource} />
               </div>
             </Opener>
           </li>

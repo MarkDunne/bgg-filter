@@ -10,7 +10,6 @@ import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
 import {
   answersToAddress,
-  depthText,
   EVENINGS,
   gamePage,
   type FinderGame,
@@ -69,7 +68,7 @@ export async function generateMetadata(
 }
 
 function SentCard({ number, match }: SentGame) {
-  const { game, evening, reasons, tableNote } = match;
+  const { game, evening, depth, reasons, tableNote } = match;
   const link = gamePage(game);
   const why = tableNote && !tableNote.isWarning ? [...reasons, tableNote.text] : reasons;
   return (
@@ -80,7 +79,7 @@ function SentCard({ number, match }: SentGame) {
         </span>
         <div className="min-w-0 grow">
           <p className="text-xs font-medium text-muted-foreground">
-            {EVENINGS[evening].label} · {depthText(game)}
+            {EVENINGS[evening].label} · {depth}
           </p>
           <h2 className="font-display text-xl font-bold leading-tight">{game.name}</h2>
         </div>
