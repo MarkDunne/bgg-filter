@@ -226,7 +226,8 @@ test("when nothing fits a deep table, the picks are the nearest and not light ga
   const quick = pick({ players: "3", time: "20" });
   assert.ok(quick.every(({ name }) => name !== "Dune: Imperium"));
   assert.ok(laughing.some(({ name }) => name === "Cosmic Encounter"));
-  assert.equal(withChild[0].name, "Agricola");
+  // First one that a child of ten can play, then the deep ones that are nearly right for them.
+  assert.deepEqual(withChild.map(({ name }) => name), ["Isle of Skye", "Agricola", "Terraforming Mars"]);
 });
 
 test("two to six people who want a deep game get three that fit", () => {
@@ -251,13 +252,30 @@ test("nobody is offered a contest for a team game, a duel that needs a crowd, or
   }
 });
 
-test("a family that wants to play together gets a game that its youngest can play, if need be a contest", () => {
-  for (const players of ["5", "6"]) {
-    for (const time of ["45", "60", "120", "evening"]) {
-      const { picks } = findGames(games, { players, time, evening: "together", youngest: "6" });
-      assert.ok(picks.some(({ missedOn }) => !missedOn.includes("youngest")), `${players} for ${time}`);
-    }
+test("one of the three always suits the youngest player, also after a game was put aside", () => {
+  for (const answers of everyTable()) {
+    const youngest = Number(answers.youngest);
+    if (!youngest) continue;
+    const suitsChild = ({ game }: { game: FinderGame }) =>
+      game.age !== null && game.age <= youngest && !(youngest > 10 && game.tags.includes("children"));
+    const { picks } = findGames(games, answers);
+    assert.ok(picks.some(suitsChild), JSON.stringify(answers));
+    const forChild = picks.filter(suitsChild).map(({ game }) => game.name);
+    // With nine people or more, Hot Streak is all that we have for a child of six.
+    if (forChild.length > 1 || (youngest === 6 && Number(answers.players) >= 9)) continue;
+    assert.ok(findGames(games, answers, forChild).picks.some(suitsChild), `${JSON.stringify(answers)} without ${forChild}`);
   }
+});
+
+test("a box age counts for more the further it is above the child's, and never without a child", () => {
+  const farOff = (name: string, youngest?: string) =>
+    findGames([findGame(name)], { players: "4", youngest }).picks[0].distance;
+  const root = ["6", "8", "10", "12", "adult", undefined].map((youngest) => farOff("Root", youngest));
+  assert.deepEqual(root, [20, 11.25, 6, 2.5, 0, 0]);
+  assert.ok(farOff("Azul", "6") < farOff("Codenames", "6") && farOff("Codenames", "6") < farOff("Agricola", "6"));
+  // We don't know the age on this box, so for a small child it is no better than one for eight.
+  const contest = findGames(games, { players: "7", time: "60", evening: "clash", youngest: "6" });
+  assert.ok(contest.picks.every(({ game }) => game.name !== "One Night Ultimate Werewolf"));
 });
 
 test("picks that miss something come nearest first, and it is said when even the nearest is far off", () => {

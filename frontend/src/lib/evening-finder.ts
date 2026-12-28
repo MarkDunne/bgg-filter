@@ -450,14 +450,20 @@ const NEAR_EVENING = 2;
 const FAR_EVENING = 3.5;
 /** People who want to be on the same side would sooner play a lighter game than fight each other. */
 const NOT_TOGETHER = 6;
+/**
+ * For a box age above the youngest player's, as a share of that player's age. Two years too old is
+ * 5 for a child of six and as much as a step in depth, 2.5, for one of twelve.
+ */
+const TOO_YOUNG = 15;
+/** Where we don't know the age on the box, the game ranks as if it said this, as many easy games do. */
+const USUAL_AGE = 8;
 
 /** From this many people on, a table is a crowd. */
 const CROWD = 8;
 
 /** Measured like a depth: half by the kind that is nearest, and half by the one that suits the game best. */
-function eveningMiss(game: FinderGame, asked: Evening, withYoungChild: boolean): number {
-  // A young child is better off in a contest they can play than on a team they are too young for.
-  if (asked === "together" && !withYoungChild) return NOT_TOGETHER;
+function eveningMiss(game: FinderGame, asked: Evening): number {
+  if (asked === "together") return NOT_TOGETHER;
   const steps = game.evenings.map((kind) => NEAR_EVENINGS[asked].includes(kind) ? NEAR_EVENING : FAR_EVENING);
   return (Math.min(...steps) + steps[0]) / 2;
 }
@@ -588,7 +594,7 @@ function match(game: FinderGame, answers: Answers): Match | null {
     } else {
       misses.push(`It's more ${EVENINGS[game.evenings[0]].phrase}.`);
       missedOn.push("evening");
-      distance += eveningMiss(game, evening, Number(answers.youngest) <= 10);
+      distance += eveningMiss(game, evening);
     }
   } else if (players !== null && players >= CROWD && game.evenings[0] === "puzzle") {
     score -= 2; // So many people have probably come to talk, so quiet waits until someone asks for it.
@@ -617,8 +623,8 @@ function match(game: FinderGame, answers: Answers): Match | null {
     } else if (game.age > youngest) {
       misses.push(`The box says age ${game.age} and up.`);
       missedOn.push("youngest");
-      distance += 1 + (game.age - youngest) / 2;
     }
+    distance += (TOO_YOUNG * Math.max(0, (game.age ?? USUAL_AGE) - youngest)) / youngest;
   }
   if (forChildren && !(youngest <= 10)) {
     misses.push("It's made for young children.");
@@ -640,8 +646,8 @@ function match(game: FinderGame, answers: Answers): Match | null {
   }
   if (game.playedOnce) score -= 1.5;
 
-  // Not knowing something is a further step away once a game already misses something else.
-  if (misses.length > 0) distance += unknowns.length;
+  // Not knowing something is a step away only once a game already misses something else.
+  distance = misses.length > 0 ? distance + unknowns.length : 0;
 
   const suited = game.evenings.find((kind) => kind === evening) ?? game.evenings[0];
   if (misses.length > 0 && suited === evening) {
@@ -664,6 +670,11 @@ function match(game: FinderGame, answers: Answers): Match | null {
     distance,
     score,
   };
+}
+
+/** Whether the box says that the youngest player is old enough. */
+function suitsYoungest({ game, missedOn }: Match): boolean {
+  return game.age !== null && !missedOn.includes("youngest");
 }
 
 /** "Codenames" and "Codenames: Duet" are one family, and so are "Splendor" and "Splendor Duel". */
@@ -715,7 +726,11 @@ export function findGames(
   const aside = new Set<string>();
   const bestBeside = (others: Match[]): Match | undefined => {
     const worth = (m: Match) => m.score - likeness(m, others, answers) - m.distance * 3;
-    for (const pool of [fits, unsure, missing]) {
+    // The last of three is for the youngest, if neither of the others is.
+    const forYoungest = Number(answers.youngest) && others.length === 2 && !others.some(suitsYoungest);
+    const pools = [fits, unsure, missing];
+    if (forYoungest) pools.unshift(matches.filter(suitsYoungest));
+    for (const pool of pools) {
       const left = pool.filter((m) => !others.includes(m) && !aside.has(m.game.name));
       if (left.length > 0) return left.reduce((best, m) => (worth(m) > worth(best) ? m : best));
     }
