@@ -180,6 +180,11 @@
     "file_path": "src/components/finder-link.tsx"
   },
   {
+    "event_name": "own_list_link_clicked",
+    "description": "User follows a link at the foot of a list page to a list on our own facts (properties: own_list, link_location, click_type)",
+    "file_path": "src/components/own-list-link.tsx"
+  },
+  {
     "event_name": "finder_games_sent",
     "description": "User presses \"Send to my group\" under the finder's three games (properties: method \"menu\" for the phone's own sharing menu, \"copied\" or \"prompt\"; games; players). Sent before the menu opens, so take off finder_send_cancelled",
     "file_path": "src/components/send-games.tsx"
