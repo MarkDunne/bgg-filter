@@ -78,7 +78,11 @@ export function RulebookTable({ rows }: { rows: RulebookRow[] }) {
         <tbody className="divide-y">
           {sortRows(rows, sort.key, sort.descending).map((row) => (
             <tr key={row.name} className="align-top">
-              <th scope="row" className="py-2.5 pl-3 pr-1 text-left font-normal sm:pl-4">
+              {/* On the smallest phones, a long word like "Photosynthesis" goes on in a second line */}
+              <th
+                scope="row"
+                className="py-2.5 pl-3 pr-1 text-left font-normal max-[359px]:hyphens-auto max-[359px]:wrap-break-word sm:pl-4"
+              >
                 <a
                   href={row.rulebook}
                   target="_blank"

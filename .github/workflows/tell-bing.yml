@@ -8,9 +8,11 @@ permissions:
   contents: read
   actions: read # To fetch the record that the last run saved
 
-# One at a time, so that each run starts from the record of the one before
+# One at a time, so that each run starts from the record of the one before. All of them wait their
+# turn: by default a newer run cancels the one waiting, even when it is a preview's and does nothing.
 concurrency:
   group: tell-bing
+  queue: max
 
 jobs:
   tell-bing:
