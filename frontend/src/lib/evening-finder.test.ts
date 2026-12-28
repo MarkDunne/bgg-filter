@@ -523,6 +523,27 @@ test("answers survive the address, and anything else in it is ignored", () => {
   assert.equal(answersToAddress({}), "");
 });
 
+test("a card's word for depth agrees with the answer about depth, and the opened card says what it leaves out", () => {
+  const agrees: Record<string, RegExp> = { easy: /^(easy to learn|fairly easy)$/, medium: /^some thinking$/, deep: /^(fairly )?deep$/ };
+  for (const { answers, picks } of everyResult) {
+    if (!answers.depth) continue;
+    for (const { game, depth, missedOn } of picks) {
+      const where = `${JSON.stringify(answers)} ${game.name}: ${depth}`;
+      assert.equal(agrees[answers.depth].test(depth), !missedOn.includes("depth"), where);
+    }
+  }
+  const says = (name: string) => [undefined, "easy", "medium", "deep"].map((depth) => match(findGame(name), { depth })!.depth);
+  assert.deepEqual(says("Decrypto"), ["fairly easy", "fairly easy", "some thinking", "fairly easy"]);
+  assert.deepEqual(says("Concordia"), ["fairly deep", "fairly deep", "some thinking", "fairly deep"]);
+  assert.deepEqual(says("Azul"), Array(4).fill("easy to learn"));
+  const side = (name: string, depth?: string) => match(findGame(name), { depth })!.depthSide;
+  assert.equal(side("Decrypto", "medium"), "on the easy side");
+  assert.equal(side("Concordia", "medium"), "on the deep side");
+  for (const [name, depth] of [["Calico", "medium"], ["Decrypto", "easy"], ["Concordia", "deep"], ["Decrypto", undefined]] as const) {
+    assert.equal(side(name, depth), null, `${name} for ${depth}`);
+  }
+});
+
 test("the answers read as words", () => {
   assert.equal(
     answersText({ players: "2", time: "120", evening: "party", depth: "deep", youngest: "8" }),
