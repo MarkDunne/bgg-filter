@@ -625,3 +625,28 @@ test("a note about the number of players shows that number wherever it stands", 
     }
   }
 });
+
+test("a warning about the number of players puts a game behind one that is as good without it", () => {
+  const plain: FinderGame = { ...findGame("Skull"), name: "Plain", maxPlayers: 4, tableNotes: undefined };
+  const noted = (fit: number, maxPlayers = 4): FinderGame => ({
+    ...plain,
+    maxPlayers,
+    tableNotes: [{ players: [1, 3], fit, text: "With {n}, something changes." }],
+  });
+  const score = (game: FinderGame, players = "3") => match(game, { players })!.score;
+  assert.equal(score(plain) - score(noted(-0.5)), 1);
+  // Alone, it counts once
+  const solo = { ...plain, minPlayers: 1 };
+  assert.equal(score(solo, "1") - score({ ...noted(-0.5), minPlayers: 1 }, "1"), 0.5);
+  // A note that only says what changes doesn't make a game for ten any better for three
+  assert.equal(score(noted(0, 10)), score({ ...plain, maxPlayers: 10 }));
+  assert.ok(score(noted(0.5, 10)) > score(noted(0, 10)));
+});
+
+test("two or three people get no crowd game that a note had lifted", () => {
+  const names = (answers: Answers) => findGames(games, answers).picks.map(({ game }) => game.name);
+  assert.ok(!names({ players: "2", time: "60", evening: "party" }).includes("6 nimmt!"));
+  assert.ok(!names({ players: "2", time: "120", evening: "clash", depth: "medium" }).includes("El Grande"));
+  assert.ok(!names({ players: "3", time: "evening", evening: "clash", depth: "deep" }).includes("Molly House"));
+  assert.ok(!names({ players: "4", time: "20", evening: "party" }).includes("Codenames"));
+});
