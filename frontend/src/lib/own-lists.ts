@@ -9,7 +9,7 @@
 import {
   findGames,
   readingMinutes,
-  rulesText,
+  sameFamily,
   type Answers,
   type Evening,
   type FinderGame,
@@ -28,6 +28,8 @@ interface GroupRule {
   /** Takes what the groups before it have left. */
   keep: (match: Match) => boolean;
   most?: number;
+  /** Comes before the others in the group. */
+  first?: (match: Match) => boolean;
 }
 
 interface Column {
@@ -52,7 +54,7 @@ export interface OwnListPage {
   /** Opens with the best of each group, on a page whose groups are the answer. */
   startsWithGroups?: boolean;
   /** Narrows down the three that the page opens with. */
-  startsWith?: (game: FinderGame) => boolean;
+  startsWith?: (match: Match) => boolean;
   /** Before the names of three games: "With eight people, start with". */
   lead: string;
   /** After them. `suitable` is how many of our `all` games suit the question. */
@@ -84,10 +86,11 @@ const tagged =
   ({ game }: Match) =>
     game.tags.includes(tag);
 const isEasyFit = ({ tableNote }: Match) => !tableNote?.isWarning;
+/** We can say why it's good with this many people. */
+const isGoodAtTable = ({ tableNote }: Match) => tableNote != null && !tableNote.isWarning;
+const takesTen = ({ game }: Match) => game.maxPlayers >= 10 || game.orMore;
+const endsWithin = (minutes: number, { game }: Match) => game.maxMinutes !== null && game.maxMinutes <= minutes;
 const everyMatch = () => true;
-
-/** "The Crew: Mission Deep Sea" and "The Crew: The Quest for Planet Nine" are one family. */
-const family = (game: FinderGame) => game.name.split(":")[0];
 
 /** Every game that suits one of the tables in full. A fact we don't know keeps a game out. */
 function suitableMatches(games: FinderGame[], tables: Answers[]): Match[] {
@@ -111,22 +114,22 @@ export function buildOwnList(page: OwnListPage, all: FinderGame[]): OwnList {
 
   // What the page opens with has to be on it, even where a group is cut short.
   // Nor does it open with a game that is less good with this many people.
-  const canStart = ({ game }: Match) => page.startsWith?.(game) ?? true;
+  const canStart = (match: Match) => page.startsWith?.(match) ?? true;
   const starters = suitableMatches(games, [page.answers]).filter((m) => isEasyFit(m) && canStart(m));
   const picks = page.startsWithGroups
     ? []
     : findGames(starters.map(({ game }) => game), page.answers).picks;
   const rank = (match: Match) => (picks.some(({ game }) => game === match.game) ? 0 : 1);
 
-  const taken = new Set<FinderGame>();
-  const families = new Set<string>();
-  const groups = page.groups.map(({ heading, text, keep, most = Infinity }) => {
+  const taken: FinderGame[] = [];
+  const groups = page.groups.map(({ heading, text, keep, most = Infinity, first = everyMatch }) => {
+    const place = (match: Match) => rank(match) * 2 + (first(match) ? 0 : 1);
     const matches: Match[] = [];
-    for (const match of [...suitable].sort((a, b) => rank(a) - rank(b))) {
+    for (const match of [...suitable].sort((a, b) => place(a) - place(b))) {
       if (matches.length === most) break;
-      if (taken.has(match.game) || families.has(family(match.game)) || !keep(match)) continue;
-      taken.add(match.game);
-      families.add(family(match.game));
+      // One game of each family, such as one of the two called The Crew
+      if (taken.some((game) => sameFamily(game, match.game)) || !keep(match)) continue;
+      taken.push(match.game);
       matches.push(match);
     }
     if (page.byRules) matches.sort((a, b) => a.game.ruleWords! - b.game.ruleWords!);
@@ -171,22 +174,21 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     title: "Board Games for 7 Players, from Strategy to Party",
     h1: "Board Games for 7 Players",
     description:
-      "Games that take seven people at one table: some to plan and build, some to win together and some to laugh at, each with its time, its age and the reason it suits seven.",
+      "Games that take seven people at one table: some to plan and build, some to win together and some for a laugh. See how long each one takes and why it suits seven.",
     answers: { players: "7" },
+    startsWith: (match) => isGoodAtTable(match) && match.game.maxPlayers === 7,
     lead: "With seven people, start with",
     intro: ({ suitable, all }) =>
-      `Seven is an awkward number, because many boxes stop at four, five or six. Of the ${all} games we have facts on, ${suitable} suit seven. These are the ones we would look at first, with games to plan ahead of games to laugh at.`,
+      `Seven is an awkward number, because many boxes stop at four, five or six. Of the ${all} games we have facts on, ${suitable} suit seven. These are the ones to look at first, starting with those that give you something to plan.`,
     groups: [
       { heading: "Something to plan or build", keep: (m) => mainly("build", "clash")(m) && m.game.depths[0] !== "deep", most: 5 },
       { heading: "All on the same side", keep: (m) => mainly("together")(m) && isEasyFit(m), most: 4 },
       {
-        heading: "For laughs, and made for seven at most",
-        keep: (m) => mainly("party")(m) && isEasyFit(m) && m.game.maxPlayers === 7,
-      },
-      {
-        heading: "For laughs, with room for one more",
+        heading: "For laughs",
         keep: (m) => mainly("party")(m) && isEasyFit(m),
-        most: 3,
+        // The others are on the page for eight too
+        first: ({ game }) => game.maxPlayers === 7,
+        most: 6,
       },
     ],
     advice: [
@@ -212,23 +214,24 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     title: "Board Games for 8 Players, in Teams or All Together",
     h1: "Board Games for 8 Players",
     description:
-      "What can eight people play at one table? Games in two teams and games for everybody at once, with times, ages and what eight people do to each of them.",
+      "What can eight people play at one table? Games in two teams and games for everybody at once, with how long each one takes and how it plays with eight.",
     answers: { players: "8" },
+    startsWith: isGoodAtTable,
     lead: "With eight people, start with",
     intro: ({ suitable, all }) =>
-      `Of the ${all} games we have facts on, ${suitable} take eight and still work. Most of them are quick, because long turns and eight people don’t go together. Choose first how you want to sit: in two teams, or everybody together.`,
+      `Of the ${all} games we have facts on, ${suitable} take eight and still work. Most of them are quick, because long turns and eight people don’t go together. Choose first how you want to sit: in two teams, or everybody together. If more people may come, look at the third list.`,
     groups: [
-      { heading: "In two teams", keep: (m) => tagged("teams")(m) && isEasyFit(m) && m.game.maxPlayers < 10 },
+      { heading: "In two teams", keep: (m) => tagged("teams")(m) && isGoodAtTable(m) && m.game.maxPlayers < 10 },
       {
         heading: "Everybody together",
         text: "Each for themselves, or all on one side.",
-        keep: (m) => mainly("party", "together")(m) && isEasyFit(m) && m.game.maxPlayers < 10,
+        keep: (m) => mainly("party", "together")(m) && isGoodAtTable(m) && m.game.maxPlayers < 10,
         most: 8,
       },
       {
         heading: "In case a ninth and a tenth turn up",
-        text: "These take ten or more, so nobody has to sit out.",
-        keep: isEasyFit,
+        text: "These take ten or more, in teams or all together, so nobody has to sit out.",
+        keep: (m) => isEasyFit(m) && takesTen(m),
         most: 3,
       },
     ],
@@ -255,15 +258,16 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     title: "Board Games for 10 or More People at One Table",
     h1: "Board Games for 10 or More People",
     description:
-      "Games that really take ten people or more: in teams, with secret roles or for the whole room at once. See how many each one takes, how long it lasts and from what age.",
+      "Games that really take ten people or more: in teams, with secret roles or each for themselves. See how many each one takes, how long it lasts and from what age.",
     answers: { players: "10" },
+    startsWith: (match) => isGoodAtTable(match) && match.game.maxPlayers >= 10 && match.game.depths[0] === "easy",
     lead: "With ten people or more, start with",
     intro: ({ suitable, all }) =>
       `Few boxes go this far: ${suitable} of the ${all} games we have facts on. Look at the number of players before you choose, because some of these stop at exactly ten and others take a whole party.`,
     groups: [
+      { heading: "Somebody is hiding something", keep: (m) => tagged("hidden roles")(m) && isEasyFit(m) },
       { heading: "In teams", keep: (m) => tagged("teams")(m) && isEasyFit(m) },
-      { heading: "Somebody is lying", keep: (m) => tagged("hidden roles")(m) && isEasyFit(m) },
-      { heading: "The whole room at once", keep: isEasyFit },
+      { heading: "Each for themselves", keep: isEasyFit },
     ],
     advice: [
       {
@@ -330,14 +334,15 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     description:
       "At eight, a child can join in real family games. These say age 7 or 8 on the box and give adults something to think about, with times, players and the reason for each.",
     answers: { players: "4", youngest: "8" },
+    startsWith: (match) => match.game.depths[0] === "easy" && endsWithin(45, match),
     keep: ({ age, tags }) => age !== null && age >= 7 && !tags.includes("children"),
     lead: "With an eight-year-old at the table, start with",
     intro: ({ suitable }) =>
-      `Eight is the age on the box of many games that adults buy for themselves, so you no longer need a children’s game. We have ${suitable} that suit four people of whom one is eight, and these are the ones to look at first.`,
+      `Eight is the age on the box of many games that adults buy for themselves, so you no longer need a children’s game. We have ${suitable} that suit a group of four with an eight-year-old, and these are the ones to look at first.`,
     groups: [
       { heading: "A step up: more to think about", keep: ({ game }) => game.depths.includes("medium"), most: 4 },
-      { heading: "Easy to learn, with a plan to make", keep: (m) => mainly("puzzle", "build", "clash")(m), most: 6 },
-      { heading: "Quick ones, for laughs or together", keep: (m) => mainly("party", "together")(m) && isEasyFit(m), most: 5 },
+      { heading: "Easy to learn, with a plan to make", keep: (m) => mainly("puzzle", "build", "clash")(m) && m.game.depths[0] === "easy", most: 6 },
+      { heading: "Quick ones, for laughs or together", keep: (m) => mainly("party", "together")(m) && isEasyFit(m) && endsWithin(45, m), most: 5 },
     ],
     advice: [
       {
@@ -345,8 +350,8 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
         text: "It’s the publisher’s, and children differ. One who already plays a lot can often go a step further, and one who has just started may be happier with something quicker.",
       },
       {
-        heading: "Play the first game with open cards",
-        text: "Let everybody show what they hold and talk about what they could do. A child learns the rules faster that way, and nobody minds who wins a trial round.",
+        heading: "Play a practice round first",
+        text: "Let everybody say aloud what they could do on their turn, and why. A child learns the rules faster that way, and nobody minds who wins a trial round. Only a game about staying silent is spoilt by it.",
       },
       {
         heading: "Watch the clock, not only the age",
@@ -372,8 +377,8 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       "The first is for the youngest, the second for eight and up, and the third for ten and up. In all of these you win or lose together, so no child is beaten by a parent, a brother or a sister.",
     groups: [
       { heading: "The box says 7 or younger", keep: ({ game }) => game.age! <= 7 },
-      { heading: "The box says 8 and up", keep: ({ game }) => game.age! <= 9 },
-      { heading: "The box says 10 and up", keep: ({ game }) => game.maxPlayers > 2, most: 7 },
+      { heading: "The box says 8 and up", keep: ({ game }) => game.age === 8 },
+      { heading: "The box says 10 and up", keep: ({ game }) => game.age === 10 && game.maxPlayers > 2, most: 7 },
     ],
     advice: [
       {
@@ -409,7 +414,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     intro: () =>
       "All three take five as well. Many well-known co-op games stop at four, so the choice is smaller than it looks, and some that say six on the box leave people watching. We’ve kept those apart.",
     groups: [
-      { heading: "Good with six", keep: (m) => m.game.maxPlayers >= 6 && isEasyFit(m) },
+      { heading: "Up to six or more", keep: (m) => m.game.maxPlayers >= 6 && isEasyFit(m) },
       { heading: "Up to five", keep: ({ game }) => game.maxPlayers === 5 },
       {
         heading: "They take six, but it gets crowded",
@@ -424,11 +429,11 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       },
       {
         heading: "Short games suit large groups",
-        text: "In a long co-op with six, you do something only every sixth turn. Several rounds of a quick one keep more people awake.",
+        text: "In a long co-op with six, you do something only every sixth turn. Several rounds of a quick one keep everybody busy.",
       },
       {
-        heading: "Two teams of three can work too",
-        text: "If you own a co-op for two to four, play it with three pairs or threes who share a seat. Two heads on one seat often decide better than one.",
+        heading: "Sharing a seat can work too",
+        text: "If you own a co-op for two to four, play it as three pairs, or as two threes, with each pair or three sharing one seat. Two heads on one seat often decide better than one.",
       },
     ],
     finderLinkText: "Find a co-op for your group that also fits your time",
@@ -436,12 +441,13 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "for-6-players-under-an-hour",
-    label: "6 players, under an hour",
-    title: "Board Games for 6 Players in Under an Hour",
-    h1: "Board Games for 6 Players in Under an Hour",
+    label: "6 players, an hour or less",
+    title: "Board Games for 6 Players in an Hour or Less",
+    h1: "Board Games for 6 Players in an Hour or Less",
     description:
       "Games for six people that end within the hour, by the publisher’s own time. First the ones with something to plan, then the ones for laughs, with the reason for each.",
     answers: { players: "6", time: "60" },
+    startsWith: isGoodAtTable,
     keep: ({ evenings }) => evenings[0] !== "together",
     lead: "For six people with an hour, start with",
     intro: ({ suitable }) =>
@@ -457,7 +463,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       },
       {
         heading: "Leave time for the rules",
-        text: "The hour is for playing. Where the rules would push a first evening past it, the game says so. It helps if one of you reads them the day before.",
+        text: "The hour is for playing. Where we know that reading the rules would take you past it, we say so beside the game. It helps if one of you reads them the day before.",
       },
       {
         heading: "Two short games beat one long one",
@@ -469,19 +475,20 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "strategy-for-4-players-under-an-hour",
-    label: "4-player strategy, under an hour",
-    title: "4-Player Strategy Board Games Under an Hour",
-    h1: "4-Player Strategy Board Games Under an Hour",
+    label: "4-player strategy, an hour or less",
+    title: "4-Player Strategy Board Games in an Hour or Less",
+    h1: "4-Player Strategy Board Games in an Hour or Less",
     description:
       "Strategy games for four that fit in a weeknight: something to plan, and over within the hour by the publisher’s own time. With ages, times and what makes each one tick.",
     answers: { players: "4", time: "60", depth: "medium" },
-    keep: ({ evenings, depths }) =>
-      evenings[0] !== "together" && evenings[0] !== "party" && depths[0] === "medium",
+    // Working out a hidden code leaves no rival to outplay
+    keep: ({ evenings, depths, tags }) =>
+      evenings[0] !== "together" && evenings[0] !== "party" && depths[0] === "medium" && !tags.includes("deduction"),
     lead: "For four people who want to think, with an hour to do it, start with",
     intro: ({ suitable }) =>
       `These sit between a family game and a whole evening: enough to plan that a second game goes differently, and over within the hour. We have ${suitable} of them, and here are the first to look at.`,
     groups: [
-      { heading: "40 minutes or less", keep: ({ game }) => game.maxMinutes! <= 40, most: 6 },
+      { heading: "40 minutes or less", keep: (m) => endsWithin(40, m), most: 6 },
       { heading: "Up to an hour", keep: everyMatch, most: 7 },
     ],
     advice: [
@@ -504,18 +511,24 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   {
     slug: "deep-games-under-2-hours",
     label: "Deep games under 2 hours",
-    title: "Deep Strategy Board Games You Can Finish in 2 Hours",
-    h1: "Deep Strategy Board Games You Can Finish in 2 Hours",
+    title: "Deep Board Games You Can Finish in 2 Hours",
+    h1: "Deep Board Games You Can Finish in 2 Hours",
     description:
-      "Heavy games that don’t eat the whole evening. For each one, see with how many players it stays within two hours by the publisher’s own time, and what makes it deep.",
+      "Heavy strategy games that don’t eat the whole evening. See with how many players each one stays within two hours by the publisher’s time, and what makes it deep.",
     answers: { time: "120", depth: "deep", players: "4" },
     tables: DEEP_TABLES,
     // A campaign isn't finished in one evening
     keep: ({ tags }) => !tags.includes("campaign"),
-    startsWith: ({ depths }) => depths[0] === "deep",
+    // Many groups need longer than the publisher says, so these leave time to spare: over in an hour and
+    // a half, or usually, and then we can say why it's good with four
+    startsWith: (match) => {
+      const { depths, minMinutes, maxMinutes } = match.game;
+      if (depths[0] !== "deep" || minMinutes === null || maxMinutes === null) return false;
+      return maxMinutes <= 90 || (isGoodAtTable(match) && (minMinutes + maxMinutes) / 2 <= 90);
+    },
     lead: "For a deep game with four that ends within two hours, start with",
     intro: () =>
-      "That is the playing time once you know the game. A first evening with any of these takes much longer. The last column shows with how many people each one works and stays within two hours, because one player more can add half an hour.",
+      "That is the publisher’s time, for people who know the game. Many groups need longer, and a first evening takes much longer. The last column shows with how many people each game works well and stays within two hours. If two hours is a hard limit, play with two or three.",
     column: { label: "Within 2 hours with", text: withinTwoHours },
     hidesFirstTime: true,
     groups: [
@@ -534,7 +547,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       },
       {
         heading: "Fewer people, same depth",
-        text: "Most of these lose nothing with two or three, and end sooner. If two hours is a hard limit, that helps more than looking for a shorter game.",
+        text: "One player more can add half an hour. Many of these are as good with three as with four, and end sooner. The last column shows which ones work with two.",
       },
       {
         heading: "Play one of them often",
@@ -557,13 +570,15 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     byRules: true,
     lead: "For a game that you can open and play almost at once, start with",
     intro: ({ suitable }) =>
-      `“Easy to learn” is on many boxes, so we counted words instead. We have ${suitable} games for which what a new group has to read takes about five minutes or less, at the average adult’s reading speed.`,
+      `“Easy to learn” is on many boxes, so we counted words instead. Leaving out games for small children, we have ${suitable} whose rules an average adult reads in about five minutes or less.`,
     column: {
       label: "Rules to read",
-      text: rulesText,
+      // To the nearest 50, because a count from a scanned rulebook is a few percent out
+      text: ({ ruleWords }) =>
+        `about ${(Math.round(ruleWords! / 50) * 50).toLocaleString("en-GB")} words, ${readingMinutes(ruleWords!)} min to read`,
     },
     groups: [
-      { heading: "For a group", keep: ({ game }) => game.maxPlayers > 2 },
+      { heading: "For three or more", keep: ({ game }) => game.maxPlayers > 2 },
       { heading: "For two", keep: ({ game }) => game.maxPlayers === 2 },
     ],
     advice: [

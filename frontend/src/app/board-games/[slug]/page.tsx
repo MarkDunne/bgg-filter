@@ -63,6 +63,7 @@ export default async function OwnListPage({ params }: Props) {
   const url = `${SITE_URL}${ownListPath(page)}`;
   const list = buildOwnList(page, GAMES);
   const games = list.groups.flatMap(({ matches }) => matches.map(({ game }) => game));
+  const startNames = list.start.map(({ game }) => game.name);
   const related = page.related.map((slug) => findOwnListPage(slug)!);
   const schemas = [
     {
@@ -103,14 +104,15 @@ export default async function OwnListPage({ params }: Props) {
       <PlainHeader crumbs={[{ text: FINDER_LABEL, path: FINDER_PATH }, { text: page.label }]} h1={page.h1}>
         <div className="mt-3 max-w-3xl space-y-3 leading-relaxed text-foreground/90">
           <p className="text-lg leading-relaxed">
-            {page.lead} <Names names={list.start.map(({ game }) => game.name)} />.
+            {page.lead} <Names names={startNames} />
+            {/[.!?]$/.test(startNames[2]) ? "" : "."}
           </p>
           <ul className="list-disc space-y-1.5 pl-5">
             {list.start.map((match) => (
               <li key={match.game.name}>
                 <strong className="font-semibold">{match.game.name}</strong>{" "}
                 <span className="text-muted-foreground">
-                  ({playersText(match.game)}, {timeText(match.game)})
+                  ({playersText(match.game)} · {timeText(match.game)} · {match.game.tags.join(", ")})
                 </span>
                 : {shortReason(match)}
               </li>
