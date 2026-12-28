@@ -281,9 +281,21 @@ export function ageText(game: FinderGame): string {
   return game.age === null ? "age not known" : `age ${game.age}+`;
 }
 
-export function depthText({ depths }: FinderGame): string {
+/**
+ * A game of two depths stands between them, and suits whoever asks for either. Beside "Some thinking",
+ * "fairly easy" and "fairly deep" both read as if we hadn't listened, so then it gets the word that was
+ * asked for. "Easy to learn" and "deep" would say too much about it, so those answers change nothing.
+ */
+export function depthText({ depths }: FinderGame, asked?: string): string {
   if (depths.length === 1) return DEPTHS[depths[0]].phrase;
+  if (asked === "medium") return DEPTHS.medium.phrase;
   return depths.includes("deep") ? "fairly deep" : "fairly easy";
+}
+
+/** What that word leaves out about a game of two depths. The opened card adds it. */
+function depthSide({ depths }: FinderGame, asked?: string): string | null {
+  if (depths.length === 1 || asked !== "medium") return null;
+  return depths.includes("deep") ? "on the deep side" : "on the easy side";
 }
 
 export function readingMinutes(words: number): number {
@@ -376,6 +388,10 @@ export interface Match {
   game: FinderGame;
   /** The kind of evening it stands for here: the one asked for, if it suits that. */
   evening: Evening;
+  /** How deep it is, in a word that fits the answer about depth. */
+  depth: string;
+  /** "on the deep side", where that word leaves something out. */
+  depthSide: string | null;
   /** Why it suits this table, as full sentences. */
   reasons: string[];
   /** What this number of players does to it, if that is worth saying and isn't among the misses. */
@@ -773,6 +789,8 @@ export function match(game: FinderGame, answers: Answers): Match | null {
   return {
     game,
     evening: suited,
+    depth: depthText(game, answers.depth),
+    depthSide: depthSide(game, answers.depth),
     reasons,
     tableNote:
       note && note.fit > TOO_THIN
@@ -962,4 +980,94 @@ export function findGames(
     isFarOff: picks.some((m) => m.misses.length > 0) && missing.every((m) => m.distance > CLOSE_ENOUGH),
     suitYoungestCount: Number(answers.youngest) ? picks.filter(suitsYoungest).length : 0,
   };
+}
+
+// ---------------------------------------------------------------- When nothing fits
+
+/** One answer changed, so that games fit everything again. */
+export interface Swap {
+  question: QuestionId;
+  /** The answer that gives way and what stands in its place, as the form words them. */
+  from: string;
+  to: string;
+  /** All answers after the change. */
+  answers: Answers;
+  /** The three games that these answers bring. All of them fit. */
+  picks: string[];
+  fitCount: number;
+}
+
+/** Whoever has 20 minutes may stay for an hour, but not for the evening. */
+const LONGER_AT_MOST = 2;
+
+/** Minutes of a whole evening, for judging how much more than an hour or two it is. */
+const WHOLE_EVENING = 240;
+/** For giving up the kind of evening altogether, which is what people care about most. */
+const ANY_EVENING = 6;
+/** With more of them, a phone's first screen would show no game. */
+const MOST_SWAPS = 2;
+
+interface StandIn {
+  /** Undefined takes the answer away. */
+  value: string | undefined;
+  /** How much the visitor gives up, measured as for a game that misses this. */
+  distance: number;
+}
+
+/** What could stand in for an answer, the nearest first. */
+function standIns(question: Question, value: string): StandIn[] {
+  const values = question.options.map((option) => option.value);
+  const place = values.indexOf(value);
+  if (question.id === "time") {
+    // Every game that fits in less time fits in this time too, so only more of it can help.
+    return values.slice(place + 1, place + 1 + LONGER_AT_MOST).map((longer) => {
+      const minutes = longer === "evening" ? WHOLE_EVENING : Number(longer);
+      return { value: longer, distance: 1 + (minutes / Number(value) - 1) * TWICE_THE_TIME };
+    });
+  }
+  if (question.id === "depth") {
+    return values
+      .map((other, index) => ({ value: other, distance: DEPTH_STEP * Math.abs(index - place) }))
+      .filter(({ distance }) => distance > 0)
+      .sort((a, b) => a.distance - b.distance);
+  }
+  if (question.id === "evening" && value !== "any") {
+    return [{ value: undefined, distance: ANY_EVENING }];
+  }
+  return []; // Who is at the table isn't a wish.
+}
+
+/**
+ * When no game fits everything: the changes to a single answer that bring at least three games that
+ * fit, the smallest change first. `given` are the answers of the page itself, which its visitors
+ * can't change.
+ */
+export function findSwaps(
+  games: FinderGame[],
+  answers: Answers,
+  putAside: string[] = [],
+  given: Answers = {}
+): Swap[] {
+  const swaps: (Swap & { distance: number })[] = [];
+  for (const question of MAIN_QUESTIONS) {
+    const value = answers[question.id];
+    if (!value || given[question.id]) continue;
+    const label = (of: string) => question.options.find((option) => option.value === of)!.label;
+    for (const { value: standIn, distance } of standIns(question, value)) {
+      const changed = { ...answers, [question.id]: standIn };
+      const { picks, fitCount } = findGames(games, changed, putAside);
+      if (fitCount < 3) continue;
+      swaps.push({
+        question: question.id,
+        from: label(value),
+        to: standIn ? label(standIn) : "Any kind of evening",
+        answers: changed,
+        picks: picks.map(({ game }) => game.name),
+        fitCount,
+        distance,
+      });
+      break;
+    }
+  }
+  return swaps.sort((a, b) => a.distance - b.distance).slice(0, MOST_SWAPS);
 }

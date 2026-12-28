@@ -25,11 +25,11 @@ import {
   answersToAddress,
   awardText,
   countAnswers,
-  depthText,
   DRAWS,
   EVENINGS,
   EXTRA_QUESTIONS,
   findGames,
+  findSwaps,
   FinderGame,
   gamePage,
   MAIN_QUESTIONS,
@@ -42,6 +42,7 @@ import {
   ShortFinder,
   shortQuestions,
   sourceText,
+  Swap,
   timeText,
 } from "@/lib/evening-finder";
 import { FINDER_PATH, FULL_LIST_ID } from "@/lib/site";
@@ -106,6 +107,9 @@ export function EveningFinder({
   /** The game put aside last, until the answers change. Its place in the three offers an undo. */
   const [replaced, setReplaced] = useState<{ game: PutAside; place: number } | null>(null);
 
+  /** The change that brought these answers, until they change again. */
+  const [swapped, setSwapped] = useState<{ swap: Swap; before: Answers } | null>(null);
+
   const asked = countAnswers(answers);
   /** Without what the page itself has answered. */
   const ownCount = asked - countAnswers(given);
@@ -113,6 +117,13 @@ export function EveningFinder({
   const results = useMemo(
     () => findGames(GAMES, asked > 0 ? answers : EXAMPLE, putAside.map(({ name }) => name)),
     [answers, asked, putAside]
+  );
+  const swaps = useMemo(
+    () =>
+      ownCount > 0 && results.fitCount === 0
+        ? findSwaps(GAMES, answers, putAside.map(({ name }) => name), given)
+        : [],
+    [answers, given, ownCount, putAside, results]
   );
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -124,6 +135,7 @@ export function EveningFinder({
   const update = (next: Answers) => {
     setChosen(next);
     setReplaced(null);
+    setSwapped(null);
     if (short) lastAnswers.set(short.heading, next);
     if (keepInAddress) {
       window.history.replaceState(null, "", window.location.pathname + answersToAddress(next));
@@ -150,6 +162,28 @@ export function EveningFinder({
       track("finder_started", { finder_location: location, first_question: question });
     }
     track("finder_answered", { finder_location: location, question, answer, ...describe(next, given) });
+  };
+
+  const handleSwap = (swap: Swap) => {
+    flushSync(() => {
+      update(swap.answers);
+      setSwapped({ swap, before: answers });
+    });
+    showResults();
+    track("finder_answer_swapped", {
+      finder_location: location,
+      question: swap.question,
+      from: answers[swap.question],
+      to: swap.answers[swap.question] ?? null,
+      results_count: swap.fitCount,
+      ...describe(swap.answers, given),
+    });
+  };
+
+  const undoSwap = (before: Answers) => {
+    flushSync(() => update(before));
+    showResults();
+    track("finder_swap_undone", { finder_location: location, ...describe(before, given) });
   };
 
   /** Changes the list, then puts the focus back in the three, because the pressed button is gone. */
@@ -241,7 +275,7 @@ export function EveningFinder({
   }, [ownCount, answers, given, results, putAside, location]);
 
   const isSurprise = answers.evening === "any";
-  const [heading, explanation] = resultsHeading(ownCount, asked, results, isSurprise);
+  const [heading, explanation] = resultsHeading(ownCount, asked, results, isSurprise, swaps);
 
   return (
     <div>
@@ -339,7 +373,11 @@ export function EveningFinder({
             </h2>
             <p className="mt-1 text-sm text-muted-foreground sm:text-base">{explanation}</p>
             {ownCount > 0 && (
-              <p className="sr-only">{results.picks.map(({ game }) => game.name).join(", ")}</p>
+              <p className="sr-only">
+                {swaps.length > 0
+                  ? swaps.map(({ to, picks }) => `${to}: ${picks.join(", ")}`).join(". ")
+                  : results.picks.map(({ game }) => game.name).join(", ")}
+              </p>
             )}
           </div>
           {ownCount > 0 && (
@@ -356,6 +394,30 @@ export function EveningFinder({
 
         {keepInAddress && asked > 0 && (
           <p className="mt-1 text-sm font-medium sm:text-base">Your answers: {answersText(answers)}</p>
+        )}
+
+        {swapped && (
+          <div className="mt-1 flex items-center gap-x-4 text-sm sm:text-base">
+            <p>
+              Changed: <strong className="font-semibold">{swapped.swap.to}</strong> instead of{" "}
+              “{swapped.swap.from}”
+            </p>
+            <button
+              type="button"
+              onClick={() => undoSwap(swapped.before)}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline"
+            >
+              <Undo2 className="size-3.5" aria-hidden="true" />
+              Undo
+            </button>
+          </div>
+        )}
+
+        {swaps.length > 0 && (
+          <>
+            <Swaps swaps={swaps} onSwap={handleSwap} />
+            <p className="mt-5 leading-relaxed">{nearestText(results)}</p>
+          </>
         )}
 
         {isSurprise && (
@@ -485,8 +547,9 @@ function newDraw(current = 0): number {
 function resultsHeading(
   ownCount: number,
   asked: number,
-  { picks, fitCount, isFarOff, suitYoungestCount }: Results,
-  isSurprise: boolean
+  { picks, fitCount, asideThatFit, isFarOff, suitYoungestCount }: Results,
+  isSurprise: boolean,
+  swaps: Swap[]
 ): [string, string] {
   if (asked === 0) {
     return [
@@ -501,8 +564,14 @@ function resultsHeading(
     // Not "Three games": the page's opening has just named three others, from its list
     return ["For example", "Answer a question above and these change to suit your table."];
   }
+  if (swaps.length > 0) {
+    return [
+      asideThatFit.length > 0 ? "Nothing else fits all of that" : "Nothing fits all of that",
+      "Change one answer, and these do.",
+    ];
+  }
   if (fitCount === 0 && isFarOff && suitYoungestCount > 0) {
-    const which = ["one of these", "two of these", "all three"][suitYoungestCount - 1];
+    const which = howManyText(suitYoungestCount);
     return [
       "Not quite what you asked for",
       `No game of ours fits it all, but your youngest is old enough for ${which}. Each card says what differs.`,
@@ -529,6 +598,51 @@ function resultsHeading(
   if (isSurprise) return ["Your three surprises", `Drawn from the ${fitCount} that fit your table.`];
   if (fitCount === 3) return ["Your three games", "Exactly three of our games fit your table."];
   return ["Your three games", `Picked from the ${fitCount} that fit your table.`];
+}
+
+function howManyText(count: number): string {
+  return ["one of these", "two of these", "all three"][count - 1];
+}
+
+/** What stands above the nearest games when the visitor could also change an answer. */
+function nearestText({ isFarOff, suitYoungestCount }: Results): string {
+  if (!isFarOff) return "Or keep your answers. These come closest:";
+  return suitYoungestCount > 0
+    ? `Or keep your answers. Your youngest is old enough for ${howManyText(suitYoungestCount)}:`
+    : "Or keep your answers. These are the nearest:";
+}
+
+interface SwapsProps {
+  swaps: Swap[];
+  onSwap: (swap: Swap) => void;
+}
+
+/** One button for each answer that could give way, with the games that it brings. */
+function Swaps({ swaps, onSwap }: SwapsProps) {
+  return (
+    <ul className="mt-3 grid gap-2 lg:grid-cols-2 lg:gap-4">
+      {swaps.map((swap) => (
+        <li key={swap.question} className="flex">
+          <button
+            type="button"
+            onClick={() => onSwap(swap)}
+            className="flex w-full items-center justify-between gap-3 rounded-lg border border-foreground/20 bg-card px-4 py-2.5 text-left hover:border-primary hover:text-primary"
+          >
+            <span className="min-w-0">
+              <span className="block leading-snug">
+                <strong className="font-semibold">{swap.to}</strong> instead
+                <span className="sr-only"> of “{swap.from}”</span>
+              </span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                {swap.picks.join(", ")}
+              </span>
+            </span>
+            <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 const LAYOUTS: Partial<Record<QuestionId, string>> = {
@@ -584,7 +698,7 @@ interface PickCardProps {
 
 function PickCard(props: PickCardProps) {
   const { match, isShort, replaced, onUndo, onPutAside, onOpen, onSource } = props;
-  const { game, reasons, tableNote, extras, evening } = match;
+  const { game, reasons, tableNote, extras, evening, depth } = match;
   const why = tableNote && !tableNote.isWarning ? [...reasons, tableNote.text] : reasons;
   const extrasLine = extras.length > 0 && (
     <p className="text-sm leading-relaxed text-muted-foreground">{extras.join(" · ")}</p>
@@ -626,7 +740,7 @@ function PickCard(props: PickCardProps) {
         <EveningTile evening={evening} className="size-12" />
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">
-            {EVENINGS[evening].label} · {depthText(game)}
+            {EVENINGS[evening].label} · {depth}
           </p>
           <h3
             tabIndex={-1}
@@ -655,7 +769,7 @@ function PickCard(props: PickCardProps) {
         className="mt-1 pt-1 text-sm font-medium text-primary"
       >
         {isShort && extrasLine}
-        <GameFacts game={game} hasOneLink={isShort} onSource={onSource} />
+        <GameFacts match={match} hasOneLink={isShort} onSource={onSource} />
         {isShort && asideButtons}
       </Opener>
     </article>
@@ -667,7 +781,7 @@ function PickCard(props: PickCardProps) {
  * the link one tap further. An A/B test compares the two, so the same number of clicks has to lead
  * to a game from both.
  */
-function GameName({ game, onSource }: Pick<GameFactsProps, "game" | "onSource">) {
+function GameName({ game, onSource }: Pick<GameFactsProps, "onSource"> & { game: FinderGame }) {
   const page = gamePage(game);
   if (!page) return game.name;
   return (
@@ -791,13 +905,14 @@ function Opener({ label, name, onOpen, className, children }: OpenerProps) {
 }
 
 interface GameFactsProps {
-  game: FinderGame;
+  match: Match;
   /** Names the sources without linking to them, and has one link, to the game's page. */
   hasOneLink?: boolean;
   onSource: (game: FinderGame, url: string, clickType: ClickType) => void;
 }
 
-function GameFacts({ game, hasOneLink = false, onSource }: GameFactsProps) {
+function GameFacts({ match, hasOneLink = false, onSource }: GameFactsProps) {
+  const { game, depth, depthSide } = match;
   const page = gamePage(game);
   const links = [
     ...game.sources.map((url) => ({ url, text: sourceText(url) })),
@@ -806,7 +921,7 @@ function GameFacts({ game, hasOneLink = false, onSource }: GameFactsProps) {
   const facts: [string, ReactNode][] = [
     ["Publisher", game.publisher],
     ["Rules", rulesText(game)],
-    ["Depth", depthText(game)],
+    ["Depth", depthSide ? `${depth}, ${depthSide}` : depth],
     ["Evening", game.evenings.map((evening) => EVENINGS[evening].label.toLowerCase()).join(", ")],
     ["Features", game.tags.join(", ")],
     [
@@ -903,7 +1018,7 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
               }
             >
               <div className="sm:pl-12">
-                <GameFacts game={match.game} onSource={onSource} />
+                <GameFacts match={match} onSource={onSource} />
               </div>
             </Opener>
           </li>
