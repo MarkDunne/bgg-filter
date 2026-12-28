@@ -7,7 +7,10 @@ import {
 } from "@/lib/seo-pages";
 import { QUESTION_PAGES } from "@/lib/question-pages";
 import { DATASET_META, formatUpdatedDate } from "@/lib/games";
+import { OWN_LIST_PAGES, OWN_LIST_TOPICS, ownListPath, type OwnListTopic } from "@/lib/own-lists";
 import { RULEBOOKS_PATH } from "@/lib/rulebooks";
+import { FinderLink } from "./finder-link";
+import { OwnListLink } from "./own-list-link";
 
 const FAQ_ITEMS = [
   {
@@ -28,12 +31,57 @@ const FAQ_ITEMS = [
 const LIST_PAGE_SCORES =
   "On this page, the scores are worked out within the page’s own list. So #1 here means that no other game in this list has both a higher rating and lower complexity.";
 
+/** In the records, tells these links from those elsewhere on the site. */
+const FOOT = "list_foot";
+const FOOT_LINK = "inline-block py-1 text-foreground/80 hover:text-primary transition-colors";
+
+/** The finder and the lists on our own facts, by topic. */
+function OwnListLinks() {
+  return (
+    <nav aria-labelledby="own-list-links" className="space-y-4 pt-6 border-t border-border/60">
+      <div className="space-y-1">
+        <h2 id="own-list-links" className="font-display font-semibold text-base text-foreground">
+          Planning a game night?
+        </h2>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          Answer a few questions and{" "}
+          <FinderLink
+            location={FOOT}
+            className="font-medium text-primary underline underline-offset-2 hover:no-underline"
+          >
+            get three games for your table
+          </FinderLink>
+          , or start with a list.
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-6">
+        {(Object.keys(OWN_LIST_TOPICS) as OwnListTopic[]).map((topic) => (
+          <div key={topic} className="space-y-1 last:col-span-2 sm:last:col-span-1">
+            <h3 className="text-sm font-semibold text-foreground">{OWN_LIST_TOPICS[topic]}</h3>
+            <ul className="text-sm">
+              {OWN_LIST_PAGES.filter((page) => page.topic === topic).map((page) => (
+                <li key={page.slug}>
+                  <OwnListLink slug={page.slug} href={ownListPath(page)} location={FOOT} className={FOOT_LINK}>
+                    {page.label}
+                  </OwnListLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 interface SeoFooterProps {
   /** True on the pages for a player count, weight, category or mechanic. */
   isListPage?: boolean;
+  /** Links to the lists on our own facts and to the finder. */
+  linksOwnLists?: boolean;
 }
 
-export function SeoFooter({ isListPage = false }: SeoFooterProps) {
+export function SeoFooter({ isListPage = false, linksOwnLists = false }: SeoFooterProps) {
   return (
     <footer className="mt-14 pt-10 pb-12 border-t border-border/80 space-y-10">
       {/* FAQ / Guide Section */}
@@ -48,6 +96,8 @@ export function SeoFooter({ isListPage = false }: SeoFooterProps) {
           </div>
         ))}
       </section>
+
+      {linksOwnLists && <OwnListLinks />}
 
       {/* Curated Browse Links for Users & Crawlers */}
       <nav aria-label="Browse board games by filter" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 pt-6 border-t border-border/60">

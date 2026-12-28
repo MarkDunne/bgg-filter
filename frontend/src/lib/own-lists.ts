@@ -37,8 +37,18 @@ interface Column {
   text: (game: FinderGame) => string;
 }
 
+/** The headings under which other pages link to these ones. */
+export const OWN_LIST_TOPICS = {
+  "big-group": "For big groups",
+  children: "With children",
+  "short-time": "Short on time",
+} as const;
+
+export type OwnListTopic = keyof typeof OWN_LIST_TOPICS;
+
 export interface OwnListPage {
   slug: string;
+  topic: OwnListTopic;
   /** For breadcrumbs and links. */
   label: string;
   title: string;
@@ -170,6 +180,7 @@ function withinTwoHours(game: FinderGame): string {
 export const OWN_LIST_PAGES: OwnListPage[] = [
   {
     slug: "for-7-players",
+    topic: "big-group",
     label: "Games for 7 players",
     title: "Board Games for 7 Players, from Strategy to Party",
     h1: "Board Games for 7 Players",
@@ -210,6 +221,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "for-8-players",
+    topic: "big-group",
     label: "Games for 8 players",
     title: "Board Games for 8 Players, in Teams or All Together",
     h1: "Board Games for 8 Players",
@@ -254,6 +266,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "for-10-or-more-people",
+    topic: "big-group",
     label: "Games for 10 or more",
     title: "Board Games for 10 or More People at One Table",
     h1: "Board Games for 10 or More People",
@@ -288,6 +301,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "for-6-year-olds-and-adults",
+    topic: "children",
     label: "Games for 6-year-olds",
     title: "Board Games for 6-Year-Olds and Their Parents",
     h1: "Board Games for 6-Year-Olds and Their Parents",
@@ -328,6 +342,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "for-8-year-olds-and-adults",
+    topic: "children",
     label: "Games for 8-year-olds",
     title: "Board Games for 8-Year-Olds That Adults Enjoy Too",
     h1: "Board Games for 8-Year-Olds That Adults Enjoy Too",
@@ -363,6 +378,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "co-op-for-families",
+    topic: "children",
     label: "Co-op games for families",
     title: "Co-op Board Games for Families, by the Child’s Age",
     h1: "Co-op Board Games for Families",
@@ -399,6 +415,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "co-op-for-5-or-6-players",
+    topic: "big-group",
     label: "Co-op games for 5 or 6",
     title: "Co-op Board Games for 5 or 6 Players",
     h1: "Co-op Board Games for 5 or 6 Players",
@@ -441,6 +458,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "for-6-players-under-an-hour",
+    topic: "short-time",
     label: "6 players, an hour or less",
     title: "Board Games for 6 Players in an Hour or Less",
     h1: "Board Games for 6 Players in an Hour or Less",
@@ -475,6 +493,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "strategy-for-4-players-under-an-hour",
+    topic: "short-time",
     label: "4-player strategy, an hour or less",
     title: "4-Player Strategy Board Games in an Hour or Less",
     h1: "4-Player Strategy Board Games in an Hour or Less",
@@ -510,6 +529,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "deep-games-under-2-hours",
+    topic: "short-time",
     label: "Deep games under 2 hours",
     title: "Deep Board Games You Can Finish in 2 Hours",
     h1: "Deep Board Games You Can Finish in 2 Hours",
@@ -559,6 +579,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
   },
   {
     slug: "rules-in-5-minutes",
+    topic: "short-time",
     label: "Rules in 5 minutes",
     title: "Board Games with Rules You Can Read in 5 Minutes",
     h1: "Board Games with Rules You Can Read in 5 Minutes",
