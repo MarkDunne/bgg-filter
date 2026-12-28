@@ -510,7 +510,7 @@ test("missing facts read as not known, and a rulebook that nobody counted isn't 
   assert.equal(rulesText(findGame("Azul")), null);
 });
 
-test("a card gives the time for reading the rules once", () => {
+test("a closed card gives the time for reading the rules once", () => {
   for (const { picks } of everyResult) {
     for (const { game, firstTime, extras } of picks) {
       const inExtras = extras.some((text) => /min to read/.test(text));
