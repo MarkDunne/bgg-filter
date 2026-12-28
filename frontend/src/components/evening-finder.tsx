@@ -471,7 +471,7 @@ function newDraw(current = 0): number {
 function resultsHeading(
   ownCount: number,
   asked: number,
-  { picks, fitCount, isFarOff }: Results,
+  { picks, fitCount, isFarOff, suitYoungestCount }: Results,
   isSurprise: boolean
 ): [string, string] {
   if (asked === 0) {
@@ -486,6 +486,13 @@ function resultsHeading(
   if (ownCount === 0) {
     // Not "Three games": the page's opening has just named three others, from its list
     return ["For example", "Answer a question above and these change to suit your table."];
+  }
+  if (fitCount === 0 && isFarOff && suitYoungestCount > 0) {
+    const which = ["one of these", "two of these", "all three"][suitYoungestCount - 1];
+    return [
+      "Not quite what you asked for",
+      `No game of ours fits it all, but your youngest is old enough for ${which}. Each card says what differs.`,
+    ];
   }
   if (fitCount === 0 && isFarOff) {
     return [

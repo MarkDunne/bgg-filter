@@ -295,7 +295,7 @@ function isTooThin(game: FinderGame, players: number): boolean {
 
 /** The last answer means "ten or more", which is wrong beside a game that stops at ten. */
 function stopsAtTen(game: FinderGame, players: number | null): boolean {
-  return players === 10 && game.maxPlayers === 10 && !game.orMore;
+  return players === LARGEST_TABLE && game.maxPlayers === LARGEST_TABLE && !game.orMore;
 }
 
 function noteText({ text }: TableNote, game: FinderGame, players: number): string {
@@ -356,6 +356,8 @@ export interface Results {
   asideThatFit: string[];
   /** Whether some picks miss what was asked, and none of our games is near it, not even one put aside. */
   isFarOff: boolean;
+  /** How many of the picks the youngest player is old enough for, or 0 when nobody gave an age. */
+  suitYoungestCount: number;
 }
 
 const CLOSE_ENOUGH = 3;
@@ -377,15 +379,36 @@ function bestAwardFirst(game: FinderGame) {
   );
 }
 
-function duration(game: FinderGame, players: number | null): [number, number] | null {
-  if (game.minutesEach !== null) {
-    return [
-      game.minutesEach * (players ?? game.minPlayers),
-      game.minutesEach * (players ?? game.maxPlayers),
-    ];
+/** The last answer about players stands for this many or more. */
+const LARGEST_TABLE = 10;
+
+interface Duration {
+  low: number;
+  high: number;
+  /** How long this table should count on. */
+  likely: number;
+  /** Whether the number of players is what makes it that long. */
+  isFullTable: boolean;
+}
+
+/**
+ * A box that says "60–240 minutes" means a small table and a full one. So a table counts on the part
+ * of that range where its number of players stands among those that the game takes. It never counts on
+ * less than the middle, because someone who gets a suggestion has often never played it.
+ */
+function duration(game: FinderGame, players: number | null): Duration | null {
+  const { minutesEach, minPlayers, minMinutes, maxMinutes } = game;
+  if (minutesEach !== null && players !== null) {
+    const minutes = minutesEach * players;
+    return { low: minutes, high: minutes, likely: minutes, isFullTable: false };
   }
-  if (game.minMinutes === null || game.maxMinutes === null) return null;
-  return [game.minMinutes, game.maxMinutes];
+  const low = minutesEach !== null ? minutesEach * minPlayers : minMinutes;
+  const high = minutesEach !== null ? minutesEach * game.maxPlayers : maxMinutes;
+  if (low === null || high === null) return null;
+  const largest = Math.min(game.maxPlayers, LARGEST_TABLE);
+  const place = players !== null && largest > minPlayers ? (players - minPlayers) / (largest - minPlayers) : 0;
+  const part = Math.min(Math.max(place, 0.5), 1);
+  return { low, high, likely: low + (high - low) * part, isFullTable: place > 0.5 };
 }
 
 /** Whether a game makes something of the time: a 15-minute game is a poor answer to a long evening. */
@@ -438,7 +461,7 @@ const NEAR_EVENINGS: Record<Evening, Evening[]> = {
   clash: ["party", "build"],
 };
 
-/** For the few games without a known time: minutes that one of this depth surely needs more than. */
+/** Minutes that a game of this depth surely needs more than. Only for one without a known time, or a deep one. */
 const LONGER_THAN: Record<Depth, number> = { easy: 0, medium: 45, deep: 60 };
 
 /*
@@ -457,6 +480,9 @@ const NOT_TOGETHER = 6;
 const TOO_YOUNG = 15;
 /** Where we don't know the age on the box, the game ranks as if it said this, as many easy games do. */
 const USUAL_AGE = 8;
+
+/** For each person beyond the number that a game was made for, when it already counts as too thin there. */
+const ONE_TOO_MANY = 1;
 
 /** From this many people on, a table is a crowd. */
 const CROWD = 8;
@@ -533,7 +559,8 @@ function match(game: FinderGame, answers: Answers): Match | null {
     if (note && note.fit <= TOO_THIN) {
       misses.push(noteText(note, game, players));
       missedOn.push("players");
-      distance += 0.5 - note.fit;
+      // A game made for two that "also works" with more is no answer for a crowd of nine.
+      distance += 0.5 - note.fit + Math.max(players - game.maxPlayers, 0) * ONE_TOO_MANY;
     } else if (note) {
       score += note.fit;
     } else {
@@ -557,29 +584,32 @@ function match(game: FinderGame, answers: Answers): Match | null {
     } else if (!length && limit !== Infinity) {
       unknowns.push("We don't know how long it takes.");
     } else if (length) {
-      const [low, high] = length;
+      const { low, high, likely, isFullTable } = length;
       const yourTime = YOUR_TIME[answers.time];
       if (high <= limit) {
         const rounds = game.depths[0] === "deep" ? null : roundsText(high, limit);
         if (rounds) extras.push(rounds);
         firstTime = firstTimeText(game, high, limit);
         if (firstTime) score -= game.depths[0] !== "deep" ? 0.8 : high > limit * 0.85 ? 4 : 2;
-      } else if (low <= limit) {
-        firstTime = firstTimeText(game, high, limit);
-        misses.push(`It can run past your ${yourTime}: ${minutesText(low, high)}.`);
-        missedOn.push("time");
-        distance += 1 + (high / limit - 1) / 2;
       } else {
         firstTime = firstTimeText(game, high, limit);
-        misses.push(`It takes ${minutesText(low, high)}, longer than your ${yourTime}.`);
+        const range = minutesText(low, high);
+        if (low > limit) misses.push(`It takes ${range}, longer than your ${yourTime}.`);
+        else if (likely <= limit) misses.push(`It can run past your ${yourTime}: ${range}.`);
+        else if (isFullTable) misses.push(`With ${NUMBER_WORDS[players!]}, count on more than your ${yourTime}: ${range}.`);
+        else misses.push(`Count on more than your ${yourTime}: ${range}.`);
         missedOn.push("time");
-        distance += 1 + (high / limit - 1) * 1.8;
+        // Nobody plays a deep game for the first time in half an hour, whatever the box says.
+        const needed = Math.max(low > limit ? high : likely, game.depths[0] === "deep" ? LONGER_THAN.deep : 0);
+        const over = Math.max(needed / limit - 1, 0);
+        const perhapsOver = Math.max(high - Math.max(needed, limit), 0) / limit;
+        distance += 1 + over * 1.8 + perhapsOver / 2;
       }
       // A large group, or one that came to laugh, plays a short party game again and again.
       const playsAgain =
         game.evenings.includes("party") &&
         (answers.evening === "party" || (players !== null && players >= 7));
-      score += timePoints(high, limit, playsAgain);
+      if (high <= limit) score += timePoints(high, limit, playsAgain);
       if (low >= 240) score -= 1.5; // More than most evenings hold
     }
   }
@@ -760,5 +790,6 @@ export function findGames(
     fitCount: fits.filter((m) => !aside.has(m.game.name)).length,
     asideThatFit: fits.filter((m) => aside.has(m.game.name)).map((m) => m.game.name),
     isFarOff: picks.some((m) => m.misses.length > 0) && missing.every((m) => m.distance > CLOSE_ENOUGH),
+    suitYoungestCount: Number(answers.youngest) ? picks.filter(suitsYoungest).length : 0,
   };
 }
