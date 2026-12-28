@@ -7,8 +7,14 @@ export const SITE_DESCRIPTION =
 /** Who the site belongs to, as the "About" page may show it. Until it holds a name, the page gives none. */
 export const SITE_OWNER: string | null = null;
 
+/** Where visitors can ask about their records. Until it holds an email address, the "About" page gives none. */
+export const SITE_CONTACT: string | null = null;
+
 /** Says how the site works, who looks after it and where its facts come from. */
 export const ABOUT_PATH = "/about";
+
+/** The id of the part of that page on what we record about visits. */
+export const PRIVACY_ID = "privacy";
 
 /** The evening finder: "What board game should I play?" */
 export const FINDER_PATH = "/what-board-game-should-i-play";
