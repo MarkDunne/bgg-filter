@@ -505,9 +505,19 @@ test("no reason promises rules in a minute", () => {
   for (const { name, why, line } of games) assert.doesNotMatch(`${why} ${line}`, /takes? a minute/, name);
 });
 
-test("missing facts read as not known", () => {
+test("missing facts read as not known, and a rulebook that nobody counted isn't mentioned", () => {
   assert.equal(timeText(findGame("Crokinole")), "time not known");
-  assert.equal(rulesText(findGame("Azul")), "length not known");
+  assert.equal(rulesText(findGame("Azul")), null);
+});
+
+test("a card gives the time for reading the rules once", () => {
+  for (const { picks } of everyResult) {
+    for (const { game, firstTime, extras } of picks) {
+      const inExtras = extras.some((text) => /min to read/.test(text));
+      const inRemark = /Reading the rules takes about/.test(firstTime ?? "");
+      assert.equal(Number(inExtras) + Number(inRemark), game.ruleWords === null ? 0 : 1, game.name);
+    }
+  }
 });
 
 test("answers survive the address, and anything else in it is ignored", () => {

@@ -198,8 +198,9 @@ export default function FinderPage({ served }: FinderPageProps) {
               <strong className="font-semibold">Length of the rules</strong> counts what a new
               group has to read in the English rulebook before its first game, at 238 words a
               minute, the average for adults. It leaves out harder modes, later missions and lists
-              to look things up in. It is known for{" "}
-              {GAMES.filter((game) => game.ruleWords !== null).length} games so far.
+              to look things up in. It has been counted for{" "}
+              {GAMES.filter((game) => game.ruleWords !== null).length} games so far, and the other
+              cards leave it out.
             </p>
             <p>
               <strong className="font-semibold">Descriptions</strong> and{" "}

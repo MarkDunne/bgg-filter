@@ -914,13 +914,14 @@ interface GameFactsProps {
 function GameFacts({ match, hasOneLink = false, onSource }: GameFactsProps) {
   const { game, depth, depthSide } = match;
   const page = gamePage(game);
+  const rules = rulesText(game);
   const links = [
     ...game.sources.map((url) => ({ url, text: sourceText(url) })),
     ...(game.rulebook ? [{ url: game.rulebook, text: sourceText(game.rulebook, "the rulebook") }] : []),
   ];
   const facts: [string, ReactNode][] = [
     ["Publisher", game.publisher],
-    ["Rules", rulesText(game)],
+    ...(rules ? [["Rules", rules] as [string, ReactNode]] : []),
     ["Depth", depthSide ? `${depth}, ${depthSide}` : depth],
     ["Evening", game.evenings.map((evening) => EVENINGS[evening].label.toLowerCase()).join(", ")],
     ["Features", game.tags.join(", ")],
