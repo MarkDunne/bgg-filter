@@ -326,7 +326,7 @@ const PAGE_LANGUAGES: [language: string, address: RegExp][] = [
   ["Dutch", /asmodee\.nl\/|999games\.nl\/|whitegoblingames\.com\//],
   [
     "German",
-    /heidelbaer\.de\/|abacusspiele\.de\/produkt\/|Tichu_Regel\.pdf|feuerland-spiele\.de\/spiele\/|franjos\.de\/|franjos-shop\.de\/|piatnik\.com\/spiele\/|edition-spielwiese\.de\/|2f-spiele\.de\/|schwerkraft-verlag\.de\/|giant-roc\.com\/|boardgamecircus\.com\/|cdn\.hff\.de\/|haba-play\.com\/de-|www\.amigo-spiele\.de\/|-DE-AmigoRule\.pdf|gamefactory-spiele\.com\/|gamefactory-games\.com\/spielanleitungen\/\w+_de\.pdf|hans-im-glueck\.de\/game\/|_Spielregel\.pdf/,
+    /heidelbaer\.de\/|abacusspiele\.de\/produkt\/|Tichu_Regel\.pdf|feuerland-spiele\.de\/spiele\/|franjos\.de\/|franjos-shop\.de\/|piatnik\.com\/spiele\/|edition-spielwiese\.de\/|2f-spiele\.de\/|schwerkraft-verlag\.de\/|giant-roc\.com\/|boardgamecircus\.com\/|cdn\.hff\.de\/|haba-play\.com\/de-|www\.amigo-spiele\.de\/|-DE-AmigoRule\.pdf|gamefactory-spiele\.com\/|gamefactory-games\.com\/spielanleitungen\/\w+_de\.pdf|hans-im-glueck\.de\/game\/|_Spielregel\.pdf|spiel-des-jahres\.de\/spiele\//,
   ],
   ["Czech", /mindok\.cz\/|_CC15_5-cz\.pdf/],
   ["Polish", /sklep\.portalgames\.pl\/|_PL\.pdf/],
