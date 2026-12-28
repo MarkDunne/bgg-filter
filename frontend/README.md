@@ -57,6 +57,8 @@ When fewer than three games fit, the picks that miss something come nearest firs
 
 "We have this one" and "Not this one" keep a list in the visitor's own browser, in localStorage under `finder-put-aside`. `findGames` takes the games out one by one in the order in which they were put aside, so that each press changes one pick and leaves the other two.
 
+An address can hold the answers, such as `?players=2&time=120&depth=deep`, and the page's text says which ones. Many readers, ChatGPT among them as far as we know, run no scripts, so the games have to be in the page that the server sends. The plain address is a static page. A rewrite in `next.config.ts` sends a full page load with an answer in its address to `answered/page.tsx`, the same page filled in by the server. That runs one Vercel function for each load. Moving to such an address from another of our pages runs none, because the browser fills in the answers. All of these addresses have the plain one as their canonical address.
+
 `node --test "src/**/*.test.ts"` tries every combination of answers.
 
 ## Lists on our own data
