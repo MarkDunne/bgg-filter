@@ -2,10 +2,20 @@ import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import FINDER_GAMES from "@/data/finder-games.json";
 import { FinderLink } from "@/components/finder-link";
+import { LeaveOutButton } from "@/components/leave-out-button";
 import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
 import { DATASET_META, formatUpdatedDate } from "@/lib/games";
-import { ABOUT_PATH, FINDER_PATH, SITE_NAME, SITE_OWNER, SITE_URL } from "@/lib/site";
+import { RUNNING } from "@/lib/experiments";
+import {
+  ABOUT_PATH,
+  FINDER_PATH,
+  PRIVACY_ID,
+  SITE_CONTACT,
+  SITE_NAME,
+  SITE_OWNER,
+  SITE_URL,
+} from "@/lib/site";
 
 const H1 = "About this site";
 const TITLE = `About ${SITE_NAME}`;
@@ -46,9 +56,17 @@ const breadcrumbs = {
 
 const LINK_STYLE = "font-medium text-primary underline underline-offset-2 hover:no-underline";
 
-function Section({ heading, children }: { heading: string; children: React.ReactNode }) {
+function Section({
+  id,
+  heading,
+  children,
+}: {
+  id?: string;
+  heading: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="space-y-3">
+    <section id={id} className="scroll-mt-4 space-y-3">
       <h2 className="font-display text-2xl font-bold tracking-tight">{heading}</h2>
       {children}
     </section>
@@ -122,8 +140,45 @@ export default function AboutPage() {
           </p>
         </Section>
 
+        <Section id={PRIVACY_ID} heading="What it records about your visit">
+          <p>
+            This site sets no cookies, makes no replays of your visit, and can&apos;t tell tomorrow that
+            you were here today.
+          </p>
+          <p>
+            To learn what helps people and what breaks, it records the pages you open and how far you
+            scroll, what you click, choose and search for, errors, and which site or app sent you. With
+            that come your type of device and browser, screen size, language and time zone.
+          </p>
+          <p>
+            PostHog, an American company, keeps these records for the site in Germany, for about a year.
+            To count people, it turns your internet address and browser type into a number for that day,
+            and then drops the address.
+          </p>
+          <LeaveOutButton />
+          <p>
+            Your browser itself keeps the games that you save or put aside, your choice with this button
+            {RUNNING.length > 0 &&
+              " and, while two versions of a page are compared, one word for the version that you see"}
+            . Vercel, which runs the site, and BoardGameGeek, which sends the pictures of its games, see
+            your internet address.
+          </p>
+          <p>
+            Older records also hold a lasting number, the internet address, the approximate place and a
+            replay of the visit. The replays are deleted after 30 days.
+          </p>
+          <p>
+            Under European law, the reason for these records is the site&apos;s legitimate interest in
+            learning what works. In the EU and the UK, you can complain about them to your data
+            protection authority.{SITE_CONTACT && ` Questions about your records: ${SITE_CONTACT}`}
+          </p>
+        </Section>
+
         <Section heading="What it doesn’t do today">
-          <p>It shows no ads, nobody pays for a game to be picked, and its links earn nothing.</p>
+          <p>
+            It shows no ads, nobody pays for a game to be picked, and its links earn nothing. It
+            doesn&apos;t sell what it records or use it for advertising.
+          </p>
         </Section>
       </main>
     </div>

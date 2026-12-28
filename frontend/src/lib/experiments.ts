@@ -20,35 +20,35 @@ declare global {
   interface Window {
     /** Version of each running test. Unset without storage, and once a page is too slow. */
     __variants?: Partial<Record<ExperimentName, Variant>>;
-    /** ID made for a first-time visitor, which PostHog then takes over. */
-    __newVisitorId?: string;
   }
 }
 
 /**
  * Picks this visitor's versions. Runs inline, before the page is drawn, so
- * nothing flickers and nothing waits for PostHog. The choice is worked out from
- * the ID that PostHog already keeps in localStorage, so it stays the same on
- * every visit and stores nothing new. Robots get a version like anyone else:
- * PostHog and the counting query leave them out.
+ * nothing flickers and nothing waits for PostHog. A version is drawn by lot on
+ * the first visit, and the browser keeps that one word, so it stays the same on
+ * every visit. It says nothing about the visitor. Robots get a version like
+ * anyone else: PostHog and the counting query leave them out.
  *
  * It is sent to the browser as text: it can't use anything outside itself.
  */
-export function assignVariants(running: ExperimentName[], storageKey: string, longestWait: number) {
+export function assignVariants(
+  running: ExperimentName[],
+  versionKey: string,
+  leftOutKey: string,
+  longestWait: number
+) {
   try {
-    let id = JSON.parse(window.localStorage.getItem(storageKey) || "{}").distinct_id;
-    if (!id) id = window.__newVisitorId = crypto.randomUUID();
+    // Who isn't recorded can't take part, and nothing is kept for them
+    if (window.localStorage.getItem(leftOutKey)) return;
 
     const variants: Window["__variants"] = {};
     for (const key of running) {
-      // FNV-1a, then a final mix so that two tests split visitors independently.
-      let hash = 2166136261;
-      for (const char of `${key}.${id}`) {
-        hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
-      }
-      hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
-      hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
-      variants[key] = (hash ^ (hash >>> 16)) & 1 ? "test" : "control";
+      const kept = window.localStorage.getItem(versionKey + key);
+      const variant =
+        kept === "test" || kept === "control" ? kept : Math.random() < 0.5 ? "test" : "control";
+      if (kept !== variant) window.localStorage.setItem(versionKey + key, variant);
+      variants[key] = variant;
     }
     window.__variants = variants;
     document.documentElement.dataset.test = running
