@@ -5,22 +5,27 @@ import { SITE_URL, SITE_NAME, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/site";
 import { PageViews } from "@/components/page-views";
 import "./globals.css";
 
+// "optional" keeps the text still: a font that isn't there when the page is first drawn waits for the
+// next page load, instead of breaking the lines anew. The last fallback is for phones without Arial.
 const fraunces = Fraunces({
   variable: "--font-display-serif",
   subsets: ["latin"],
-  display: "swap",
+  display: "optional",
+  fallback: ["serif"],
 });
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-sans-body",
   subsets: ["latin"],
-  display: "swap",
+  display: "optional",
+  fallback: ["sans-serif"],
 });
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono-code",
   subsets: ["latin"],
-  display: "swap",
+  display: "optional",
+  fallback: ["monospace"],
 });
 
 export const metadata: Metadata = {
