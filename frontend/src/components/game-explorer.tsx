@@ -138,6 +138,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
   const listRef = useRef<HTMLDivElement>(null);
   const tableBoxRef = useRef<HTMLDivElement>(null);
   const detailsRef = useRef<HTMLDivElement>(null);
+  const isInDetailsByKey = useRef(false);
   const lastFocused = useRef<Element | null>(null);
   const knownAddress = useRef<string | null>(null);
   const linkedSearch = useRef("");
@@ -375,13 +376,15 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
         handlePin(id);
       });
       detailsRef.current?.querySelector("h3")?.focus();
+      isInDetailsByKey.current = true;
     },
     [handleHover, handlePin]
   );
   // Going there can scroll the page, which puts another game under a pointer that only rests there.
   const handlePointer = useCallback(
     (id: number | null) => {
-      if (!detailsRef.current?.querySelector(":focus-visible")) handleHover(id);
+      if (!detailsRef.current?.contains(document.activeElement)) isInDetailsByKey.current = false;
+      if (!isInDetailsByKey.current) handleHover(id);
     },
     [handleHover]
   );

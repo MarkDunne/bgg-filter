@@ -246,6 +246,7 @@ export function GameTable({
   const cardsRef = useRef<HTMLDivElement>(null);
   const tableEndRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
+  const wasLastKeyTab = useRef(false);
 
   const drawnGames = games.slice(0, drawnCount);
   const hasMore = drawnGames.length < games.length;
@@ -260,7 +261,8 @@ export function GameTable({
       ([entry]) => {
         // The Tab key keeps the focus in view. Page Down or the wheel leave it behind.
         const focused = tableRef.current?.querySelector(":focus-visible")?.getBoundingClientRect();
-        const isTabbing = focused && focused.bottom > (entry.rootBounds?.top ?? 0);
+        const isTabbing =
+          wasLastKeyTab.current && focused && focused.bottom > (entry.rootBounds?.top ?? 0);
         if (entry.isIntersecting && !isTabbing) onShowMore();
       },
       { root: tableBoxRef.current, rootMargin: "0px 0px 400px 0px" }
@@ -316,7 +318,13 @@ export function GameTable({
       {/* Desktop table */}
       {hasTable !== false && (
         <div className="hidden sm:block rounded-xl border bg-card shadow-xs overflow-hidden">
-          <div ref={tableBoxRef} className="max-h-[760px] overflow-y-auto overflow-x-hidden">
+          <div
+            ref={tableBoxRef}
+            onKeyDown={(event) => {
+              wasLastKeyTab.current = event.key === "Tab";
+            }}
+            className="max-h-[760px] overflow-y-auto overflow-x-hidden"
+          >
             <Table ref={tableRef} aria-label="Games" className="w-full table-fixed">
               <TableHeader className="sticky top-0 bg-card/95 backdrop-blur-xs z-10 border-b">
                 <TableRow className="hover:bg-transparent">
