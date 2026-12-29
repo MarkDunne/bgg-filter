@@ -73,6 +73,16 @@ test("a game's labels are words that other games have too, each once", () => {
   }
 });
 
+test("labels that are only shown change nobody's three games", () => {
+  for (const { name, tags, shownOnly } of games) {
+    for (const tag of shownOnly ?? []) assert.ok(tags.includes(tag), `${name}: ${tag}`);
+  }
+  const without = games.map((game) => ({ ...game, tags: game.tags.filter((tag) => !game.shownOnly?.includes(tag)), shownOnly: undefined }));
+  for (const { answers, picks } of everyResult) {
+    assert.deepEqual(findGames(without, answers).picks.map((m) => m.game.name), picks.map((m) => m.game.name), JSON.stringify(answers));
+  }
+});
+
 test("every table gets three different games that its players can play", () => {
   for (const { answers, picks } of everyResult) {
     const table = JSON.stringify(answers);
