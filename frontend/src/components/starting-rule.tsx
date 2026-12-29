@@ -34,7 +34,7 @@ export function StartingRule({ rules }: StartingRuleProps) {
         Who starts tonight?
       </h2>
       {/* As high as the longest rule, so that the button stays under the thumb */}
-      <div role="status" className="flex min-h-36 flex-col items-center justify-center py-3 max-[359px]:min-h-40 sm:min-h-24">
+      <div role="status" className="flex min-h-36 flex-col items-center justify-center py-3 max-[359px]:min-h-44 sm:min-h-28">
         <p className="text-balance font-display text-2xl font-bold leading-tight tracking-tight">
           {rule ? rule.sentence : "Let a rulebook decide."}
         </p>

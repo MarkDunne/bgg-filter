@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ExperimentScript } from "@/components/experiment-script";
 import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
-import { SITE_URL, SITE_NAME, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/site";
+import { GAME_COUNT } from "@/lib/game-count";
+import { SITE_URL, SITE_NAME, SITE_TITLE } from "@/lib/site";
 import { PageViews } from "@/components/page-views";
 import "./globals.css";
 
@@ -27,6 +28,9 @@ const jetbrainsMono = JetBrains_Mono({
   display: "optional",
   fallback: ["monospace"],
 });
+
+// Not in site.ts, which the browser loads as well
+const SITE_DESCRIPTION = `Find a board game that suits your group. Filter ${GAME_COUNT} top-rated games by number of players, play time and complexity, and see the best rated at every level.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

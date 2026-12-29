@@ -5,7 +5,7 @@ import {
   CATEGORY_PAGES,
   MECHANIC_PAGES,
 } from "@/lib/seo-pages";
-import { QUESTION_PAGES } from "@/lib/question-pages";
+import { QUESTION_PAGES, TOP_GAMES } from "@/lib/question-pages";
 import { DATASET_META, formatUpdatedDate } from "@/lib/games";
 import { OWN_LIST_PAGES, OWN_LIST_TOPICS, ownListPath, type OwnListTopic } from "@/lib/own-lists";
 import { FIRST_PLAYERS_PATH } from "@/lib/first-players";
@@ -17,7 +17,7 @@ import { OwnListLink } from "./own-list-link";
 const FAQ_ITEMS = [
   {
     q: "What is the Goldilocks Score?",
-    a: "The Goldilocks Score uses Pareto frontier analysis to balance BoardGameGeek rating against rules complexity. A score of 1 means no other game in the top 1,000 has both a higher rating and lower complexity — it's the best-rated game you can get at that weight. Score 2 is the next best tier after removing Score 1, and so on.",
+    a: `The Goldilocks Score uses Pareto frontier analysis to balance BoardGameGeek rating against rules complexity. A score of 1 means no other game in the ${TOP_GAMES} has both a higher rating and lower complexity — it's the best-rated game you can get at that weight. Score 2 is the next best tier after removing Score 1, and so on.`,
   },
   {
     q: "Where do the ratings and complexity scores come from?",
