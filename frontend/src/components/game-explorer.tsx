@@ -378,6 +378,13 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     },
     [handleHover, handlePin]
   );
+  // Going there can scroll the page, which puts another game under a pointer that only rests there.
+  const handlePointer = useCallback(
+    (id: number | null) => {
+      if (!detailsRef.current?.querySelector(":focus-visible")) handleHover(id);
+    },
+    [handleHover]
+  );
   const handleUnpin = () => {
     if (pinnedGame === null) return;
     const isByKey = document.activeElement?.matches(":focus-visible");
@@ -514,7 +521,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
             pinnedGame={pinnedGame}
             mobileSelectedGame={mobileSelectedGame}
             shortlistSet={shortlistSet}
-            onHover={handleHover}
+            onHover={handlePointer}
             onPin={handlePin}
             onOpenDetails={handleOpenDetails}
             onMobileClick={handleMobileClick}
@@ -531,7 +538,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
             games={displayedGames}
             maxRank={maxRank}
             highlightedGame={activeGameId}
-            onHover={handleHover}
+            onHover={handlePointer}
             onClick={handleDotClick}
           />
           <div ref={detailsRef} className="hidden sm:block">

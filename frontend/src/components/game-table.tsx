@@ -258,7 +258,9 @@ export function GameTable({
     if (!end || !hasMore) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        const isTabbing = tableRef.current?.querySelector(":focus-visible");
+        // The Tab key keeps the focus in view. Page Down or the wheel leave it behind.
+        const focused = tableRef.current?.querySelector(":focus-visible")?.getBoundingClientRect();
+        const isTabbing = focused && focused.bottom > (entry.rootBounds?.top ?? 0);
         if (entry.isIntersecting && !isTabbing) onShowMore();
       },
       { root: tableBoxRef.current, rootMargin: "0px 0px 400px 0px" }
@@ -347,17 +349,18 @@ export function GameTable({
                     >
                       <th scope="row" abbr={game.name} className="whitespace-nowrap px-2 py-2.5 text-left font-normal">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          {/* For the keyboard. A click on it is a click on the row. */}
+                          {/* For the keyboard. The pointer goes through it to the row, so a click leaves
+                              no focus here, where the space bar would press it instead of scrolling. */}
                           <button
                             type="button"
                             aria-label={`Details: ${game.name}`}
                             aria-pressed={isPinned}
                             onClick={(event) => {
-                              if (event.detail > 0 || isPinned) return;
+                              if (isPinned) return; // The row unpins it
                               event.stopPropagation();
                               onOpenDetails(game.id);
                             }}
-                            className="h-9 w-9 shrink-0 cursor-pointer rounded-md"
+                            className="pointer-events-none h-9 w-9 shrink-0 rounded-md"
                           >
                             {game.thumbnail && (
                               <img
