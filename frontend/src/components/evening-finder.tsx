@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Dices,
   ExternalLink,
+  Pencil,
   RotateCcw,
   Undo2,
 } from "lucide-react";
@@ -46,6 +47,7 @@ import {
   timeText,
 } from "@/lib/evening-finder";
 import { FINDER_PATH, FULL_LIST_ID } from "@/lib/site";
+import { FOLD_SCRIPT, rememberOpen, startsOnGames } from "@/lib/start-on-games";
 import { cn } from "@/lib/utils";
 import { JumpLink } from "./jump-link";
 
@@ -70,7 +72,7 @@ interface EveningFinderProps {
   keepInAddress?: boolean;
   /**
    * With `keepInAddress`: the answers that the server found in the address, as `answersToAddress`
-   * writes them. The served page then holds their games, and the browser has nothing to change.
+   * writes them. The served page then holds their games, and starts on them (`startsOnGames`).
    */
   served?: string;
   /** Asks fewer questions and shows only the three games, for a page with a list of its own. */
@@ -102,6 +104,22 @@ export function EveningFinder({
     () => chosen ?? { ...given, ...answersFromAddress(shared) },
     [chosen, given, shared]
   );
+
+  // The questions are folded away on a visit that starts on the games, until someone opens them.
+  const startedOnGames = useSyncExternalStore(
+    neverChanges,
+    () => served !== "" && startsOnGames(FINDER_PATH),
+    () => false
+  );
+  const [isOpened, setIsOpened] = useState(false);
+  const isFolded = startedOnGames && !isOpened;
+
+  // Whoever came to such an address by a click inside the site has the questions open, and keeps them
+  // after a reload. Not on the plain address, where this would wipe what Next.js keeps in the history
+  // while a page loads.
+  useEffect(() => {
+    if (served === "" && shared !== "") rememberOpen(true);
+  }, [served, shared]);
 
   const [putAside, setPutAside] = usePutAside();
   /** The game put aside last, until the answers change. Its place in the three offers an undo. */
@@ -138,7 +156,7 @@ export function EveningFinder({
     setSwapped(null);
     if (short) lastAnswers.set(short.heading, next);
     if (keepInAddress) {
-      window.history.replaceState(null, "", window.location.pathname + answersToAddress(next));
+      rememberOpen(!isFolded, window.location.pathname + answersToAddress(next));
     }
   };
 
@@ -147,9 +165,23 @@ export function EveningFinder({
     headingRef.current?.focus({ preventScroll: true });
   };
 
-  // The button that was pressed goes away, so the focus moves to the first question.
+  const unfold = () => {
+    flushSync(() => setIsOpened(true));
+    rememberOpen(true);
+  };
+
+  // The buttons that lead to the questions go away, so the focus moves to the first question.
+  const showQuestions = () => {
+    unfold();
+    formRef.current?.scrollIntoView({ behavior: "smooth" });
+    const first = formRef.current?.querySelector("fieldset");
+    const answer = first?.querySelector<HTMLElement>("input:checked") ?? first?.querySelector("input");
+    answer?.focus({ preventScroll: true });
+  };
+
   const startAgain = () => {
     update(given);
+    if (isFolded) unfold();
     formRef.current?.querySelector("input")?.focus();
   };
 
@@ -278,12 +310,17 @@ export function EveningFinder({
   const [heading, explanation] = resultsHeading(ownCount, asked, results, isSurprise, swaps);
 
   return (
-    <div>
+    // The script below may have set the attribute already
+    <div className="group/finder" data-folded={isFolded ? "" : undefined} suppressHydrationWarning>
+      {served !== "" && (
+        // Suppressed too: the function's text differs between the server's code and the browser's
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: FOLD_SCRIPT }} />
+      )}
       <form
         ref={formRef}
         onSubmit={(event) => event.preventDefault()}
         aria-label="About your table"
-        className="rounded-2xl border bg-card p-4 shadow-xs sm:p-6"
+        className="scroll-mt-4 rounded-2xl border bg-card p-4 shadow-xs group-data-folded/finder:hidden sm:p-6"
       >
         {short && (
           <div className="mb-3 flex items-center justify-between gap-x-4 sm:mb-4">
@@ -360,7 +397,11 @@ export function EveningFinder({
         )}
       </form>
 
-      <section ref={resultsRef} aria-labelledby={`${location}-results`} className="scroll-mt-4 pt-7">
+      <section
+        ref={resultsRef}
+        aria-labelledby={`${location}-results`}
+        className="scroll-mt-4 pt-7 group-data-folded/finder:pt-0"
+      >
         <div className="flex items-start justify-between gap-4">
           <div aria-live="polite">
             <h2
@@ -393,7 +434,21 @@ export function EveningFinder({
         </div>
 
         {keepInAddress && asked > 0 && (
-          <p className="mt-1 text-sm font-medium sm:text-base">Your answers: {answersText(answers)}</p>
+          // The folded page keeps the button's place free until the button is there
+          <div className="relative mt-1 w-fit group-data-folded/finder:mr-26 group-data-folded/finder:flex group-data-folded/finder:min-h-11 group-data-folded/finder:items-center">
+            <p className="text-sm font-medium sm:text-base">Your answers: {answersText(answers)}</p>
+            {isFolded && (
+              <button
+                type="button"
+                onClick={showQuestions}
+                className="absolute inset-y-0 left-full ml-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                <Pencil className="size-3.5" aria-hidden="true" />
+                Change
+                <span className="sr-only"> your answers</span>
+              </button>
+            )}
+          </div>
         )}
 
         {swapped && (

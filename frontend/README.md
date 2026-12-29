@@ -68,6 +68,8 @@ When no game fits, the page also offers to change one answer: the time, the dept
 
 An address can hold the answers, such as `?players=2&time=120&depth=deep`, and the page's text says which ones. Many readers, ChatGPT among them as far as we know, run no scripts, so the games have to be in the page that the server sends. The plain address is a static page. A rewrite in `next.config.ts` sends a full page load with an answer in its address to `answered/page.tsx`, the same page filled in by the server. That runs one Vercel function for each load. Moving to such an address from another of our pages runs none, because the browser fills in the answers. All of these addresses have the plain one as their canonical address.
 
+Whoever opens such an address starts on the three games. The questions are folded away behind "Change", next to the answers in words (`src/lib/start-on-games.ts`). A small script folds them before the page is drawn, so nothing jumps, and the served text stays the same for readers without scripts. They stay open for someone who answered them on the page and reloads or comes back, and after a click on another of our pages, because those links promise the questions. One of them is "answer more questions" in the A/B test, so the test's visitors see no difference. Where the games come first, `finder_results_shown` needs no scrolling any more, so it is sent for more of these visits than before.
+
 `node --test "src/**/*.test.ts"` tries every combination of answers.
 
 ### Sending the three games to a group
