@@ -63,6 +63,16 @@ test("nothing in the data comes from BoardGameGeek", () => {
   assert.doesNotMatch(text, /boardgamegeek|geekdo|\bbgg\b/i);
 });
 
+test("a game's labels are words that other games have too, each once", () => {
+  const counts = new Map<string, number>();
+  for (const tag of games.flatMap(({ tags }) => tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  for (const { name, tags } of games) {
+    assert.ok(tags.length > 0, name);
+    assert.equal(new Set(tags).size, tags.length, name);
+    for (const tag of tags) assert.ok(counts.get(tag)! >= 3, `only ${counts.get(tag)} with "${tag}": ${name}`);
+  }
+});
+
 test("every table gets three different games that its players can play", () => {
   for (const { answers, picks } of everyResult) {
     const table = JSON.stringify(answers);
@@ -235,6 +245,27 @@ test("a surprise changes with every draw, repeats in a shared address, and fits 
     }
   }
   assert.ok(seen.size >= 30, `only ${seen.size} games in 60 surprises`);
+});
+
+test("the numbers of players read as spans, with the gaps left out", () => {
+  const playersOf = (minPlayers: number, maxPlayers: number, more: Partial<FinderGame> = {}) =>
+    playersText({ ...findGame("Azul"), minPlayers, maxPlayers, ...more });
+  assert.equal(playersOf(1, 1), "1 player");
+  assert.equal(playersOf(2, 2), "2 players");
+  assert.equal(playersOf(2, 4), "2–4 players");
+  assert.equal(playersOf(4, 8, { orMore: true }), "4–8+ players");
+  assert.equal(playersOf(2, 4, { exceptPlayers: [3] }), "2 or 4 players");
+  assert.equal(playersOf(1, 6, { exceptPlayers: [5] }), "1–4 or 6 players");
+  assert.equal(playersOf(2, 8, { exceptPlayers: [4, 7] }), "2–3 or 5–6 or 8 players");
+});
+
+test("nobody who plays alone hears that a game needs more than one of them", () => {
+  for (const { name, minPlayers, why } of games) {
+    if (minPlayers === 1) assert.doesNotMatch(why, /more than one of you/i, name);
+  }
+  const escape = findGame("Escape: The Curse of the Temple");
+  assert.equal(match(escape, { players: "1" })!.tableNote, null);
+  assert.match(match(escape, { players: "3" })!.tableNote!.text, /more than one of you/);
 });
 
 test("a game for two or four is never suggested to three", () => {

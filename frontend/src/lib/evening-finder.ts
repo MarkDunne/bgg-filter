@@ -259,15 +259,16 @@ function minutesText(low: number, high: number): string {
     : `${span(low, high)} min`;
 }
 
+/** "2–4 players", "2+ players", or "1–4 or 6 players" for a game that can't be played with five. */
 export function playersText(game: FinderGame): string {
-  if (game.exceptPlayers) {
-    const counts = [];
-    for (let n = game.minPlayers; n <= game.maxPlayers; n++) {
-      if (!game.exceptPlayers.includes(n)) counts.push(n);
-    }
-    return `${counts.join(" or ")} players`;
+  const spans: [low: number, high: number][] = [];
+  for (let n = game.minPlayers; n <= game.maxPlayers; n++) {
+    if (game.exceptPlayers?.includes(n)) continue;
+    const last = spans.at(-1);
+    if (last?.[1] === n - 1) last[1] = n;
+    else spans.push([n, n]);
   }
-  const range = `${span(game.minPlayers, game.maxPlayers)}${game.orMore ? "+" : ""}`;
+  const range = `${spans.map(([low, high]) => span(low, high)).join(" or ")}${game.orMore ? "+" : ""}`;
   return `${range} ${range === "1" ? "player" : "players"}`;
 }
 
