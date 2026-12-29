@@ -48,8 +48,8 @@ function howPlayersVoted({ what, players, about, leftOut }: VoteListPage, { vote
         ? `Of the other games with the label “${about?.name}”, they recommend ${votes.recommended} with ${players}, but voted those best with another number.`
         : `They recommend ${votes.recommended} more with ${players}, but voted those best with another number.`),
     votes.notRecommended > 0 &&
-      `Another ${votes.notRecommended} are also listed for ${players}, but voters don’t recommend them that way.`,
-    "Editions and boxes of one series count once.",
+      `By BoardGameGeek’s data, another ${votes.notRecommended} can be played with ${players}, but voters don’t recommend it.`,
+    "Where a game has several editions or boxes, we usually count one.",
   ]
     .filter(Boolean)
     .join(" ");
