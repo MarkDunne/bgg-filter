@@ -8,10 +8,14 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const PLOT_WIDTH = 600;
+const HEIGHT = 440;
+/** The chart on the page is taller than this picture allows. */
+const y = (pixels: number) => (pixels / PLOT_HEIGHT) * HEIGHT;
 const DOTS = placeDots((RULEBOOKS as Rulebook[]).map(toRow));
 
 export default function OpenGraphImage() {
   const line = shareLine(1);
+  const fifth = shareLine(0.2);
   const x = (percent: number) => (percent / 100) * PLOT_WIDTH;
   return new ImageResponse(
     (
@@ -40,26 +44,35 @@ export default function OpenGraphImage() {
             How long are board game rulebooks?
           </div>
           <div style={{ display: "flex", fontSize: 28, lineHeight: 1.4, color: "#525b6c" }}>
-            {`${DOTS.length} counted, next to how long each game takes to play.`}
+            {`${DOTS.length} counted. The median takes about a fifth of the playing time.`}
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", fontSize: 22, color: "#525b6c" }}>Minutes to read</div>
-          <div style={{ display: "flex", position: "relative", width: PLOT_WIDTH, height: PLOT_HEIGHT }}>
-            <svg width={PLOT_WIDTH} height={PLOT_HEIGHT} viewBox={`0 0 ${PLOT_WIDTH} ${PLOT_HEIGHT}`}>
-              <rect width={PLOT_WIDTH} height={PLOT_HEIGHT} fill="#fffdf9" />
-              <polygon points={`0,0 0,${line.y1} ${x(line.x2)},${line.y2}`} fill="#ebe5dc" />
+          <div style={{ display: "flex", position: "relative", width: PLOT_WIDTH, height: HEIGHT }}>
+            <svg width={PLOT_WIDTH} height={HEIGHT} viewBox={`0 0 ${PLOT_WIDTH} ${HEIGHT}`}>
+              <rect width={PLOT_WIDTH} height={HEIGHT} fill="#fffdf9" />
+              <polygon points={`0,0 0,${y(line.y1)} ${x(line.x2)},${y(line.y2)}`} fill="#ebe5dc" />
               <line
                 x1={0}
-                y1={line.y1}
+                y1={y(line.y1)}
                 x2={x(line.x2)}
-                y2={line.y2}
+                y2={y(line.y2)}
                 stroke="#1c2230"
                 strokeWidth={2.5}
                 strokeDasharray="9 6"
               />
+              <line
+                x1={x(fifth.x1)}
+                y1={y(fifth.y1)}
+                x2={x(fifth.x2)}
+                y2={y(fifth.y2)}
+                stroke="#525b6c"
+                strokeWidth={2.5}
+                strokeDasharray="9 6"
+              />
               {DOTS.map((dot) => (
-                <circle key={dot.row.name} cx={x(dot.x) + dot.shift} cy={dot.y} r={6} fill="#c8553d" />
+                <circle key={dot.row.name} cx={x(dot.x) + dot.shift} cy={y(dot.y)} r={5} fill="#c8553d" />
               ))}
             </svg>
             <div
@@ -78,7 +91,7 @@ export default function OpenGraphImage() {
             </div>
           </div>
           <div style={{ display: "flex", justifyContent: "flex-end", fontSize: 22, color: "#525b6c" }}>
-            Minutes to play
+            Minutes to play, at most
           </div>
         </div>
       </div>

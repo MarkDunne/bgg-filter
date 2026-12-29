@@ -18,6 +18,7 @@ export interface Rulebook {
   minMinutes?: number;
   maxMinutes?: number;
   minutesEach?: number;
+  /** As many as can play, or as the rulebook advises for a first game. */
   maxPlayers?: number;
   /** The publisher's own file. */
   rulebook: string;
@@ -58,6 +59,37 @@ export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = sorted.length / 2;
   return sorted.length % 2 ? sorted[Math.floor(middle)] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+/** The middle of the lower half and of the upper half. */
+export function quartiles(values: number[]): [number, number] {
+  const sorted = [...values].sort((a, b) => a - b);
+  const half = Math.floor(sorted.length / 2);
+  return [median(sorted.slice(0, half)), median(sorted.slice(-half))];
+}
+
+/** Up to so many minutes of play, each group from where the one before ends. */
+const PLAY_GROUPS = [30, 60, 120, Infinity];
+
+export interface PlayGroup {
+  text: string;
+  games: number;
+  readMinutes: number;
+  share: number;
+}
+
+/** The median reading time and share for short and for long games. */
+export function byPlayingTime(rows: RulebookRow[]): PlayGroup[] {
+  return PLAY_GROUPS.map((upTo, i) => {
+    const over = PLAY_GROUPS[i - 1] ?? 0;
+    const group = rows.filter((row) => row.playMinutes > over && row.playMinutes <= upTo);
+    return {
+      text: !over ? `Up to ${upTo} min` : upTo === Infinity ? `Over ${over} min` : `${over + 1}–${upTo} min`,
+      games: group.length,
+      readMinutes: median(group.map((row) => row.readMinutes)),
+      share: median(group.map((row) => row.share)),
+    };
+  });
 }
 
 export function playText(book: Rulebook): string {
