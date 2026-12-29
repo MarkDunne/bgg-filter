@@ -6,8 +6,8 @@ import type { RulebookRow } from "./rulebooks.ts";
  * wide as the screen. Its height is fixed, which lets the server place the dots.
  */
 
-export const PLOT_HEIGHT = 440;
-export const DOT_SIZE = 9;
+export const PLOT_HEIGHT = 520;
+export const DOT_SIZE = 8;
 const X_RANGE = [4, 400] as const;
 const Y_RANGE = [1, 70] as const;
 
@@ -46,9 +46,9 @@ export interface Dot {
   shift: number;
 }
 
-const STEP = 4;
+const STEP = 3;
 /** Dots may touch, but each has to stay easy to tell from the next. */
-export const LEAST_DISTANCE = 7;
+export const LEAST_DISTANCE = 6;
 /** The width of the plot on a small phone, on a common one and on a computer. */
 const PLOT_WIDTHS = [230, 285, 655];
 

@@ -45,6 +45,8 @@ export interface FinderGame {
   depths: Depth[];
   evenings: Evening[];
   tags: string[];
+  /** Those of its tags that the page shows, but that don't count when the finder keeps games that are alike apart. */
+  shownOnly?: string[];
   awards: { name: string; year: number; result: "winner" | "nominated" | "recommended" }[];
   /** For a game that is used up once played or solved: a sentence that says so. */
   playedOnce?: string;
@@ -259,15 +261,16 @@ function minutesText(low: number, high: number): string {
     : `${span(low, high)} min`;
 }
 
+/** "2–4 players", "2+ players", or "1–4 or 6 players" for a game that can't be played with five. */
 export function playersText(game: FinderGame): string {
-  if (game.exceptPlayers) {
-    const counts = [];
-    for (let n = game.minPlayers; n <= game.maxPlayers; n++) {
-      if (!game.exceptPlayers.includes(n)) counts.push(n);
-    }
-    return `${counts.join(" or ")} players`;
+  const spans: [low: number, high: number][] = [];
+  for (let n = game.minPlayers; n <= game.maxPlayers; n++) {
+    if (game.exceptPlayers?.includes(n)) continue;
+    const last = spans.at(-1);
+    if (last?.[1] === n - 1) last[1] = n;
+    else spans.push([n, n]);
   }
-  const range = `${span(game.minPlayers, game.maxPlayers)}${game.orMore ? "+" : ""}`;
+  const range = `${spans.map(([low, high]) => span(low, high)).join(" or ")}${game.orMore ? "+" : ""}`;
   return `${range} ${range === "1" ? "player" : "players"}`;
 }
 
@@ -901,6 +904,10 @@ export function sameFamily(a: { name: string }, b: { name: string }): boolean {
   return family !== undefined && family === familyOf(b.name);
 }
 
+function comparedTags({ tags, shownOnly }: FinderGame): string[] {
+  return shownOnly ? tags.filter((tag) => !shownOnly.includes(tag)) : tags;
+}
+
 /**
  * Lowers a game's chance when it is much like one already picked, so that three picks are a real
  * choice. A mood or depth that was asked for is no likeness. When nothing fits, that means one pick that keeps the time and one that keeps the mood.
@@ -909,7 +916,8 @@ function likeness({ game, missedOn }: Match, picked: Match[], answers: Answers):
   const wantsOneMood = answers.evening !== undefined && answers.evening !== "any";
   return picked.reduce((total, other) => {
     if (sameFamily(game, other.game)) return total + 100;
-    const sharedTags = game.tags.filter((tag) => other.game.tags.includes(tag)).length;
+    const otherTags = comparedTags(other.game);
+    const sharedTags = comparedTags(game).filter((tag) => otherTags.includes(tag)).length;
     const sameEvening = !wantsOneMood && missedOn.length === 0 && game.evenings[0] === other.game.evenings[0];
     const sameDepth = !answers.depth && game.depths[0] === other.game.depths[0];
     const bothDeep = sameDepth && game.depths[0] === "deep"; // One is plenty when nobody asked

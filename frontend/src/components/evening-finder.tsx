@@ -1,6 +1,15 @@
 "use client";
 
-import { ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  ReactNode,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { flushSync } from "react-dom";
 import {
   ArrowDown,
@@ -8,6 +17,7 @@ import {
   ChevronRight,
   Dices,
   ExternalLink,
+  Pencil,
   RotateCcw,
   Undo2,
 } from "lucide-react";
@@ -46,6 +56,7 @@ import {
   timeText,
 } from "@/lib/evening-finder";
 import { FINDER_PATH, FULL_LIST_ID } from "@/lib/site";
+import { FOLD_SCRIPT, rememberOpen, startsOnGames } from "@/lib/start-on-games";
 import { cn } from "@/lib/utils";
 import { JumpLink } from "./jump-link";
 
@@ -70,7 +81,7 @@ interface EveningFinderProps {
   keepInAddress?: boolean;
   /**
    * With `keepInAddress`: the answers that the server found in the address, as `answersToAddress`
-   * writes them. The served page then holds their games, and the browser has nothing to change.
+   * writes them. The served page then holds their games, and starts on them (`startsOnGames`).
    */
   served?: string;
   /** Asks fewer questions and shows only the three games, for a page with a list of its own. */
@@ -102,6 +113,22 @@ export function EveningFinder({
     () => chosen ?? { ...given, ...answersFromAddress(shared) },
     [chosen, given, shared]
   );
+
+  // The questions are folded away on a visit that starts on the games, until someone opens them.
+  const startedOnGames = useSyncExternalStore(
+    neverChanges,
+    () => served !== "" && startsOnGames(FINDER_PATH),
+    () => false
+  );
+  const [isOpened, setIsOpened] = useState(false);
+  const isFolded = startedOnGames && !isOpened;
+
+  // Whoever came to such an address by a click inside the site has the questions open, and keeps them
+  // after a reload. Not on the plain address, where this would wipe what Next.js keeps in the history
+  // while a page loads.
+  useEffect(() => {
+    if (served === "" && shared !== "") rememberOpen(true);
+  }, [served, shared]);
 
   const [putAside, setPutAside] = usePutAside();
   /** The game put aside last, until the answers change. Its place in the three offers an undo. */
@@ -137,32 +164,74 @@ export function EveningFinder({
     setReplaced(null);
     setSwapped(null);
     if (short) lastAnswers.set(short.heading, next);
-    if (keepInAddress) {
-      window.history.replaceState(null, "", window.location.pathname + answersToAddress(next));
-    }
   };
+
+  // The address follows the answers on show, so none can be written over by older ones. When this
+  // runs, Next.js has started too. Before that, it would wipe what Next.js keeps in the history.
+  const writeAddress = useEffectEvent(() =>
+    rememberOpen(!isFolded, window.location.pathname + address)
+  );
+  useEffect(() => {
+    if (keepInAddress && chosen) writeAddress();
+  }, [keepInAddress, chosen]);
 
   const showResults = () => {
     resultsRef.current?.scrollIntoView({ behavior: "smooth" });
     headingRef.current?.focus({ preventScroll: true });
   };
 
-  // The button that was pressed goes away, so the focus moves to the first question.
+  const unfold = () => {
+    flushSync(() => setIsOpened(true));
+    rememberOpen(true);
+  };
+
+  // The buttons that lead to the questions go away, so the focus moves to the first question.
+  const showQuestions = () => {
+    unfold();
+    formRef.current?.scrollIntoView({ behavior: "smooth" });
+    const first = formRef.current?.querySelector("fieldset");
+    const answer = first?.querySelector<HTMLElement>("input:checked") ?? first?.querySelector("input");
+    answer?.focus({ preventScroll: true });
+  };
+
   const startAgain = () => {
     update(given);
+    if (isFolded) unfold();
     formRef.current?.querySelector("input")?.focus();
   };
 
   const handleAnswer = (question: QuestionId, answer: string) => {
-    const next = { ...answers, [question]: answer };
-    if (question === "evening") next.draw = answer === "any" ? newDraw(answers.draw) : undefined;
-    update(next);
+    const next = withAnswer(answers, question, answer);
+    flushSync(() => update(next)); // PostHog adds the address to the record, so it has to be there
+    trackAnswer(question, answer, next);
+  };
+
+  const trackAnswer = (question: QuestionId, answer: string, next: Answers) => {
     if (!hasStarted.current) {
       hasStarted.current = true;
       track("finder_started", { finder_location: location, first_question: question });
     }
     track("finder_answered", { finder_location: location, question, answer, ...describe(next, given) });
   };
+
+  // On a slow connection people answer before the scripts have arrived. The browser marks those
+  // answers by itself, but React doesn't hear of them, and would wipe them at the next one. A layout
+  // effect takes them over in the same step in which the page starts to work, so that no tap can come
+  // in between. An answer that React marked isn't early: on a move from the home page's "?players=4",
+  // it draws that 4 here for a moment.
+  const takeEarlyAnswers = useEffectEvent(() => {
+    const known = answersFromAddress(window.location.search);
+    const early = [...(formRef.current?.querySelectorAll<HTMLInputElement>("input:checked") ?? [])]
+      .map((input) => ({ question: input.name as QuestionId, answer: input.value }))
+      .filter(({ question, answer }) => ![known[question], answers[question]].includes(answer));
+    if (early.length === 0) return;
+    const next = early.reduce((all, { question, answer }) => withAnswer(all, question, answer), known);
+    update(next);
+    early.forEach(({ question, answer }) => trackAnswer(question, answer, next));
+  });
+  useLayoutEffect(() => {
+    if (keepInAddress) takeEarlyAnswers();
+  }, [keepInAddress]);
 
   const handleSwap = (swap: Swap) => {
     flushSync(() => {
@@ -278,12 +347,17 @@ export function EveningFinder({
   const [heading, explanation] = resultsHeading(ownCount, asked, results, isSurprise, swaps);
 
   return (
-    <div>
+    // The script below may have set the attribute already
+    <div className="group/finder" data-folded={isFolded ? "" : undefined} suppressHydrationWarning>
+      {served !== "" && (
+        // Suppressed too: the function's text differs between the server's code and the browser's
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: FOLD_SCRIPT }} />
+      )}
       <form
         ref={formRef}
         onSubmit={(event) => event.preventDefault()}
         aria-label="About your table"
-        className="rounded-2xl border bg-card p-4 shadow-xs sm:p-6"
+        className="scroll-mt-4 rounded-2xl border bg-card p-4 shadow-xs group-data-folded/finder:hidden sm:p-6"
       >
         {short && (
           <div className="mb-3 flex items-center justify-between gap-x-4 sm:mb-4">
@@ -360,7 +434,11 @@ export function EveningFinder({
         )}
       </form>
 
-      <section ref={resultsRef} aria-labelledby={`${location}-results`} className="scroll-mt-4 pt-7">
+      <section
+        ref={resultsRef}
+        aria-labelledby={`${location}-results`}
+        className="scroll-mt-4 pt-7 group-data-folded/finder:pt-0"
+      >
         <div className="flex items-start justify-between gap-4">
           <div aria-live="polite">
             <h2
@@ -393,7 +471,21 @@ export function EveningFinder({
         </div>
 
         {keepInAddress && asked > 0 && (
-          <p className="mt-1 text-sm font-medium sm:text-base">Your answers: {answersText(answers)}</p>
+          // The folded page keeps the button's place free until the button is there
+          <div className="relative mt-1 w-fit group-data-folded/finder:mr-26 group-data-folded/finder:flex group-data-folded/finder:min-h-11 group-data-folded/finder:items-center">
+            <p className="text-sm font-medium sm:text-base">Your answers: {answersText(answers)}</p>
+            {isFolded && (
+              <button
+                type="button"
+                onClick={showQuestions}
+                className="absolute inset-y-0 left-full ml-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                <Pencil className="size-3.5" aria-hidden="true" />
+                Change
+                <span className="sr-only"> your answers</span>
+              </button>
+            )}
+          </div>
         )}
 
         {swapped && (
@@ -536,6 +628,12 @@ function describe(answers: Answers, given: Answers) {
     youngest: answers.youngest ?? null,
     answers_count: countAnswers(answers) - countAnswers(given),
   };
+}
+
+function withAnswer(answers: Answers, question: QuestionId, answer: string): Answers {
+  const next = { ...answers, [question]: answer };
+  if (question === "evening") next.draw = answer === "any" ? newDraw(answers.draw) : undefined;
+  return next;
 }
 
 /** Another surprise than the one on show. */

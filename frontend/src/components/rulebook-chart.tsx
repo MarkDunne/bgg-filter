@@ -15,15 +15,15 @@ import {
 } from "@/lib/rulebook-chart";
 import { LONGER_TO_READ, percentText, playText, wholeMinutes, type RulebookRow } from "@/lib/rulebooks";
 
-/** Drawn as dashed lines: reading takes this share of the playing time. */
-const SHARES = [1, 0.5, 0.25, 0.1];
+/** Drawn as dashed lines: reading takes this share of the playing time. The median is a fifth. */
+const SHARES = [1, 0.5, 0.2, 0.1];
 
-/** The games named on the chart, and the side of the dot. The others show their name when pointed at. */
+/** The games named on the chart, and where, clear of the other dots. The others show their name when pointed at. */
 const NAMED: Record<string, string> = {
-  "Ark Nova": "right-2.5",
-  "Twilight Imperium": "right-2.5",
+  Vinhos: "right-2.5",
+  "Twilight Imperium": "-right-1 top-5 max-sm:hidden",
   Catan: "left-2.5",
-  Bandido: "left-2.5",
+  Bandido: "right-2.5",
 };
 
 /** Farther than this from every dot, the pointer shows nothing. */
@@ -121,7 +121,13 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
                 vectorEffect="non-scaling-stroke"
                 strokeWidth={1.5}
                 strokeDasharray="6 4"
-                className={share === 1 ? "stroke-foreground" : "stroke-muted-foreground/50"}
+                className={
+                  share === 1
+                    ? "stroke-foreground"
+                    : share === 0.2
+                      ? "stroke-muted-foreground"
+                      : "stroke-muted-foreground/50"
+                }
               />
             ))}
           </svg>
@@ -156,7 +162,9 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
                 key={share}
                 className={cn(
                   "absolute -translate-x-1/2 text-xs tabular-nums",
-                  share === 1 ? "font-medium text-foreground" : "text-muted-foreground"
+                  share === 1 || share === 0.2
+                    ? "font-medium text-foreground"
+                    : "text-muted-foreground"
                 )}
                 style={{ left: `min(${shareLine(share).x2}%, 100% - 12px)`, top: shareLine(share).y2 - 20 }}
               >
@@ -203,8 +211,8 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
         Minutes to play, at most
       </p>
       <figcaption className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        The dashed lines show where reading takes 100%, 50%, 25% and 10% of the playing time.
-        Both scales are logarithmic.
+        The dashed lines show where reading takes 100%, 50%, 20% and 10% of the playing time.
+        Both scales are logarithmic. Dots that would overlap are moved aside.
       </figcaption>
     </figure>
   );

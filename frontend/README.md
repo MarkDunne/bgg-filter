@@ -44,7 +44,9 @@ It runs only on `src/data/finder-games.json`: facts that we collected from publi
 - `null` means not known, and the page says so, except for `ruleWords`, where the card leaves the line out. Never guess. A time that is plainly wrong counts as not known too: say in `note` what the source says.
 - `minutesEach` replaces `minMinutes` and `maxMinutes` when the publisher gives a time for each player.
 - `ruleWords` counts what a new group has to read in the English rulebook before its first standard game, without solo games, variants, later missions, card lists, summaries and stories. Don't use a count made in another way, or a rulebook from a site that asks robots to stay out.
-- `line` is our own sentence. It says nothing that the source doesn't, and shares neither its phrases nor its order of ideas. `evenings` and `depths` (both best match first) and `tags` are our own labels. The tags `children` and `teams` change who a game is suggested to.
+- `line` is our own sentence. It says nothing that the source doesn't, and shares neither its phrases nor its order of ideas. `evenings` and `depths` (both best match first) and `tags` are our own labels.
+- `tags` are shown as "Features". Each needs words in one of the game's sources, in our own sentences or in the title on the box, never only our memory. It has to keep a promise: somebody who picks the game for that word gets it. So `maps` is a map on which your place matters, `fantasy` is magic, myths or fairy tales, `history` a real past that is named, `economy` earning or investing and not only paying, `cards` what you mostly do on your turn, and `luck` pushing your luck or very little else. A game may have as many as are true. Put a new one last.
+- Tags also steer. `children`, `teams`, `hidden roles`, `campaign` and `deduction` decide who gets a game or which of our own lists it's on. And each tag that two games share makes it less likely that the finder shows them together (`likeness`), so leave out one that only repeats another: a game with `hidden roles` needs no `deduction` for finding out who is who. A tag that is also in `shownOnly` is shown and doesn't count there. Compare the picks for every combination of answers before and after a change, also when you take a tag out of `shownOnly`.
 - `why` is shown after "Why this one:". Say which people the game suits and which of its rules makes it so. It has to add something to the box and to `line`, and claims no experience, because nobody here has played the games.
 - `tableNotes` say what a number of players does to the game, such as a bluffing game that is thin with three. `fit` is added to the game's score: from 1 (at its best) to -3 (play something else). Below 0, the note is shown as a warning, and for two or more people it counts double (`WARNED`), so that a game without one mostly goes first. A fit of 0 only says what changes: the game still loses points for a table far below its highest number. Give the reason that lies in the rules, never a poll or a rating.
 - `exceptPlayers` lists numbers inside the range that don't work, such as `[3]` for a game for two or four.
@@ -67,6 +69,10 @@ When no game fits, the page also offers to change one answer: the time, the dept
 "We have this one" and "Not this one" keep a list in the visitor's own browser, in localStorage under `finder-put-aside`. `findGames` takes the games out one by one in the order in which they were put aside, so that each press changes one pick and leaves the other two.
 
 An address can hold the answers, such as `?players=2&time=120&depth=deep`, and the page's text says which ones. Many readers, ChatGPT among them as far as we know, run no scripts, so the games have to be in the page that the server sends. The plain address is a static page. A rewrite in `next.config.ts` sends a full page load with an answer in its address to `answered/page.tsx`, the same page filled in by the server. That runs one Vercel function for each load. Moving to such an address from another of our pages runs none, because the browser fills in the answers. All of these addresses have the plain one as their canonical address.
+
+Whoever opens such an address starts on the three games. The questions are folded away behind "Change", next to the answers in words (`src/lib/start-on-games.ts`). A small script folds them before the page is drawn, so nothing jumps, and the served text stays the same for readers without scripts. They stay open for someone who answered them on the page and reloads or comes back, and after a click on another of our pages, because those links promise the questions. One of them is "answer more questions" in the A/B test, so the test's visitors see no difference. Where the games come first, `finder_results_shown` needs no scrolling any more, so it is sent for more of these visits than before.
+
+On a slow connection people answer before the scripts have arrived. The browser marks those answers by itself, and the finder takes them over once it runs (`takeEarlyAnswers`).
 
 `node --test "src/**/*.test.ts"` tries every combination of answers.
 
@@ -161,9 +167,28 @@ It names nobody. To show a name, set `SITE_OWNER` in `src/lib/site.ts`, and "for
 
 `/how-long-are-board-game-rulebooks` compares the reading time of each rulebook with the playing time. It runs only on `src/data/rulebooks.json`. **Keep BoardGameGeek's data and links, and the rulebooks' own words, out of it.**
 
-`words` counts what a new group has to read before its first standard game. That leaves out solo games and variants, optional help, strategy tips, later missions, summaries, background stories, credits and words in pictures. Lists that explain single cards or tokens are left out if a game usually shows only some of them. Use the same rule for every game, or the comparison means nothing. A game whose first rules are partly on cards that aren't in the file stays out. Check that the publisher doesn't ask robots to stay out of its rulebooks, on the site that holds the file and on the publisher's own.
+`words` counts what a new group has to read before its first standard game. That leaves out solo games and variants, optional help, strategy tips, later missions, summaries, background stories, credits and words in pictures. Lists that explain single cards or tokens are left out if a game usually shows only some of them. Use the same rule for every game, or the comparison means nothing. A game stays out if a new group has to go to another booklet, sheet, app or card for the setup or for rules of its first game. If the other piece only explains single cards or tiles, the game stays in with a `note`, and so it does for what stands on its own boards and cards, like the cost of a unit. Check that the publisher doesn't ask robots to stay out of its rulebooks, on the site that holds the file and on the publisher's own.
 
-The playing time has to be for the same game as the words. Both games called The Crew count the rules for a first mission, so they have the five minutes that their rulebooks give for one, and not the 20 of a whole game. A time in the rulebook wins over the publisher's page. The page works out most of its numbers, and `src/lib/rulebooks.test.ts` fails if its main claim, that only the two games called The Crew take longer to read than a first game takes to play, stops being true.
+The playing time has to be for the same game as the words. Both games called The Crew count the rules for a first mission, so they have the five minutes that their rulebooks give for one, and not the 20 of a whole game. A time in the rulebook wins over the publisher's page. The page works out most of its numbers. `src/lib/rulebooks.test.ts` fails if one of its two claims stops being true: that the rules typically take about a fifth as long to read as the game takes to play, with a median of 17% to 26% for each length of game, and that only the two games called The Crew take longer to read than a first game takes to play. The numbers under "Checks" on the page are typed in, so change them when rulebooks are added.
+
+## The page on who goes first
+
+`/who-goes-first-in-board-games` counts how 174 English rulebooks pick who takes the first turn. It runs on `src/data/first-players.json`, and takes the ages from `finder-games.json`. **Keep BoardGameGeek's data and links out of it.** The button at the top shows one of the playful rules at random and sends `starting_rule_picked`.
+
+`way` answers one question: how does the rulebook tell a new group to pick who takes the first turn of its first standard game? Use the same rule for every game, or the shares mean nothing:
+
+- `playful`: something about the players' lives or looks that isn't their age, such as what someone did last, or who is the tallest.
+- `youngest`, `oldest`: by age.
+- `chance`: "randomly", a dice roll, or a card or token drawn only to pick someone.
+- `pick`: the players choose, also where the book only says to determine a starting player.
+- `game`: the game's own pieces, roles or places decide, such as the lowest starting card.
+- `nobody`: all act at once, or as a team with no fixed first player.
+- `silent`: somebody has to begin, and the book doesn't say who.
+- If a book names two ways, the first one counts. A dealer or first judge counts as the first player. Ties, variants, solo games and later rounds don't count.
+
+`who` gives a playful rule in our own words, as short as it can be said without changing it. It goes on after "Whoever". Put the rulebook's words in quotation marks only where they are exactly the same. The playful ones stand first in the file, the best at the top, and the page keeps that order.
+
+The page works out its main numbers, and `src/lib/first-players.test.ts` fails if what it says about them stops being true. In "How this was counted", the numbers of the checks, of the books that also allow chance and of the 62 better-known games are typed in, so change them by hand when a game is added. The pages of the running A/B test don't link here until it ends (`linksOwnLists`).
 
 ## What ChatGPT opens
 
