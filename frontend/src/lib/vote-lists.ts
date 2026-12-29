@@ -264,7 +264,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     title: "Best Medium-Weight Board Games for 2 Players",
     h1: "Best Medium-Weight Board Games for 2 Players",
     description:
-      "Board games with something to think about, but no huge rulebook, that players voted best with two. Sorted by time, with complexity and rating for each.",
+      "Board games with plenty to think about, but easier than the heavy ones, all voted best with two. Sorted by time, with complexity and rating for each.",
     intro:
       "These are rated from 2.75 to under 3.5 for complexity, out of 5, and players voted them best with two. The shortest come first.",
     what: "medium-weight games",
@@ -420,7 +420,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     title: "Best Abstract Strategy Games for 2 Players",
     h1: "Best Abstract Strategy Games for 2 Players",
     description:
-      "Abstract strategy games that players voted best with two. Pure duels for two come first, then tile and pattern games that also seat three or four.",
+      "Abstract strategy games that players voted best with two. Those for two alone come first, then those that also seat three or four, such as tile games.",
     intro:
       "Mostly few rules, and a lot to think about. Players voted these best with two. Those made for two alone come first, then those that also take three or four.",
     what: "abstract strategy games",

@@ -48,7 +48,8 @@ function howPlayersVoted({ what, players, about, leftOut }: VoteListPage, { vote
         ? `Of the other games with the label “${about?.name}”, they recommend ${votes.recommended} with ${players}, but voted those best with another number.`
         : `They recommend ${votes.recommended} more with ${players}, but voted those best with another number.`),
     votes.notRecommended > 0 &&
-      `Another ${votes.notRecommended} can be played with ${players}, and voters don’t recommend it.`,
+      `Another ${votes.notRecommended} are also listed for ${players}, but voters don’t recommend them that way.`,
+    "Editions and boxes of one series count once.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -62,8 +63,8 @@ function NotRecommended({ page, list }: { page: VoteListPage; list: VoteList }) 
         Highly rated, but not with {page.players} players
       </h2>
       <p className="leading-relaxed text-foreground/80">
-        The box says that these can be played with {page.players}. BoardGameGeek’s users don’t
-        recommend it, and voted for other numbers instead.
+        BoardGameGeek also lists these for {page.players} players. Its users don’t recommend them that
+        way, and voted for other numbers instead.
       </p>
       <ul className="space-y-1.5">
         {list.notRecommended.map(({ id, name, link, bestwith }) => (
