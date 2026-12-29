@@ -167,6 +167,25 @@ It names nobody. To show a name, set `SITE_OWNER` in `src/lib/site.ts`, and "for
 
 The playing time has to be for the same game as the words. Both games called The Crew count the rules for a first mission, so they have the five minutes that their rulebooks give for one, and not the 20 of a whole game. A time in the rulebook wins over the publisher's page. The page works out most of its numbers. `src/lib/rulebooks.test.ts` fails if one of its two claims stops being true: that the rules typically take about a fifth as long to read as the game takes to play, with a median of 17% to 26% for each length of game, and that only the two games called The Crew take longer to read than a first game takes to play. The numbers under "Checks" on the page are typed in, so change them when rulebooks are added.
 
+## The page on who goes first
+
+`/who-goes-first-in-board-games` counts how 174 English rulebooks pick who takes the first turn. It runs on `src/data/first-players.json`, and takes the ages from `finder-games.json`. **Keep BoardGameGeek's data and links out of it.** The button at the top shows one of the playful rules at random and sends `starting_rule_picked`.
+
+`way` answers one question: how does the rulebook tell a new group to pick who takes the first turn of its first standard game? Use the same rule for every game, or the shares mean nothing:
+
+- `playful`: something about the players' lives or looks that isn't their age, such as what someone did last, or who is the tallest.
+- `youngest`, `oldest`: by age.
+- `chance`: "randomly", a dice roll, or a card or token drawn only to pick someone.
+- `pick`: the players choose, also where the book only says to determine a starting player.
+- `game`: the game's own pieces, roles or places decide, such as the lowest starting card.
+- `nobody`: all act at once, or as a team with no fixed first player.
+- `silent`: somebody has to begin, and the book doesn't say who.
+- If a book names two ways, the first one counts. A dealer or first judge counts as the first player. Ties, variants, solo games and later rounds don't count.
+
+`who` gives a playful rule in our own words, as short as it can be said without changing it. It goes on after "Whoever". Put the rulebook's words in quotation marks only where they are exactly the same. The playful ones stand first in the file, the best at the top, and the page keeps that order.
+
+The page works out its main numbers, and `src/lib/first-players.test.ts` fails if what it says about them stops being true. In "How this was counted", the numbers of the checks, of the books that also allow chance and of the 62 better-known games are typed in, so change them by hand when a game is added. The pages of the running A/B test don't link here until it ends (`linksOwnLists`).
+
 ## What ChatGPT opens
 
 When somebody asks ChatGPT a question, its robot `ChatGPT-User` may open a page of ours, also if nobody clicks afterwards. It runs no scripts, so PostHog can't see it. `src/proxy.ts` tells PostHog about each such visit, and about those of `OAI-SearchBot`, which collects pages for ChatGPT's search. **Nobody else's request may pass through that file:** the `matcher` in it lets only these two names in, and every page and script stays the same with or without it.

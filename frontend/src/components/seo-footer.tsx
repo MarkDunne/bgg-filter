@@ -8,6 +8,7 @@ import {
 import { QUESTION_PAGES } from "@/lib/question-pages";
 import { DATASET_META, formatUpdatedDate } from "@/lib/games";
 import { OWN_LIST_PAGES, OWN_LIST_TOPICS, ownListPath, type OwnListTopic } from "@/lib/own-lists";
+import { FIRST_PLAYERS_PATH } from "@/lib/first-players";
 import { RULEBOOKS_PATH } from "@/lib/rulebooks";
 import { AboutLink, PrivacyLink } from "./about-link";
 import { FinderLink } from "./finder-link";
@@ -78,7 +79,7 @@ function OwnListLinks() {
 interface SeoFooterProps {
   /** True on the pages for a player count, weight, category or mechanic. */
   isListPage?: boolean;
-  /** Links to the lists on our own facts and to the finder. */
+  /** Links to the lists on our own facts, to the finder and to the page on who goes first. */
   linksOwnLists?: boolean;
 }
 
@@ -119,6 +120,13 @@ export function SeoFooter({ isListPage = false, linksOwnLists = false }: SeoFoot
                 How Long Are Board Game Rulebooks?
               </Link>
             </li>
+            {linksOwnLists && (
+              <li>
+                <Link href={FIRST_PLAYERS_PATH} prefetch={false} className="text-foreground/80 hover:text-primary transition-colors">
+                  Who Goes First in Board Games?
+                </Link>
+              </li>
+            )}
           </ul>
         </div>
 
