@@ -14,7 +14,7 @@ const TRAITS_SHOWN = 4;
 export const LINK_STYLE = "font-medium text-primary underline underline-offset-2 hover:no-underline";
 
 /** [1, 2, 3, 5] becomes "1–3, 5". */
-function formatCounts(counts: number[]): string {
+export function formatCounts(counts: number[]): string {
   const ranges: [number, number][] = [];
   for (const count of counts) {
     const last = ranges.at(-1);
@@ -59,10 +59,12 @@ function GameRow({
   listed,
   position,
   comparedWith,
+  showsRecommended,
 }: {
   listed: ListedGame;
   position?: number;
   comparedWith: ComparedWith;
+  showsRecommended: boolean;
 }) {
   const { game, isBestForWeight, likeness } = listed;
   return (
@@ -105,9 +107,15 @@ function GameRow({
           ? game.min_players
           : `${game.min_players}–${game.max_players}`}
       </Figure>
-      <Figure label="Voted best with" className="col-span-2">
+      <Figure label="Voted best with" className={showsRecommended ? undefined : "col-span-2"}>
         {formatCounts(game.bestwith) || "no clear winner"}
       </Figure>
+      {showsRecommended && (
+        <Figure label="Also good with">
+          {formatCounts(game.recommendedwith.filter((count) => !game.bestwith.includes(count))) ||
+            "no other"}
+        </Figure>
+      )}
       {likeness && comparedWith && (
         <Figure label={`Shares with ${comparedWith.name}`} className="col-span-3">
           {likeness.shared.slice(0, TRAITS_SHOWN).join(", ")}
@@ -124,10 +132,12 @@ function GroupTable({
   group,
   positions,
   comparedWith,
+  showsRecommended,
 }: {
   group: GameGroup;
   positions: Map<number, number>;
   comparedWith: ComparedWith;
+  showsRecommended: boolean;
 }) {
   const columns = [
     { label: "Game", width: comparedWith ? "sm:w-[25%]" : "sm:w-[40%]" },
@@ -135,7 +145,11 @@ function GroupTable({
     { label: "BGG rating", width: "sm:w-[10%]" },
     { label: "Time", width: "sm:w-[10%]" },
     { label: "Players", width: "sm:w-[8%]" },
-    { label: "Voted best with", width: comparedWith ? "sm:w-[9%]" : "sm:w-[21%]" },
+    {
+      label: "Voted best with",
+      width: comparedWith ? "sm:w-[9%]" : showsRecommended ? "sm:w-[10%]" : "sm:w-[21%]",
+    },
+    ...(showsRecommended ? [{ label: "Also good with", width: "sm:w-[11%]" }] : []),
     ...(comparedWith ? [{ label: `Shares with ${comparedWith.name}`, width: "sm:w-[27%]" }] : []),
   ];
   return (
@@ -170,6 +184,7 @@ function GroupTable({
                 listed={listed}
                 position={positions.get(listed.game.id)}
                 comparedWith={comparedWith}
+                showsRecommended={showsRecommended}
               />
             ))}
           </tbody>
@@ -187,11 +202,14 @@ export function GameTables({
   list,
   note,
   comparedWith,
+  showsRecommended = false,
 }: {
   list: GameList;
   /** Shown under the first heading. */
   note?: React.ReactNode;
   comparedWith?: ComparedWith;
+  /** Adds the numbers of players that voters recommend besides the best ones. */
+  showsRecommended?: boolean;
 }) {
   const positions = new Map(gamesOf(list).map(({ game }, index) => [game.id, index + 1]));
   return list.sections.map((section, index) => (
@@ -208,6 +226,7 @@ export function GameTables({
           group={group}
           positions={positions}
           comparedWith={comparedWith}
+          showsRecommended={showsRecommended}
         />
       ))}
     </section>

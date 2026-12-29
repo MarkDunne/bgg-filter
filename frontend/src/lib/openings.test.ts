@@ -6,6 +6,7 @@ import { createDefaultFilters, filterGames } from "./filter-games.ts";
 import { gamesLike } from "./game-lists.ts";
 import { NEEDS_ANOTHER_BOX, WRONG_EXAMPLES, pickForPage, pickGames, pickMatches } from "./openings.ts";
 import { keepCountsOnBox } from "./player-counts.ts";
+import { VOTE_LIST_PAGES, buildVoteList } from "./vote-lists.ts";
 
 // The real data, so run these after a data update too
 const rawGames: Game[] = JSON.parse(
@@ -48,6 +49,7 @@ const CLAIMS: [RegExp, (game: Game, listed: Game[]) => boolean][] = [
     /^is easier than most/,
     (game, all) => all.filter((g) => g.complexity > game.complexity).length > all.length / 2,
   ],
+  [/20 minutes or less/, (game) => game.playing_time > 0 && game.playing_time <= 20],
   [/half an hour or less/, (game) => game.playing_time > 0 && game.playing_time <= 30],
   [/fits in an hour$/, (game) => game.playing_time > 0 && game.playing_time <= 60],
   [/fits in an hour and a half/, (game) => game.playing_time > 60 && game.playing_time <= 90],
@@ -91,6 +93,30 @@ test("every page names three of its games, and what it says of them is true", ()
   for (const filters of PAGES) {
     assert.equal(checkClaims(filters).picks.length, 3, JSON.stringify(filters));
   }
+});
+
+test("what the lists for two and four players say of three games is true, and says more than the list", () => {
+  for (const page of VOTE_LIST_PAGES) {
+    const { list, picks } = buildVoteList(page, games);
+    const listed = list.sections.flatMap(({ groups }) => groups.flatMap((g) => g.games.map(({ game }) => game)));
+    for (const { name, says } of picks) {
+      const claims = CLAIMS.filter(([words]) => words.test(says));
+      assert.ok(claims.length > 0, `${page.slug}: nothing checks "${says}"`);
+      const game = listed.find((other) => other.name === name)!;
+      assert.ok(claims.every(([, holds]) => holds(game, listed)), `${page.slug}: ${name} ${says}`);
+      assert.ok(!NEEDS_ANOTHER_BOX.has(game.id), `${page.slug}: ${name} needs another box`);
+      for (const [words, holds] of claims.filter(([words]) => /take|fits/.test(words.source))) {
+        assert.ok(!listed.every((other) => holds(other, listed)), `${page.slug}: all ${words}`);
+      }
+    }
+  }
+});
+
+test("what the page for medium games says about their time is true", () => {
+  const listed = listedOn({ complexityRange: [2.75, 3.5] });
+  // "Most take over an hour, and some take three or more"
+  assert.ok(listed.filter((game) => game.playing_time > 60).length > 0.6 * listed.length);
+  assert.ok(listed.filter((game) => game.playing_time >= 180).length >= 5);
 });
 
 test("it stays true when the data changes, with fewer names on a page that has few games", () => {

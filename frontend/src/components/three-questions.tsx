@@ -25,7 +25,13 @@ export function ThreeQuestions({ location, short, children }: ThreeQuestionsProp
           return <EveningFinder location={location} short={short} />;
         }}
       >
-        <div id={FULL_LIST_ID} tabIndex={-1} className="scroll-mt-4 outline-none">
+        <div
+          id={FULL_LIST_ID}
+          role="group"
+          aria-label="Full list"
+          tabIndex={-1}
+          className="scroll-mt-4 outline-none"
+        >
           {children}
         </div>
       </Experiment>

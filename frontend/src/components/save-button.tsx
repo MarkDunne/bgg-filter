@@ -27,7 +27,7 @@ export function SaveButton({ gameName, isSaved, onToggle, className }: SaveButto
       )}
     >
       <Bookmark className={cn("h-3.5 w-3.5 shrink-0", isSaved && "fill-primary")} aria-hidden="true" />
-      {label}
+      <span>{label}</span>
     </button>
   );
 }

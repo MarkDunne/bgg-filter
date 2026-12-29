@@ -96,6 +96,17 @@ The pages under `/board-games/` each answer one question with a list, such as "B
 - The texts name no game and give no number that isn't worked out, because the facts change. Where a text says something about the whole list, `own-lists.test.ts` holds the list to it.
 - `line`, `why` and `tableNotes` come from the game's own entry, so correct them there.
 
+## Lists for two or four players
+
+The pages under `/lists/` each join two or four players with one more limit: how hard, how long, or a way of playing. They show BoardGameGeek's facts and votes, like the other lists of its top 1,000, and say in words how its users voted. `src/lib/vote-lists.ts` says for each page which games belong to it, how they are grouped, and its texts.
+
+- To add a page, add an entry to `VOTE_LIST_PAGES`. Its address and its place in the sitemap follow. Give it to at least one other page as `related`.
+- Add one only for words that people really search for. The tests ask for at least 8 games, and let a page share at most five of its first ten with the first ten of any other page.
+- BoardGameGeek's labels are generous. `NOT_ABOUT_DECK_BUILDING` and `NOT_ABOUT_AREA_CONTROL` leave out games that have the label, but are about something else. Look through the table after a data update, and add what doesn't belong there.
+- The texts name no game and give no number that isn't worked out, and nothing in them is written from BoardGameGeek's descriptions or ratings. Where a text says something about the whole list, a test holds the list to it.
+- **No older page links to these**, because `SeoFooter` and the lists of related pages also stand on the pages of the A/B test `three-questions`, which mustn't change while it runs. Search engines find them through the sitemap, and visitors through search engines and from one of these pages to the next. Once the test has ended, link to them from the pages for two and four players.
+- They are under `/lists/` and not `/best/`, so that the queries that count arrivals can tell them from the older pages. `page_viewed` has `page` "lists_<slug>" and `page_type` "lists".
+
 ## A/B tests
 
 A test shows each visitor one of two versions and records which one they saw. None is running unless its key is `true` in `src/lib/experiments.ts`.
@@ -146,6 +157,16 @@ Until the test ends, its pages don't get the links to our own lists and the find
 `/about` says who looks after the site, how the finder picks, where the facts come from, what it records about a visit and what it doesn't do today. A link at the foot of every other page leads to it (`AboutLink`). **Every line on it has to be true**, so change it together with what it describes: the finder's rules, the weekly update, how our own facts are checked, and above all the last section, on the day that the site shows an ad or a link that earns.
 
 It names nobody. To show a name, set `SITE_OWNER` in `src/lib/site.ts`, and "for its owner" becomes "for its owner, <name>". To show an email address for questions about records, set `SITE_CONTACT` there.
+
+## When a browser translates the page
+
+Chrome puts an element of its own in the place of each text. If React then takes such a text out, or puts something in front of it, the whole page is lost. If React only changes it, the old words stay. So:
+
+- **A text that changes, or comes and goes, is alone in its element, as one string:** `` <span>{`${count} games`}</span> ``, not `{count} games` beside something else.
+- A group that comes and goes is a `<span>`, not a fragment with text in it.
+- A text that never changes needs nothing.
+
+Without a translator, nobody sees a difference. No test guards this. To try it, let Chrome translate a page and use its controls.
 
 ## What we record
 

@@ -217,7 +217,7 @@ export function FilterControls({
                 )}
               >
                 {active && <Check className="h-3 w-3" aria-hidden="true" />}
-                {preset.label}
+                <span>{preset.label}</span>
               </button>
             );
           })}
@@ -294,7 +294,7 @@ export function FilterControls({
             Filters{" "}
             {active.length > 0 && (
               <span className="inline-flex min-w-5 justify-center rounded-full bg-primary px-1.5 text-xs leading-5 text-primary-foreground tabular-nums">
-                {active.length}
+                <span>{active.length}</span>
                 <span className="sr-only"> on</span>
               </span>
             )}
@@ -525,7 +525,7 @@ export function FilterControls({
               <SelectContent>
                 {isSearching && <SelectItem value="closest-title">Closest title first</SelectItem>}
                 {anchorGame && (
-                  <SelectItem value="similarity-desc">Most like {anchorGame.name}</SelectItem>
+                  <SelectItem value="similarity-desc">{`Most like ${anchorGame.name}`}</SelectItem>
                 )}
                 <SelectItem value="pareto-desc">Goldilocks Score (best first)</SelectItem>
                 <SelectItem value="bayesaverage-desc">Rating (high → low)</SelectItem>
@@ -564,11 +564,10 @@ export function FilterControls({
                 max={5}
                 step={0.1}
                 className="flex-1 min-w-[120px] touch-pan-y"
-                aria-labelledby="complexity-label"
-                aria-valuetext={`${displayedComplexity[0].toFixed(1)} to ${displayedComplexity[1].toFixed(1)}`}
+                label="Complexity"
               />
               <span className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
-                {displayedComplexity[0].toFixed(1)} – {displayedComplexity[1].toFixed(1)}
+                {displayedComplexity.map((end) => end.toFixed(1)).join(" – ")}
               </span>
               <GameAnchorPicker
                 games={games}
@@ -607,11 +606,10 @@ export function FilterControls({
                 max={ratingBounds[1]}
                 step={0.1}
                 className="flex-1 touch-pan-y"
-                aria-labelledby="rating-label"
-                aria-valuetext={`${displayedRating[0].toFixed(1)} to ${displayedRating[1].toFixed(1)}`}
+                label="BGG Rating"
               />
               <span className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
-                {displayedRating[0].toFixed(1)} – {displayedRating[1].toFixed(1)}
+                {displayedRating.map((end) => end.toFixed(1)).join(" – ")}
               </span>
             </div>
           </div>

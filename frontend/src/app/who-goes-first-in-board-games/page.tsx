@@ -119,7 +119,7 @@ export default function FirstPlayersPage() {
 
         <section>
           <h2 className="font-display text-2xl font-bold tracking-tight">How rulebooks pick who starts</h2>
-          <div className="mt-3 overflow-hidden rounded-xl border bg-card shadow-2xs">
+          <div className="mt-3 overflow-x-auto rounded-xl border bg-card shadow-2xs">
             <table className="w-full text-sm">
               <caption className="sr-only">
                 How {RULES.length} rulebooks pick who starts, with the number of rulebooks and their share
@@ -218,7 +218,7 @@ export default function FirstPlayersPage() {
             <strong className="font-semibold">Games:</strong> {RULES.length} from award lists, buying
             guides and this site&apos;s own ranking, counted in December 2026. They are mostly hobby
             games, not a sample of all board games. Several big publishers are
-            missing because their terms or sites seem to bar programs. A few of the games counted turned
+            missing because their terms or sites seem to bar programs. Some of the games counted turned
             out later to come from publishers with such terms.
           </p>
           <p>

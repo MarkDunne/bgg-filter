@@ -35,6 +35,10 @@ export function useGameSelection(games: Game[], tableBoxRef: RefObject<HTMLEleme
     }
   }, []);
 
+  const focusRow = useCallback((id: number) => {
+    rowRefs.current.get(id)?.querySelector("button")?.focus();
+  }, []);
+
   const handleHover = useCallback((id: number | null) => {
     setHoveredGame(id);
   }, []);
@@ -97,6 +101,7 @@ export function useGameSelection(games: Game[], tableBoxRef: RefObject<HTMLEleme
     activeGameId,
     mobileSelectedGame,
     setRowRef,
+    focusRow,
     handleHover,
     handlePin,
     handleMobileClick,

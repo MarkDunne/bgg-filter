@@ -473,7 +473,7 @@ export function EveningFinder({
         {keepInAddress && asked > 0 && (
           // The folded page keeps the button's place free until the button is there
           <div className="relative mt-1 w-fit group-data-folded/finder:mr-26 group-data-folded/finder:flex group-data-folded/finder:min-h-11 group-data-folded/finder:items-center">
-            <p className="text-sm font-medium sm:text-base">Your answers: {answersText(answers)}</p>
+            <p className="text-sm font-medium sm:text-base">{`Your answers: ${answersText(answers)}`}</p>
             {isFolded && (
               <button
                 type="button"
@@ -491,8 +491,8 @@ export function EveningFinder({
         {swapped && (
           <div className="mt-1 flex items-center gap-x-4 text-sm sm:text-base">
             <p>
-              Changed: <strong className="font-semibold">{swapped.swap.to}</strong> instead of{" "}
-              “{swapped.swap.from}”
+              Changed: <strong className="font-semibold">{swapped.swap.to}</strong>
+              <span>{` instead of “${swapped.swap.from}”`}</span>
             </p>
             <button
               type="button"
@@ -563,9 +563,11 @@ export function EveningFinder({
               prefetch={false}
               className="inline-flex min-h-11 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
             >
-              {asked > 0 && results.fitCount > 3
-                ? `See all ${results.fitCount} that fit, or answer more questions`
-                : "Answer more questions"}
+              <span>
+                {asked > 0 && results.fitCount > 3
+                  ? `See all ${results.fitCount} that fit, or answer more questions`
+                  : "Answer more questions"}
+              </span>
               <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
             </Link>
             <p className="text-muted-foreground">
@@ -729,7 +731,7 @@ function Swaps({ swaps, onSwap }: SwapsProps) {
             <span className="min-w-0">
               <span className="block leading-snug">
                 <strong className="font-semibold">{swap.to}</strong> instead
-                <span className="sr-only"> of “{swap.from}”</span>
+                <span className="sr-only">{` of “${swap.from}”`}</span>
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
                 {swap.picks.join(", ")}
@@ -772,7 +774,7 @@ function Choices({ id, text, options, chosen, onChoose, layout }: ChoicesProps) 
               onChange={() => onChoose(id, value)}
               className="peer absolute inset-0 size-full cursor-pointer opacity-0"
             />
-            <span className="flex min-h-11 items-center justify-center rounded-lg border border-foreground/20 bg-background px-1 text-center text-xs min-[380px]:text-sm font-medium leading-tight transition-colors hover:border-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50">
+            <span className="flex min-h-11 items-center justify-center rounded-lg border border-foreground/20 bg-background px-1 text-center text-xs min-[380px]:text-sm font-medium leading-tight transition-colors hover:border-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-card">
               {label}
             </span>
           </label>
@@ -838,7 +840,7 @@ function PickCard(props: PickCardProps) {
         <EveningTile evening={evening} className="size-12" />
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">
-            {EVENINGS[evening].label} · {depth}
+            {`${EVENINGS[evening].label} · ${depth}`}
           </p>
           <h3
             tabIndex={-1}
@@ -854,7 +856,7 @@ function PickCard(props: PickCardProps) {
         <p className="leading-relaxed">{game.line}</p>
         <p className="leading-relaxed">
           <strong className="font-semibold">Why this one: </strong>
-          {why.join(" ")}
+          <span>{why.join(" ")}</span>
         </p>
         <Caveats match={match} />
         {!isShort && extrasLine}
@@ -927,7 +929,7 @@ function PutAsideGames({ games, suitable, onBringBack, onBringBackAll }: PutAsid
       {ready.length > 0 && (
         <p className="mb-3 leading-relaxed">
           <strong className="font-semibold">Already yours, and right for this table: </strong>
-          {ready.join(", ")}.
+          <span>{`${ready.join(", ")}.`}</span>
         </p>
       )}
       {groups.map((group) => (
@@ -1085,16 +1087,24 @@ interface GameListProps {
 
 function GameList({ title, note, matches, firstPosition, onOpen, onSource }: GameListProps) {
   const [limit, setLimit] = useState(LIST_START);
+  const listRef = useRef<HTMLUListElement>(null);
   if (matches.length === 0) return null;
 
   // Folding away one or two games would hide them for nothing.
   const shown = matches.length <= limit + 2 ? matches : matches.slice(0, limit);
   const left = matches.length - shown.length;
+
+  const showMore = () => {
+    flushSync(() => setLimit(limit + LIST_STEP));
+    // Keyboard and screen reader users go on from the first new game
+    listRef.current?.children[shown.length]?.querySelector("button")?.focus({ preventScroll: true });
+  };
+
   return (
     <section className="mt-9">
       <h3 className="font-display text-xl font-bold tracking-tight">{title}</h3>
       {note && <p className="mt-1 text-sm text-muted-foreground">{note}</p>}
-      <ul className="mt-3 divide-y divide-border/80 rounded-2xl border bg-card px-4 sm:px-5">
+      <ul ref={listRef} className="mt-3 divide-y divide-border/80 rounded-2xl border bg-card px-4 sm:px-5">
         {shown.map((match, index) => (
           <li key={match.game.name}>
             <Opener
@@ -1126,10 +1136,10 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
       {left > 0 && (
         <button
           type="button"
-          onClick={() => setLimit(limit + LIST_STEP)}
+          onClick={showMore}
           className="mt-3 min-h-11 w-full rounded-lg border border-foreground/20 bg-card px-4 text-sm font-semibold hover:border-primary hover:text-primary sm:w-auto"
         >
-          Show {left <= LIST_STEP + 2 ? left : LIST_STEP} more
+          {`Show ${left <= LIST_STEP + 2 ? left : LIST_STEP} more`}
         </button>
       )}
     </section>

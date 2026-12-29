@@ -43,7 +43,7 @@ export function GameAnchorPicker({
     return (
       <span className="inline-flex items-center gap-1.5 text-xs bg-primary/10 text-primary font-medium px-2.5 py-1 rounded-full shrink-0 max-w-[230px]">
         <span className="truncate">
-          Like {anchorGame.name}
+          {`Like ${anchorGame.name}`}
         </span>
         <button
           type="button"
@@ -70,8 +70,8 @@ export function GameAnchorPicker({
           Games like…
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[290px] p-0" align="end">
-        <Command shouldFilter={false}>
+      <PopoverContent className="w-[290px] p-0" align="end" aria-label="Games like…">
+        <Command label="Type a game you know…" shouldFilter={false}>
           <CommandInput
             placeholder="Type a game you know…"
             value={query}

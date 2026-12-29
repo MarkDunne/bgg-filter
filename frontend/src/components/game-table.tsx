@@ -47,6 +47,8 @@ interface GameTableProps {
   shortlistSet: Set<number>;
   onHover: (id: number | null) => void;
   onPin: (id: number) => void;
+  /** Pins the game and goes on to its details, for whoever pressed a key. */
+  onOpenDetails: (id: number) => void;
   onMobileClick: (id: number) => void;
   onToggleShortlist: (id: number) => void;
   onFindSimilar: (game: Game) => void;
@@ -64,7 +66,7 @@ function GoldilocksBadge({ score }: { score: number }) {
   if (score <= 3) {
     return (
       <span className="inline-flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[11px] font-semibold px-2 py-0.5 tabular-nums">
-        #{score}
+        {`#${score}`}
       </span>
     );
   }
@@ -90,7 +92,7 @@ function ShowMore({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 py-3 text-sm text-muted-foreground tabular-nums">
-      Showing {shown} of {total}
+      <span>{`Showing ${shown} of ${total}`}</span>
       <Button type="button" variant="outline" onClick={onShowMore}>
         Show more games
       </Button>
@@ -126,13 +128,14 @@ function MobileGameCard({
         {/* Its ::after makes the whole of this part open the game, except where the save button is */}
         <button
           type="button"
+          aria-expanded={isExpanded}
           onClick={onClick}
           className="w-full text-left flex gap-3 items-start after:absolute after:inset-0"
         >
           {game.thumbnail && (
             <img
               src={game.thumbnail}
-              alt={game.name}
+              alt="" // The name stands beside it
               loading="lazy"
               className="w-14 h-14 rounded-lg object-cover shrink-0 bg-muted"
             />
@@ -233,6 +236,7 @@ export function GameTable({
   shortlistSet,
   onHover,
   onPin,
+  onOpenDetails,
   onMobileClick,
   onToggleShortlist,
   onFindSimilar,
@@ -241,18 +245,25 @@ export function GameTable({
   const hasTable = useHasTable();
   const cardsRef = useRef<HTMLDivElement>(null);
   const tableEndRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const wasLastKeyTab = useRef(false);
 
   const drawnGames = games.slice(0, drawnCount);
   const hasMore = drawnGames.length < games.length;
 
   // The table scrolls in a box of its own, so it can grow by itself when someone nears its end.
+  // Not for the Tab key, which would have to go through all the games to leave it.
   // The cards can't: the chart and the page's footer come after them.
   useEffect(() => {
     const end = tableEndRef.current;
     if (!end || !hasMore) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) onShowMore();
+        // The Tab key keeps the focus in view. Page Down or the wheel leave it behind.
+        const focused = tableRef.current?.querySelector(":focus-visible")?.getBoundingClientRect();
+        const isTabbing =
+          wasLastKeyTab.current && focused && focused.bottom > (entry.rootBounds?.top ?? 0);
+        if (entry.isIntersecting && !isTabbing) onShowMore();
       },
       { root: tableBoxRef.current, rootMargin: "0px 0px 400px 0px" }
     );
@@ -264,6 +275,13 @@ export function GameTable({
     flushSync(onShowMore);
     // Keyboard and screen reader users go on from the first new card
     cardsRef.current?.children[drawnCount]
+      ?.querySelector("button")
+      ?.focus({ preventScroll: true });
+  };
+
+  const handleShowMoreRows = () => {
+    flushSync(onShowMore);
+    tableRef.current?.tBodies[0].rows[drawnCount]
       ?.querySelector("button")
       ?.focus({ preventScroll: true });
   };
@@ -300,8 +318,14 @@ export function GameTable({
       {/* Desktop table */}
       {hasTable !== false && (
         <div className="hidden sm:block rounded-xl border bg-card shadow-xs overflow-hidden">
-          <div ref={tableBoxRef} className="max-h-[760px] overflow-y-auto overflow-x-hidden">
-            <Table className="w-full table-fixed">
+          <div
+            ref={tableBoxRef}
+            onKeyDown={(event) => {
+              wasLastKeyTab.current = event.key === "Tab";
+            }}
+            className="max-h-[760px] overflow-y-auto overflow-x-hidden"
+          >
+            <Table ref={tableRef} aria-label="Games" className="w-full table-fixed">
               <TableHeader className="sticky top-0 bg-card/95 backdrop-blur-xs z-10 border-b">
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-[44%]">Game</TableHead>
@@ -331,16 +355,30 @@ export function GameTable({
                       onMouseLeave={() => onHover(null)}
                       onClick={() => onPin(game.id)}
                     >
-                      <TableCell className="py-2.5">
+                      <th scope="row" abbr={game.name} className="whitespace-nowrap px-2 py-2.5 text-left font-normal">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          {game.thumbnail && (
-                            <img
-                              src={game.thumbnail}
-                              alt=""
-                              loading="lazy"
-                              className="w-9 h-9 rounded-md object-cover shrink-0 bg-muted"
-                            />
-                          )}
+                          {/* For the keyboard. The pointer goes through it to the row, so a click leaves
+                              no focus here, where the space bar would press it instead of scrolling. */}
+                          <button
+                            type="button"
+                            aria-label={`Details: ${game.name}`}
+                            aria-pressed={isPinned}
+                            onClick={(event) => {
+                              if (isPinned) return; // The row unpins it
+                              event.stopPropagation();
+                              onOpenDetails(game.id);
+                            }}
+                            className="pointer-events-none h-9 w-9 shrink-0 rounded-md"
+                          >
+                            {game.thumbnail && (
+                              <img
+                                src={game.thumbnail}
+                                alt=""
+                                loading="lazy"
+                                className="h-9 w-9 rounded-md bg-muted object-cover"
+                              />
+                            )}
+                          </button>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 min-w-0">
                               <BggLink
@@ -367,7 +405,7 @@ export function GameTable({
                             </div>
                           </div>
                         </div>
-                      </TableCell>
+                      </th>
                       <TableCell className="text-right font-mono tabular-nums text-sm">
                         {game.bayesaverage.toFixed(2)}
                       </TableCell>
@@ -389,7 +427,7 @@ export function GameTable({
               </TableBody>
             </Table>
             <div ref={tableEndRef}>
-              {canShowMore && <ShowMore {...progress} onShowMore={onShowMore} />}
+              {canShowMore && <ShowMore {...progress} onShowMore={handleShowMoreRows} />}
             </div>
           </div>
         </div>

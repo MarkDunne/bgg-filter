@@ -207,7 +207,7 @@ const QUESTION_TEXTS: Omit<QuestionPage, "picks">[] = [
     h1: "Board Games Like Ark Nova",
     description:
       "Games that share the most with Ark Nova: the closest matches first, then quicker and lighter ones. Compare complexity, play time and best player count.",
-    intro: `The closest matches come first, then lighter games for when you can’t give one the whole evening. All of them are recommended with ${arkNovaGroupSizes.join(" or ")} players, the number that suits Ark Nova best.`,
+    intro: `The closest matches come first, then lighter games, starting with those for when you can’t give one the whole evening. All of them are recommended with ${arkNovaGroupSizes.join(" or ")} players, the number that suits Ark Nova best.`,
     initialFilters: { likeGameId: ARK_NOVA_ID, sortBy: "similarity", paretoFilter: "all" },
     finderLinkText: "See the closest matches in the finder, and filter them",
     howToRead: `${COMPLEXITY_SCALE} For comparison, Ark Nova is rated ${arkNova.complexity.toFixed(2)} and takes ${arkNova.playing_time} minutes. Each group starts with its closest match. Rare labels in common count for more, so the closest match isn’t always the one that shares the most.`,

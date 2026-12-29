@@ -192,6 +192,9 @@ function easyRules(games: Game[]): Rule[] {
 }
 
 function quickRules(games: Game[]): Rule[] {
+  if (isNearlyAll(games, takesAtMost(30))) {
+    return [{ fits: takesAtMost(20), says: "takes 20 minutes or less" }];
+  }
   if (isNearlyAll(games, takesAtMost(60))) {
     return [{ fits: takesAtMost(30), says: "takes half an hour or less" }];
   }
@@ -235,7 +238,8 @@ export function pickGames(
   let praise = "is highly rated";
   if (best === ranked[0]) praise = "is the best rated";
   else if (isInTopFew(best)) praise = "is among the five best rated here";
-  const isLong = best.playing_time >= LONG_GAME;
+  const takesLong: Fits = (game) => game.playing_time >= LONG_GAME;
+  const isLong = takesLong(best) && !isNearlyAll(games, takesLong);
   if (isLong) praise += `, but can take ${hoursOf(best.playing_time)}`;
 
   const others: OpeningPick[] = [];

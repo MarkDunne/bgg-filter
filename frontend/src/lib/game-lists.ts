@@ -128,7 +128,7 @@ export function firstOfEachSeries(games: Game[]): Game[] {
   return kept;
 }
 
-function createGroup(heading: string, games: ListedGame[], limit = Infinity): GameGroup {
+export function createGroup(heading: string, games: ListedGame[], limit = Infinity): GameGroup {
   return { heading, games: games.slice(0, limit), total: games.length };
 }
 
@@ -145,7 +145,7 @@ function groupByComplexity(games: ListedGame[], limit: number): GameGroup[] {
   );
 }
 
-function withoutGaps(sections: ListSection[]): ListSection[] {
+export function withoutGaps(sections: ListSection[]): ListSection[] {
   return sections
     .map((section) => ({
       ...section,
@@ -155,7 +155,7 @@ function withoutGaps(sections: ListSection[]): ListSection[] {
 }
 
 /** Best rated first, each marked if it is the best rated for its weight in this list. */
-function rank(games: Game[]): ListedGame[] {
+export function rank(games: Game[]): ListedGame[] {
   const chosen = firstOfEachSeries(bestRatedEditions(games).sort(byRating));
   // Compared as the page shows them, or a mark can look wrong to a reader
   const asShown = chosen.map((game) => ({

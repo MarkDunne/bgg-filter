@@ -142,7 +142,10 @@ export function ScatterPlot({
         {...handlers}
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={260} minHeight={220}>
-          <ScatterChart margin={{ top: 10, right: 14, bottom: 24, left: 6 }}>
+          <ScatterChart
+            margin={{ top: 10, right: 14, bottom: 24, left: 6 }}
+            aria-label="Chart of the games in the table" // The Tab key stops here, and the arrow keys show the games
+          >
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.8} />
             <XAxis
               dataKey="rating"
@@ -189,7 +192,7 @@ export function ScatterPlot({
                   <div className="bg-popover border border-border rounded-lg px-3 py-2 shadow-lg max-w-[240px]">
                     <p className="font-semibold text-sm text-foreground leading-snug">{d.name}</p>
                     <p className="text-xs text-muted-foreground font-mono tabular-nums mt-0.5">
-                      Rating {d.rating.toFixed(2)} · Weight {d.complexity.toFixed(2)}
+                      {`Rating ${d.rating.toFixed(2)} · Weight ${d.complexity.toFixed(2)}`}
                     </p>
                     <p
                       className="text-xs font-medium mt-1"

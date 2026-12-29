@@ -38,7 +38,7 @@ export function RulebookTable({ rows }: { rows: RulebookRow[] }) {
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card shadow-2xs">
+    <div className="overflow-x-auto rounded-xl border bg-card shadow-2xs">
       <table className="w-full table-fixed text-sm">
         <caption className="sr-only">
           Words in each rulebook, minutes to read them, minutes to play the game, and reading time as

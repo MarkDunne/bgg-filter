@@ -41,11 +41,10 @@ function Tooltip({ dot }: { dot: Dot }) {
         top: dot.y + (dot.y < 110 ? 12 : -12),
       }}
     >
-      <p className="font-semibold text-foreground">{wholeMinutes(row.readMinutes)} min to read</p>
+      <p className="font-semibold text-foreground">{`${wholeMinutes(row.readMinutes)} min to read`}</p>
       <p className="font-medium text-foreground">{row.name}</p>
       <p className="text-xs text-muted-foreground">
-        {row.words.toLocaleString("en-US")} words · {playText(row)} min to play ·{" "}
-        {percentText(row.share)}
+        {`${row.words.toLocaleString("en-US")} words · ${playText(row)} min to play · ${percentText(row.share)}`}
       </p>
     </div>
   );
