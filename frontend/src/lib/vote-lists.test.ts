@@ -191,9 +191,14 @@ test("the games that a page advises against take its number, and voters don't re
 test("the opening names only games that are in the tables and voted best with that number", () => {
   for (const { page, list, picks } of LISTS) {
     assert.equal(picks.length, 3, page.slug);
-    for (const { name } of picks) {
+    for (const { name, says } of picks) {
       const game = shown(list).find((other) => other.name === name);
       assert.ok(game?.bestwith.includes(page.players), `${page.slug}: ${name}`);
+      // The party games' second table is not in the choice, and could hold a better rated one
+      if (says.startsWith("is the best rated")) {
+        const highest = Math.max(...shown(list).map(({ bayesaverage }) => bayesaverage));
+        assert.equal(game?.bayesaverage, highest, `${page.slug}: ${name} is not the best rated`);
+      }
     }
   }
 });

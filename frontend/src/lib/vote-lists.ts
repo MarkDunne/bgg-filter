@@ -381,7 +381,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     description:
       "Deck-building games that players voted best with two: first those against each other, then those you win together. See time, complexity and rating.",
     intro:
-      "You start with a weak deck and make it better while you play. Players voted these best with two. Games against each other come first, then those in which you win or lose together.",
+      "In a deck-building game, you start with a weak deck and make it better while you play. Players voted these best with two. Games against each other come first, then those in which you win or lose together.",
     what: "deck-building games",
     keep: (game) => game.mechanics.includes("Deck, Bag, and Pool Building"),
     leftOut: NOT_ABOUT_DECK_BUILDING,
@@ -465,7 +465,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     description:
       "Area control needs a crowd? Not these. Games about holding places that players voted best with two, from quick card duels to long struggles over a map.",
     intro:
-      "Area control is known as something for a full table. These are the exceptions: you compete for places on a map, or for rows of cards, and players voted them best with two. The shortest come first.",
+      "In area control you compete for places on a map, or for rows of cards. It’s known as something for a full table, but players voted these best with two. The shortest come first.",
     what: "area control games",
     keep: (game) => game.mechanics.includes("Area Majority / Influence"),
     leftOut: NOT_ABOUT_AREA_CONTROL,
