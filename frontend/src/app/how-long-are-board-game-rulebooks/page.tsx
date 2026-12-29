@@ -111,7 +111,7 @@ export default function RulebooksPage() {
 
         <section>
           <h2 className="font-display text-2xl font-bold tracking-tight">Short and long games</h2>
-          <div className="mt-3 overflow-hidden rounded-xl border bg-card shadow-2xs">
+          <div className="mt-3 overflow-x-auto rounded-xl border bg-card shadow-2xs">
             <table className="w-full text-sm">
               <caption className="sr-only">
                 Median minutes to read the rulebook, and reading time as a share of playing time, for

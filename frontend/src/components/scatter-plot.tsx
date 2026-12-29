@@ -142,7 +142,10 @@ export function ScatterPlot({
         {...handlers}
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={260} minHeight={220}>
-          <ScatterChart margin={{ top: 10, right: 14, bottom: 24, left: 6 }}>
+          <ScatterChart
+            margin={{ top: 10, right: 14, bottom: 24, left: 6 }}
+            aria-label="Chart of the games in the table" // The Tab key stops here, and the arrow keys show the games
+          >
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.8} />
             <XAxis
               dataKey="rating"

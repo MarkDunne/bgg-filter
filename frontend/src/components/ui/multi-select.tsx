@@ -74,8 +74,8 @@ export function MultiSelect({
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[250px] p-0" align="start">
-        <Command>
+      <PopoverContent className="w-[250px] p-0" align="start" aria-labelledby={labelledBy}>
+        <Command label={searchPlaceholder}>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
@@ -85,6 +85,8 @@ export function MultiSelect({
                   key={option}
                   value={option}
                   onSelect={() => handleSelect(option)}
+                  // Its aria-selected only says where the arrow keys are
+                  aria-checked={selected.includes(option)}
                 >
                   <Check
                     className={cn(

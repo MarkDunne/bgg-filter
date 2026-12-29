@@ -119,7 +119,7 @@ export default function FirstPlayersPage() {
 
         <section>
           <h2 className="font-display text-2xl font-bold tracking-tight">How rulebooks pick who starts</h2>
-          <div className="mt-3 overflow-hidden rounded-xl border bg-card shadow-2xs">
+          <div className="mt-3 overflow-x-auto rounded-xl border bg-card shadow-2xs">
             <table className="w-full text-sm">
               <caption className="sr-only">
                 How {RULES.length} rulebooks pick who starts, with the number of rulebooks and their share

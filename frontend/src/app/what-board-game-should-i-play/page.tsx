@@ -152,6 +152,7 @@ export default function FinderPage({ served }: FinderPageProps) {
                   className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
                 >
                   See why, and what else fits
+                  <span className="sr-only">: {title}</span>
                 </a>
               </section>
             ))}

@@ -772,7 +772,7 @@ function Choices({ id, text, options, chosen, onChoose, layout }: ChoicesProps) 
               onChange={() => onChoose(id, value)}
               className="peer absolute inset-0 size-full cursor-pointer opacity-0"
             />
-            <span className="flex min-h-11 items-center justify-center rounded-lg border border-foreground/20 bg-background px-1 text-center text-xs min-[380px]:text-sm font-medium leading-tight transition-colors hover:border-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50">
+            <span className="flex min-h-11 items-center justify-center rounded-lg border border-foreground/20 bg-background px-1 text-center text-xs min-[380px]:text-sm font-medium leading-tight transition-colors hover:border-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-card">
               {label}
             </span>
           </label>
@@ -1085,16 +1085,24 @@ interface GameListProps {
 
 function GameList({ title, note, matches, firstPosition, onOpen, onSource }: GameListProps) {
   const [limit, setLimit] = useState(LIST_START);
+  const listRef = useRef<HTMLUListElement>(null);
   if (matches.length === 0) return null;
 
   // Folding away one or two games would hide them for nothing.
   const shown = matches.length <= limit + 2 ? matches : matches.slice(0, limit);
   const left = matches.length - shown.length;
+
+  const showMore = () => {
+    flushSync(() => setLimit(limit + LIST_STEP));
+    // Keyboard and screen reader users go on from the first new game
+    listRef.current?.children[shown.length]?.querySelector("button")?.focus({ preventScroll: true });
+  };
+
   return (
     <section className="mt-9">
       <h3 className="font-display text-xl font-bold tracking-tight">{title}</h3>
       {note && <p className="mt-1 text-sm text-muted-foreground">{note}</p>}
-      <ul className="mt-3 divide-y divide-border/80 rounded-2xl border bg-card px-4 sm:px-5">
+      <ul ref={listRef} className="mt-3 divide-y divide-border/80 rounded-2xl border bg-card px-4 sm:px-5">
         {shown.map((match, index) => (
           <li key={match.game.name}>
             <Opener
@@ -1126,7 +1134,7 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
       {left > 0 && (
         <button
           type="button"
-          onClick={() => setLimit(limit + LIST_STEP)}
+          onClick={showMore}
           className="mt-3 min-h-11 w-full rounded-lg border border-foreground/20 bg-card px-4 text-sm font-semibold hover:border-primary hover:text-primary sm:w-auto"
         >
           Show {left <= LIST_STEP + 2 ? left : LIST_STEP} more

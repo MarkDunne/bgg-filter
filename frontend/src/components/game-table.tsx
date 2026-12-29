@@ -47,6 +47,8 @@ interface GameTableProps {
   shortlistSet: Set<number>;
   onHover: (id: number | null) => void;
   onPin: (id: number) => void;
+  /** Pins the game and goes on to its details, for whoever pressed a key. */
+  onOpenDetails: (id: number) => void;
   onMobileClick: (id: number) => void;
   onToggleShortlist: (id: number) => void;
   onFindSimilar: (game: Game) => void;
@@ -126,13 +128,14 @@ function MobileGameCard({
         {/* Its ::after makes the whole of this part open the game, except where the save button is */}
         <button
           type="button"
+          aria-expanded={isExpanded}
           onClick={onClick}
           className="w-full text-left flex gap-3 items-start after:absolute after:inset-0"
         >
           {game.thumbnail && (
             <img
               src={game.thumbnail}
-              alt={game.name}
+              alt="" // The name stands beside it
               loading="lazy"
               className="w-14 h-14 rounded-lg object-cover shrink-0 bg-muted"
             />
@@ -233,6 +236,7 @@ export function GameTable({
   shortlistSet,
   onHover,
   onPin,
+  onOpenDetails,
   onMobileClick,
   onToggleShortlist,
   onFindSimilar,
@@ -241,18 +245,21 @@ export function GameTable({
   const hasTable = useHasTable();
   const cardsRef = useRef<HTMLDivElement>(null);
   const tableEndRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
 
   const drawnGames = games.slice(0, drawnCount);
   const hasMore = drawnGames.length < games.length;
 
   // The table scrolls in a box of its own, so it can grow by itself when someone nears its end.
+  // Not for the Tab key, which would have to go through all the games to leave it.
   // The cards can't: the chart and the page's footer come after them.
   useEffect(() => {
     const end = tableEndRef.current;
     if (!end || !hasMore) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) onShowMore();
+        const isTabbing = tableRef.current?.querySelector(":focus-visible");
+        if (entry.isIntersecting && !isTabbing) onShowMore();
       },
       { root: tableBoxRef.current, rootMargin: "0px 0px 400px 0px" }
     );
@@ -264,6 +271,13 @@ export function GameTable({
     flushSync(onShowMore);
     // Keyboard and screen reader users go on from the first new card
     cardsRef.current?.children[drawnCount]
+      ?.querySelector("button")
+      ?.focus({ preventScroll: true });
+  };
+
+  const handleShowMoreRows = () => {
+    flushSync(onShowMore);
+    tableRef.current?.tBodies[0].rows[drawnCount]
       ?.querySelector("button")
       ?.focus({ preventScroll: true });
   };
@@ -301,7 +315,7 @@ export function GameTable({
       {hasTable !== false && (
         <div className="hidden sm:block rounded-xl border bg-card shadow-xs overflow-hidden">
           <div ref={tableBoxRef} className="max-h-[760px] overflow-y-auto overflow-x-hidden">
-            <Table className="w-full table-fixed">
+            <Table ref={tableRef} aria-label="Games" className="w-full table-fixed">
               <TableHeader className="sticky top-0 bg-card/95 backdrop-blur-xs z-10 border-b">
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-[44%]">Game</TableHead>
@@ -331,16 +345,29 @@ export function GameTable({
                       onMouseLeave={() => onHover(null)}
                       onClick={() => onPin(game.id)}
                     >
-                      <TableCell className="py-2.5">
+                      <th scope="row" abbr={game.name} className="whitespace-nowrap px-2 py-2.5 text-left font-normal">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          {game.thumbnail && (
-                            <img
-                              src={game.thumbnail}
-                              alt=""
-                              loading="lazy"
-                              className="w-9 h-9 rounded-md object-cover shrink-0 bg-muted"
-                            />
-                          )}
+                          {/* For the keyboard. A click on it is a click on the row. */}
+                          <button
+                            type="button"
+                            aria-label={`Details: ${game.name}`}
+                            aria-pressed={isPinned}
+                            onClick={(event) => {
+                              if (event.detail > 0 || isPinned) return;
+                              event.stopPropagation();
+                              onOpenDetails(game.id);
+                            }}
+                            className="h-9 w-9 shrink-0 cursor-pointer rounded-md"
+                          >
+                            {game.thumbnail && (
+                              <img
+                                src={game.thumbnail}
+                                alt=""
+                                loading="lazy"
+                                className="h-9 w-9 rounded-md bg-muted object-cover"
+                              />
+                            )}
+                          </button>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 min-w-0">
                               <BggLink
@@ -367,7 +394,7 @@ export function GameTable({
                             </div>
                           </div>
                         </div>
-                      </TableCell>
+                      </th>
                       <TableCell className="text-right font-mono tabular-nums text-sm">
                         {game.bayesaverage.toFixed(2)}
                       </TableCell>
@@ -389,7 +416,7 @@ export function GameTable({
               </TableBody>
             </Table>
             <div ref={tableEndRef}>
-              {canShowMore && <ShowMore {...progress} onShowMore={onShowMore} />}
+              {canShowMore && <ShowMore {...progress} onShowMore={handleShowMoreRows} />}
             </div>
           </div>
         </div>

@@ -70,8 +70,8 @@ export function GameAnchorPicker({
           Games like…
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[290px] p-0" align="end">
-        <Command shouldFilter={false}>
+      <PopoverContent className="w-[290px] p-0" align="end" aria-label="Games like…">
+        <Command label="Type a game you know…" shouldFilter={false}>
           <CommandInput
             placeholder="Type a game you know…"
             value={query}

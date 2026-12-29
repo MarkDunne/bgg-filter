@@ -45,14 +45,17 @@ export function GameDetailCard({
         {game.thumbnail && (
           <img
             src={game.thumbnail}
-            alt={game.name}
+            alt="" // The name stands beside it
             className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg object-cover shrink-0 bg-muted shadow-2xs"
           />
         )}
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="font-display font-semibold text-lg leading-tight text-foreground truncate">
+              <h3
+                tabIndex={-1}
+                className="font-display font-semibold text-lg leading-tight text-foreground truncate outline-none"
+              >
                 {game.name}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
@@ -63,6 +66,7 @@ export function GameDetailCard({
               {isPinned && onUnpin && (
                 <button
                   type="button"
+                  aria-pressed={true}
                   onClick={onUnpin}
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full hover:bg-primary/15 cursor-pointer"
                   title="Unpin game"

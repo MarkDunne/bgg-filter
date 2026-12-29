@@ -564,8 +564,7 @@ export function FilterControls({
                 max={5}
                 step={0.1}
                 className="flex-1 min-w-[120px] touch-pan-y"
-                aria-labelledby="complexity-label"
-                aria-valuetext={`${displayedComplexity[0].toFixed(1)} to ${displayedComplexity[1].toFixed(1)}`}
+                label="Complexity"
               />
               <span className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
                 {displayedComplexity[0].toFixed(1)} – {displayedComplexity[1].toFixed(1)}
@@ -607,8 +606,7 @@ export function FilterControls({
                 max={ratingBounds[1]}
                 step={0.1}
                 className="flex-1 touch-pan-y"
-                aria-labelledby="rating-label"
-                aria-valuetext={`${displayedRating[0].toFixed(1)} to ${displayedRating[1].toFixed(1)}`}
+                label="BGG Rating"
               />
               <span className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
                 {displayedRating[0].toFixed(1)} – {displayedRating[1].toFixed(1)}

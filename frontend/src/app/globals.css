@@ -76,7 +76,10 @@
     }
   }
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
+  }
+  :focus-visible {
+    outline-offset: 2px; /* Or it would melt into a filled button, which has the same colour */
   }
   body {
     @apply bg-background text-foreground;

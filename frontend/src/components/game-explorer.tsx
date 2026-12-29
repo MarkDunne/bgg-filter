@@ -137,6 +137,8 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
   const resultsRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const tableBoxRef = useRef<HTMLDivElement>(null);
+  const detailsRef = useRef<HTMLDivElement>(null);
+  const lastFocused = useRef<Element | null>(null);
   const knownAddress = useRef<string | null>(null);
   const linkedSearch = useRef("");
 
@@ -353,6 +355,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     pinnedGame,
     mobileSelectedGame,
     setRowRef,
+    focusRow,
     handleHover,
     handlePin,
     handleMobileClick,
@@ -363,6 +366,32 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     () => displayedGames.find((g) => g.id === activeGameId) ?? null,
     [displayedGames, activeGameId]
   );
+
+  // The table's rows open by pointer. These two take the keyboard to the details, and back.
+  const handleOpenDetails = useCallback(
+    (id: number) => {
+      flushSync(() => {
+        handleHover(null); // The pointer may rest on another game
+        handlePin(id);
+      });
+      detailsRef.current?.querySelector("h3")?.focus();
+    },
+    [handleHover, handlePin]
+  );
+  const handleUnpin = () => {
+    if (pinnedGame === null) return;
+    const isByKey = document.activeElement?.matches(":focus-visible");
+    flushSync(() => handlePin(pinnedGame));
+    if (isByKey) focusRow(pinnedGame);
+  };
+
+  // Many buttons here go away when they are pressed, such as "Reset". The focus would go with them,
+  // and leave the keyboard at the top of the page.
+  useEffect(() => {
+    if (document.activeElement !== document.body || !lastFocused.current) return;
+    if (!lastFocused.current.isConnected) resultsRef.current?.focus({ preventScroll: true });
+    lastFocused.current = null;
+  });
 
   const handleDotClick = useCallback(
     (id: number) => {
@@ -397,7 +426,12 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
   });
 
   return (
-    <div className="flex flex-col gap-2.5 sm:gap-4">
+    <div
+      className="flex flex-col gap-2.5 sm:gap-4"
+      onFocus={(event) => {
+        lastFocused.current = event.target;
+      }}
+    >
       <Suspense fallback={null}>
         <AddressWatcher onAddress={handleAddress} />
       </Suspense>
@@ -482,6 +516,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
             shortlistSet={shortlistSet}
             onHover={handleHover}
             onPin={handlePin}
+            onOpenDetails={handleOpenDetails}
             onMobileClick={handleMobileClick}
             onToggleShortlist={(id) => handleToggleShortlist(id, "bookmark")}
             onFindSimilar={handleAnchorSelect}
@@ -499,13 +534,13 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
             onHover={handleHover}
             onClick={handleDotClick}
           />
-          <div className="hidden sm:block">
+          <div ref={detailsRef} className="hidden sm:block">
             <GameDetailCard
               game={activeGame}
               position={activeGame ? displayedGames.indexOf(activeGame) + 1 : undefined}
               isPinned={pinnedGame !== null && activeGame?.id === pinnedGame}
               isShortlisted={activeGame !== null && shortlistSet.has(activeGame.id)}
-              onUnpin={() => pinnedGame !== null && handlePin(pinnedGame)}
+              onUnpin={handleUnpin}
               onToggleShortlist={(id) => handleToggleShortlist(id, "bookmark")}
               onFindSimilar={handleAnchorSelect}
             />
