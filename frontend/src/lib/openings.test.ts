@@ -112,6 +112,13 @@ test("what the lists for two and four players say of three games is true, and sa
   }
 });
 
+test("what the page for medium games says about their time is true", () => {
+  const listed = listedOn({ complexityRange: [2.75, 3.5] });
+  // "Most take over an hour, and some take three or more"
+  assert.ok(listed.filter((game) => game.playing_time > 60).length > 0.6 * listed.length);
+  assert.ok(listed.filter((game) => game.playing_time >= 180).length >= 5);
+});
+
 test("it stays true when the data changes, with fewer names on a page that has few games", () => {
   let short = 0;
   for (let start = 0; start < 25; start++) {

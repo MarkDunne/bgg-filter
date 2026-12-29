@@ -94,7 +94,7 @@ const COMPLEXITY_TEXTS: PageTexts[] = [
     description:
       "Discover top-rated medium-weight board games (BGG complexity 2.75–3.5). Deep strategy balanced by our Goldilocks Score.",
     intro:
-      "Medium-weight games (complexity 2.75 to 3.5) offer rich strategic arcs, engine building, and high replayability without crossing into marathon territory.",
+      "Medium-weight games (complexity 2.75 to 3.5) give you plenty to think about, but are easier than heavy ones. Most take over an hour, and some take three or more.",
     initialFilters: { complexityRange: [2.75, 3.5], paretoFilter: "all" },
   },
   {
