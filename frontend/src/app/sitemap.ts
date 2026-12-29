@@ -5,6 +5,7 @@ import { ALL_LANDING_PAGES } from "@/lib/seo-pages";
 import { OWN_LIST_PAGES, ownListPath } from "@/lib/own-lists";
 import { FIRST_PLAYERS_PATH } from "@/lib/first-players";
 import { RULEBOOKS_PATH } from "@/lib/rulebooks";
+import { VOTE_LIST_PAGES, voteListPath } from "@/lib/vote-lists";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date(DATASET_META.updatedAt);
@@ -27,6 +28,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "weekly" as const,
       priority: page.group === "players" || page.group === "complexity" ? 0.85 : 0.75,
+    })),
+    ...VOTE_LIST_PAGES.map((page) => ({
+      url: `${SITE_URL}${voteListPath(page)}`,
+      lastModified,
+      changeFrequency: "weekly" as const,
+      priority: 0.75,
     })),
     { url: `${SITE_URL}${RULEBOOKS_PATH}`, changeFrequency: "yearly", priority: 0.75 },
     { url: `${SITE_URL}${FIRST_PLAYERS_PATH}`, changeFrequency: "yearly", priority: 0.75 },

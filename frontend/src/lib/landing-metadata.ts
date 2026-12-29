@@ -2,21 +2,26 @@ import type { Metadata, ResolvingMetadata } from "next";
 import { findLandingPage, type LandingPageConfig } from "./seo-pages";
 import { SITE_URL } from "./site";
 
-/**
- * Metadata for one landing page. Next.js replaces a parent's `openGraph` object
- * rather than merging it, so the root layout's picture, site name, type and
- * locale are carried over here. The Twitter tags are filled in from Open Graph.
- */
+/** Metadata for one landing page. */
 export async function landingPageMetadata(
   group: LandingPageConfig["group"],
   slug: string,
   parent: ResolvingMetadata
 ): Promise<Metadata> {
   const page = findLandingPage(group, slug);
-  if (!page) return {};
+  return page ? listPageMetadata(page, parent) : {};
+}
 
-  const { title, description } = page;
-  const url = `${SITE_URL}${page.path}`;
+/**
+ * Metadata for any page with a list. Next.js replaces a parent's `openGraph` object
+ * rather than merging it, so the root layout's picture, site name, type and
+ * locale are carried over here. The Twitter tags are filled in from Open Graph.
+ */
+export async function listPageMetadata(
+  { title, description, path }: Pick<LandingPageConfig, "title" | "description" | "path">,
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  const url = `${SITE_URL}${path}`;
   const inherited = (await parent).openGraph;
 
   return {
