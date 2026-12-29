@@ -1,6 +1,15 @@
 "use client";
 
-import { ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  ReactNode,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { flushSync } from "react-dom";
 import {
   ArrowDown,
@@ -155,10 +164,16 @@ export function EveningFinder({
     setReplaced(null);
     setSwapped(null);
     if (short) lastAnswers.set(short.heading, next);
-    if (keepInAddress) {
-      rememberOpen(!isFolded, window.location.pathname + answersToAddress(next));
-    }
   };
+
+  // The address follows the answers on show, so none can be written over by older ones. When this
+  // runs, Next.js has started too. Before that, it would wipe what Next.js keeps in the history.
+  const writeAddress = useEffectEvent(() =>
+    rememberOpen(!isFolded, window.location.pathname + address)
+  );
+  useEffect(() => {
+    if (keepInAddress && chosen) writeAddress();
+  }, [keepInAddress, chosen]);
 
   const showResults = () => {
     resultsRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -186,15 +201,37 @@ export function EveningFinder({
   };
 
   const handleAnswer = (question: QuestionId, answer: string) => {
-    const next = { ...answers, [question]: answer };
-    if (question === "evening") next.draw = answer === "any" ? newDraw(answers.draw) : undefined;
-    update(next);
+    const next = withAnswer(answers, question, answer);
+    flushSync(() => update(next)); // PostHog adds the address to the record, so it has to be there
+    trackAnswer(question, answer, next);
+  };
+
+  const trackAnswer = (question: QuestionId, answer: string, next: Answers) => {
     if (!hasStarted.current) {
       hasStarted.current = true;
       track("finder_started", { finder_location: location, first_question: question });
     }
     track("finder_answered", { finder_location: location, question, answer, ...describe(next, given) });
   };
+
+  // On a slow connection people answer before the scripts have arrived. The browser marks those
+  // answers by itself, but React doesn't hear of them, and would wipe them at the next one. A layout
+  // effect takes them over in the same step in which the page starts to work, so that no tap can come
+  // in between. An answer that React marked isn't early: on a move from the home page's "?players=4",
+  // it draws that 4 here for a moment.
+  const takeEarlyAnswers = useEffectEvent(() => {
+    const known = answersFromAddress(window.location.search);
+    const early = [...(formRef.current?.querySelectorAll<HTMLInputElement>("input:checked") ?? [])]
+      .map((input) => ({ question: input.name as QuestionId, answer: input.value }))
+      .filter(({ question, answer }) => ![known[question], answers[question]].includes(answer));
+    if (early.length === 0) return;
+    const next = early.reduce((all, { question, answer }) => withAnswer(all, question, answer), known);
+    update(next);
+    early.forEach(({ question, answer }) => trackAnswer(question, answer, next));
+  });
+  useLayoutEffect(() => {
+    if (keepInAddress) takeEarlyAnswers();
+  }, [keepInAddress]);
 
   const handleSwap = (swap: Swap) => {
     flushSync(() => {
@@ -591,6 +628,12 @@ function describe(answers: Answers, given: Answers) {
     youngest: answers.youngest ?? null,
     answers_count: countAnswers(answers) - countAnswers(given),
   };
+}
+
+function withAnswer(answers: Answers, question: QuestionId, answer: string): Answers {
+  const next = { ...answers, [question]: answer };
+  if (question === "evening") next.draw = answer === "any" ? newDraw(answers.draw) : undefined;
+  return next;
 }
 
 /** Another surprise than the one on show. */

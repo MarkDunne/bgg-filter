@@ -72,6 +72,8 @@ An address can hold the answers, such as `?players=2&time=120&depth=deep`, and t
 
 Whoever opens such an address starts on the three games. The questions are folded away behind "Change", next to the answers in words (`src/lib/start-on-games.ts`). A small script folds them before the page is drawn, so nothing jumps, and the served text stays the same for readers without scripts. They stay open for someone who answered them on the page and reloads or comes back, and after a click on another of our pages, because those links promise the questions. One of them is "answer more questions" in the A/B test, so the test's visitors see no difference. Where the games come first, `finder_results_shown` needs no scrolling any more, so it is sent for more of these visits than before.
 
+On a slow connection people answer before the scripts have arrived. The browser marks those answers by itself, and the finder takes them over once it runs (`takeEarlyAnswers`).
+
 `node --test "src/**/*.test.ts"` tries every combination of answers.
 
 ### Sending the three games to a group
