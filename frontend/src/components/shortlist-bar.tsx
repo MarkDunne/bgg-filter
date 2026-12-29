@@ -16,6 +16,11 @@ interface ShortlistBarProps {
   onClear: () => void;
 }
 
+/** The first part of a button's text. A click goes through it, so that PostHog records the whole text. */
+function ButtonText({ children }: { children: string }) {
+  return <span className="pointer-events-none">{children}</span>;
+}
+
 export function ShortlistBar({
   games,
   shortlistOnly,
@@ -51,14 +56,9 @@ export function ShortlistBar({
       <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground shrink-0">
         <Bookmark className="h-3.5 w-3.5 text-primary fill-primary" />
         <span>
-          {isSharedView ? (
-            "Shared list"
-          ) : (
-            <>
-              Saved<span className="max-sm:hidden"> for game night</span>
-            </>
-          )}{" "}
-          ({games.length})
+          <span>{isSharedView ? "Shared list" : "Saved"}</span>
+          {!isSharedView && <span className="max-sm:hidden"> for game night</span>}
+          <span>{` (${games.length})`}</span>
         </span>
       </div>
 
@@ -89,7 +89,7 @@ export function ShortlistBar({
           onClick={onToggleShortlistOnly}
           className={cn("h-7 max-sm:h-9 gap-1 px-2.5 text-xs", !shortlistOnly && "bg-card")}
         >
-          {shortlistOnly ? "Show all games" : "Compare"}
+          <ButtonText>{shortlistOnly ? "Show all games" : "Compare"}</ButtonText>
           {!shortlistOnly && <span className="max-sm:hidden"> them</span>}
         </Button>
 
@@ -103,12 +103,12 @@ export function ShortlistBar({
           {copied ? (
             <>
               <Check className="h-3 w-3 mr-1 text-primary" />
-              Copied!
+              <span>Copied!</span>
             </>
           ) : (
             <>
               <Share2 className="h-3 w-3 mr-1" />
-              Share
+              <ButtonText>Share</ButtonText>
               <span className="max-sm:hidden">link</span>
             </>
           )}

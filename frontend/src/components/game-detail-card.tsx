@@ -39,6 +39,8 @@ export function GameDetailCard({
     );
   }
 
+  const best = game.bestwith.length > 0 ? ` (best: ${game.bestwith.join(", ")})` : "";
+
   return (
     <div className="rounded-xl border bg-card shadow-xs p-4 sm:p-5 space-y-3.5">
       <div className="flex gap-4">
@@ -59,7 +61,7 @@ export function GameDetailCard({
                 {game.name}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-                {formatYear(game.yearpublished)} · {game.usersrated.toLocaleString()} ratings
+                {`${formatYear(game.yearpublished)} · ${game.usersrated.toLocaleString()} ratings`}
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -86,15 +88,12 @@ export function GameDetailCard({
               Weight <strong>{game.complexity.toFixed(2)}</strong>/5
             </span>
             <span className="px-2 py-0.5 rounded-md bg-primary/12 text-primary font-semibold tabular-nums">
-              Goldilocks #{game.goldilocks_score}
+              {`Goldilocks #${game.goldilocks_score}`}
             </span>
           </div>
 
           <p className="text-xs text-muted-foreground mt-2">
-            {formatPlayers(game, false)}
-            {game.bestwith.length > 0 && ` (best: ${game.bestwith.join(", ")})`}
-            {" · "}
-            {game.playing_time} min
+            {`${formatPlayers(game, false)}${best} · ${game.playing_time} min`}
           </p>
         </div>
       </div>

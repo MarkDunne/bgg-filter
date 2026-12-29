@@ -80,9 +80,9 @@ export function ResultsNote({
       : hidden.length > 0 && !search.isGuess
         ? [`Your other filters hide “${hidden[0].name}”`, "It’s in the list, but it doesn’t fit them."]
         : [
-            <>
+            <span key="title">
               No game called “<span className="ph-mask">{query}</span>”
-            </>,
+            </span>,
             `Check the spelling. We only list BoardGameGeek’s top ${totalCount.toLocaleString()} games, so it may not be among them.${hidden.length > 0 ? " Your other filters hide the closest names." : ""}`,
           ];
     return (
@@ -117,47 +117,52 @@ export function ResultsNote({
   let note: React.ReactNode = null;
   if (search) {
     note = (
-      <>
+      <span>
         {search.isGuess && (
-          <>
+          <span>
             No title contains “<span className="ph-mask">{query}</span>”. These are the closest
             names.{" "}
-          </>
+          </span>
         )}
         {hidden.length > 0 && (
-          <>
-            Your other filters hide {hidden[0].name}
-            {hidden.length > 1 && ` and ${hidden.length - 1} more`}.{" "}
+          <span>
+            <span>
+              {`Your other filters hide ${hidden[0].name}${hidden.length > 1 ? ` and ${hidden.length - 1} more` : ""}. `}
+            </span>
             <NoteButton onClick={() => handleSearchEverything("search_all_games")}>
               Search all games
             </NoteButton>
-          </>
+          </span>
         )}
         {isSearchingAll && (
-          <>
+          <span>
             Searching all {totalCount.toLocaleString()} games. The other filters are off until you{" "}
             <NoteButton onClick={onClearSearch}>clear the search</NoteButton>.
-          </>
+          </span>
         )}
-      </>
+      </span>
     );
     if (!search.isGuess && !isSearchingAll && hidden.length === 0) return null;
   } else if (anchorGame) {
-    note = `The closest games to ${anchorGame.name}: they share mechanics or themes, and suit the same number of players.`;
+    note = (
+      <span>
+        {`The closest games to ${anchorGame.name}: they share mechanics or themes, and suit the same number of players.`}
+      </span>
+    );
   } else if (filters.playerCount !== null) {
     const players = filters.playerCount === 1 ? "1 player" : `${filters.playerCount} players`;
     note = filters.bestPlayersOnly ? (
       <>
-        Voted best with {players}.{" "}
+        <span>{`Voted best with ${players}. `}</span>
         <NoteButton onClick={() => handleBestOnly(false)}>
-          Add games that also play well with {filters.playerCount}
+          {`Add games that also play well with ${filters.playerCount}`}
         </NoteButton>
       </>
     ) : (
       <>
-        Games that play well with {players}.{" "}
+        <span>{`Games that play well with ${players}. `}</span>
         <NoteButton onClick={() => handleBestOnly(true)}>
-          Only those voted best with {filters.playerCount}
+          {`Only those voted best with ${filters.playerCount}`}
         </NoteButton>
       </>
     );
@@ -169,16 +174,18 @@ export function ResultsNote({
   return (
     <p className="sm:px-1 pb-2.5 text-sm text-muted-foreground">
       {hasLeftPage && (
-        <>
+        <span>
           You changed this page’s own filter, so this is no longer the list of “{leftPage}”.{" "}
           <NoteButton onClick={onReset}>Bring it back</NoteButton>.{" "}
-        </>
+        </span>
       )}
       {isTierHiding && (
-        <>
-          {games.length === 1
-            ? "The best rated for its weight."
-            : `The ${games.length} best rated for their weight.`}{" "}
+        <span>
+          <span>
+            {games.length === 1
+              ? "The best rated for its weight. "
+              : `The ${games.length} best rated for their weight. `}
+          </span>
           <NoteButton
             onClick={() => {
               onChange({ paretoFilter: "all" });
@@ -189,10 +196,10 @@ export function ResultsNote({
               });
             }}
           >
-            Show all {matchCount.toLocaleString()}
+            {`Show all ${matchCount.toLocaleString()}`}
           </NoteButton>
           .{" "}
-        </>
+        </span>
       )}
       {note}
     </p>

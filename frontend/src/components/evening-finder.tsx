@@ -473,7 +473,7 @@ export function EveningFinder({
         {keepInAddress && asked > 0 && (
           // The folded page keeps the button's place free until the button is there
           <div className="relative mt-1 w-fit group-data-folded/finder:mr-26 group-data-folded/finder:flex group-data-folded/finder:min-h-11 group-data-folded/finder:items-center">
-            <p className="text-sm font-medium sm:text-base">Your answers: {answersText(answers)}</p>
+            <p className="text-sm font-medium sm:text-base">{`Your answers: ${answersText(answers)}`}</p>
             {isFolded && (
               <button
                 type="button"
@@ -491,8 +491,8 @@ export function EveningFinder({
         {swapped && (
           <div className="mt-1 flex items-center gap-x-4 text-sm sm:text-base">
             <p>
-              Changed: <strong className="font-semibold">{swapped.swap.to}</strong> instead of{" "}
-              “{swapped.swap.from}”
+              Changed: <strong className="font-semibold">{swapped.swap.to}</strong>
+              <span>{` instead of “${swapped.swap.from}”`}</span>
             </p>
             <button
               type="button"
@@ -563,9 +563,11 @@ export function EveningFinder({
               prefetch={false}
               className="inline-flex min-h-11 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
             >
-              {asked > 0 && results.fitCount > 3
-                ? `See all ${results.fitCount} that fit, or answer more questions`
-                : "Answer more questions"}
+              <span>
+                {asked > 0 && results.fitCount > 3
+                  ? `See all ${results.fitCount} that fit, or answer more questions`
+                  : "Answer more questions"}
+              </span>
               <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
             </Link>
             <p className="text-muted-foreground">
@@ -729,7 +731,7 @@ function Swaps({ swaps, onSwap }: SwapsProps) {
             <span className="min-w-0">
               <span className="block leading-snug">
                 <strong className="font-semibold">{swap.to}</strong> instead
-                <span className="sr-only"> of “{swap.from}”</span>
+                <span className="sr-only">{` of “${swap.from}”`}</span>
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
                 {swap.picks.join(", ")}
@@ -838,7 +840,7 @@ function PickCard(props: PickCardProps) {
         <EveningTile evening={evening} className="size-12" />
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">
-            {EVENINGS[evening].label} · {depth}
+            {`${EVENINGS[evening].label} · ${depth}`}
           </p>
           <h3
             tabIndex={-1}
@@ -854,7 +856,7 @@ function PickCard(props: PickCardProps) {
         <p className="leading-relaxed">{game.line}</p>
         <p className="leading-relaxed">
           <strong className="font-semibold">Why this one: </strong>
-          {why.join(" ")}
+          <span>{why.join(" ")}</span>
         </p>
         <Caveats match={match} />
         {!isShort && extrasLine}
@@ -927,7 +929,7 @@ function PutAsideGames({ games, suitable, onBringBack, onBringBackAll }: PutAsid
       {ready.length > 0 && (
         <p className="mb-3 leading-relaxed">
           <strong className="font-semibold">Already yours, and right for this table: </strong>
-          {ready.join(", ")}.
+          <span>{`${ready.join(", ")}.`}</span>
         </p>
       )}
       {groups.map((group) => (
@@ -1137,7 +1139,7 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
           onClick={showMore}
           className="mt-3 min-h-11 w-full rounded-lg border border-foreground/20 bg-card px-4 text-sm font-semibold hover:border-primary hover:text-primary sm:w-auto"
         >
-          Show {left <= LIST_STEP + 2 ? left : LIST_STEP} more
+          {`Show ${left <= LIST_STEP + 2 ? left : LIST_STEP} more`}
         </button>
       )}
     </section>

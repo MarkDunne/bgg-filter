@@ -158,6 +158,16 @@ Until the test ends, its pages don't get the links to our own lists and the find
 
 It names nobody. To show a name, set `SITE_OWNER` in `src/lib/site.ts`, and "for its owner" becomes "for its owner, <name>". To show an email address for questions about records, set `SITE_CONTACT` there.
 
+## When a browser translates the page
+
+Chrome puts an element of its own in the place of each text. If React then takes such a text out, or puts something in front of it, the whole page is lost. If React only changes it, the old words stay. So:
+
+- **A text that changes, or comes and goes, is alone in its element, as one string:** `` <span>{`${count} games`}</span> ``, not `{count} games` beside something else.
+- A group that comes and goes is a `<span>`, not a fragment with text in it.
+- A text that never changes needs nothing.
+
+Without a translator, nobody sees a difference. No test guards this. To try it, let Chrome translate a page and use its controls.
+
 ## What we record
 
 `instrumentation-client.ts` starts PostHog without cookies, replays, heatmaps or profiles, and nothing of it stays in the browser (`cookieless_mode: "always"`). The part "What it records about your visit" on `/about` tells visitors so, and "Privacy" at the foot of every other page leads there. **Change the two together.**

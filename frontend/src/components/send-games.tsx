@@ -64,7 +64,9 @@ export function SendGames({ answers, games }: SendGamesProps) {
         <strong className="font-semibold">
           {isCopied ? "Copied. Now paste it into your group chat." : "Can’t decide alone?"}
         </strong>{" "}
-        {!isCopied && "Send these three to your group. Each friend replies with a number."}
+        {!isCopied && (
+          <span>Send these three to your group. Each friend replies with a number.</span>
+        )}
       </p>
       <button
         type="button"
@@ -72,7 +74,7 @@ export function SendGames({ answers, games }: SendGamesProps) {
         className="mt-3 flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 font-semibold text-primary-foreground sm:mt-0 sm:w-auto"
       >
         <Icon className="size-4" aria-hidden="true" />
-        {isCopied ? "Copied" : "Send to my group"}
+        <span>{isCopied ? "Copied" : "Send to my group"}</span>
       </button>
     </div>
   );

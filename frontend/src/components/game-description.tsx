@@ -36,7 +36,7 @@ export function GameDescription({ gameId, maxLength = Infinity, className }: Gam
       {state.status === "loading" ? (
         "Loading the description…"
       ) : (
-        <>
+        <span>
           The description didn’t load.{" "}
           <button
             type="button"
@@ -45,7 +45,7 @@ export function GameDescription({ gameId, maxLength = Infinity, className }: Gam
           >
             Try again
           </button>
-        </>
+        </span>
       )}
     </p>
   );

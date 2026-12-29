@@ -66,7 +66,7 @@ function GoldilocksBadge({ score }: { score: number }) {
   if (score <= 3) {
     return (
       <span className="inline-flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[11px] font-semibold px-2 py-0.5 tabular-nums">
-        #{score}
+        {`#${score}`}
       </span>
     );
   }
@@ -92,7 +92,7 @@ function ShowMore({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 py-3 text-sm text-muted-foreground tabular-nums">
-      Showing {shown} of {total}
+      <span>{`Showing ${shown} of ${total}`}</span>
       <Button type="button" variant="outline" onClick={onShowMore}>
         Show more games
       </Button>
