@@ -6,15 +6,20 @@ export type GameTexts = Record<string, Pick<FinderGame, "line" | "why">>;
 
 let loaded: GameTexts | undefined;
 
-/** Tries again until it works, after 1, 2, 4, 8 … seconds. */
+const LONGEST_WAIT_MS = 30_000;
+
+/** Tries again until it works, after 1, 2, 4 … 30 seconds, or as soon as the browser is back online. */
 async function fetchTexts(wait = 1000): Promise<GameTexts> {
   try {
-    const response = await fetch("/finder-texts.json");
+    const response = await fetch("/finder-texts.json", { signal: AbortSignal.timeout(LONGEST_WAIT_MS) });
     if (!response.ok) throw new Error(`The finder's texts answered ${response.status}`);
     return (loaded = await response.json());
   } catch {
-    await new Promise((resolve) => window.setTimeout(resolve, wait));
-    return fetchTexts(wait * 2);
+    await new Promise<unknown>((resolve) => {
+      window.setTimeout(resolve, wait);
+      window.addEventListener("online", resolve, { once: true });
+    });
+    return fetchTexts(Math.min(wait * 2, LONGEST_WAIT_MS));
   }
 }
 

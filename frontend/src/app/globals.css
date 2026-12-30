@@ -75,6 +75,17 @@
       visibility: hidden;
     }
   }
+  @media (width < 20rem) {
+    /* Very large text on a phone: a word longer than its line, as in a translation, breaks and
+       doesn't widen the page. (With `anywhere`, short words would break too.) Numbers in a table
+       stay whole. */
+    body {
+      overflow-wrap: break-word;
+    }
+    table {
+      overflow-wrap: normal;
+    }
+  }
   * {
     @apply border-border outline-ring;
   }
