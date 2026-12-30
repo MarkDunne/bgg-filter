@@ -74,6 +74,8 @@ Whoever opens such an address starts on the three games. The questions are folde
 
 On a slow connection people answer before the scripts have arrived. The browser marks those answers by itself, and the finder takes them over once it runs (`takeEarlyAnswers`). A small script in the served page does the same for "Surprise me again" (`EARLY_TAP_SCRIPT`).
 
+The questions wait for the facts that choose the games, but not for `line` and `why`, which are half of `finder-games.json`. `next.config.ts` leaves those two out of the browser's copy. They come from `/finder-texts.json`, which the finder's script asks for as soon as it runs, and again until it gets them. Until then a card shows pale lines in their place. So in a client component read them with `useGameText`, inside a `<Suspense>`: `game.line` is empty there, whatever its type says. The served page has both texts in place.
+
 `node --test "src/**/*.test.ts"` tries every combination of answers.
 
 ### Sending the three games to a group

@@ -2,6 +2,7 @@
 
 import {
   ReactNode,
+  Suspense,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -25,6 +26,7 @@ import Link from "next/link";
 import FINDER_GAMES from "@/data/finder-games.json";
 import { Caveats, EveningTile, FactLine } from "@/components/finder-parts";
 import { SendGames } from "@/components/send-games";
+import { useGameText } from "@/hooks/use-game-text";
 import { usePutAside } from "@/hooks/use-put-aside";
 import { ClickType, onFollow, SEND_NOW, track } from "@/lib/analytics";
 import {
@@ -841,8 +843,8 @@ interface PickCardProps {
 
 function PickCard(props: PickCardProps) {
   const { match, isShort, replaced, onUndo, onPutAside, onOpen, onSource } = props;
-  const { game, reasons, tableNote, extras, evening, depth } = match;
-  const why = tableNote && !tableNote.isWarning ? [...reasons, tableNote.text] : reasons;
+  const { game, asAsked, tableNote, extras, evening, depth } = match;
+  const note = tableNote && !tableNote.isWarning ? tableNote.text : null;
   const extrasLine = extras.length > 0 && (
     <ChangingText as="p" className="text-sm leading-relaxed text-muted-foreground">
       {extras.join(" · ")}
@@ -900,10 +902,14 @@ function PickCard(props: PickCardProps) {
       </div>
       <div className="mt-3 grow space-y-2">
         <FactLine game={game} />
-        <p className="leading-relaxed">{game.line}</p>
-        <p key={why.join(" ")} className="leading-relaxed">
+        <p className="leading-relaxed">
+          <GameText game={game} part="line" />
+        </p>
+        <p key={`${asAsked} ${note}`} className="leading-relaxed">
           <strong className="font-semibold">Why this one: </strong>
-          <span>{why.join(" ")}</span>
+          {asAsked && <span>{`${asAsked} `}</span>}
+          <GameText game={game} part="why" />
+          {note && <span>{` ${note}`}</span>}
         </p>
         <Caveats match={match} />
         {!isShort && extrasLine}
@@ -922,6 +928,34 @@ function PickCard(props: PickCardProps) {
       </Opener>
     </article>
   );
+}
+
+/** As long as most of these texts are, so that little moves when they arrive. */
+const PLACEHOLDERS = { line: "typical ".repeat(20), why: "typical ".repeat(16) };
+
+/**
+ * A text about a game, or pale lines in its place until it's there. The served page has the texts,
+ * and React leaves those alone until then. Only the text itself goes in here: React moves anything
+ * over 500 bytes to the end of a long page, where readers without scripts wouldn't find it in place.
+ */
+function GameText(props: { game: FinderGame; part: "line" | "why" }) {
+  // The words come from the style, so that nobody reads, copies or translates them
+  const placeholder = (
+    <span
+      aria-hidden="true"
+      data-words={PLACEHOLDERS[props.part]}
+      className="rounded bg-muted text-transparent before:content-[attr(data-words)]"
+    />
+  );
+  return (
+    <Suspense fallback={placeholder}>
+      <LoadedText {...props} />
+    </Suspense>
+  );
+}
+
+function LoadedText({ game, part }: { game: FinderGame; part: "line" | "why" }) {
+  return <span>{useGameText(game, part)}</span>;
 }
 
 /**
@@ -1209,7 +1243,10 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
                     <span className="block text-sm tabular-nums text-foreground/85">
                       {playersText(match.game)} · {timeText(match.game)} · {ageText(match.game)}
                     </span>
-                    <span className="block text-sm text-muted-foreground">{match.game.line}</span>
+                    {/* React drops a tap on a text that is still to come, so taps go through it to the button */}
+                    <span className="pointer-events-none block text-sm text-muted-foreground">
+                      <GameText game={match.game} part="line" />
+                    </span>
                     <Caveats match={match} />
                   </span>
                 </span>
