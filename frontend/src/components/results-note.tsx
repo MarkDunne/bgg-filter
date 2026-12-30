@@ -15,6 +15,8 @@ interface ResultsNoteProps {
   anchorGame: Game | null;
   /** The page's heading, once the filters no longer list what it promises. */
   leftPage: string | null;
+  /** How the chosen categories and mechanics count together, after "games with". */
+  chosenNames: string | null;
   /** How many games fit the filters, where the Goldilocks tier may hide some of them. */
   matchCount: number | null;
   totalCount: number;
@@ -49,6 +51,7 @@ export function ResultsNote({
   isSearchingAll,
   anchorGame,
   leftPage,
+  chosenNames,
   matchCount,
   totalCount,
   onChange,
@@ -76,7 +79,10 @@ export function ResultsNote({
 
   if (games.length === 0) {
     const [title, hint] = !search
-      ? ["No board games match these filters", "Try turning one of them off."]
+      ? [
+          "No board games match these filters",
+          `${chosenNames ? `They ask for games with ${chosenNames}. ` : ""}Try turning one of them off.`,
+        ]
       : hidden.length > 0 && !search.isGuess
         ? [`Your other filters hide “${hidden[0].name}”`, "It’s in the list, but it doesn’t fit them."]
         : [
@@ -170,7 +176,8 @@ export function ResultsNote({
   const isTierHiding = !search && matchCount !== null && matchCount > games.length;
   // A list of similar games already says what it is
   const hasLeftPage = !search && !anchorGame && leftPage !== null;
-  if (!note && !isTierHiding && !hasLeftPage) return null;
+  const hasNames = !search && chosenNames !== null;
+  if (!note && !isTierHiding && !hasLeftPage && !hasNames) return null;
   return (
     <p className="sm:px-1 pb-2.5 text-sm text-muted-foreground">
       {hasLeftPage && (
@@ -179,6 +186,7 @@ export function ResultsNote({
           <NoteButton onClick={onReset}>Bring it back</NoteButton>.{" "}
         </span>
       )}
+      {hasNames && <span>{`Games with ${chosenNames}. `}</span>}
       {isTierHiding && (
         <span>
           <span>

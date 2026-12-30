@@ -81,7 +81,9 @@ function GameRow({ match, page, position }: { match: Match; page: OwnListPage; p
             className={cn(nameStyle, "hover:text-primary hover:underline")}
           />
         ) : (
-          <span className={nameStyle}>{game.name}</span>
+          <span translate="no" className={nameStyle}>
+            {game.name}
+          </span>
         )}
         {link?.language && (
           <span className="ml-1.5 whitespace-nowrap text-xs text-muted-foreground">page in {link.language}</span>

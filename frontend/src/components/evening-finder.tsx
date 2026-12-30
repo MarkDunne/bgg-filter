@@ -843,6 +843,7 @@ function PickCard(props: PickCardProps) {
             {`${EVENINGS[evening].label} · ${depth}`}
           </p>
           <h3
+            translate="no"
             tabIndex={-1}
             data-takes-focus={replaced ? undefined : true}
             className="scroll-mt-20 font-display text-xl font-bold leading-tight outline-none"
@@ -943,7 +944,9 @@ function PutAsideGames({ games, suitable, onBringBack, onBringBackAll }: PutAsid
               className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-foreground/20 bg-card px-3.5 text-left text-sm hover:border-primary hover:text-primary"
             >
               <span className="sr-only">Bring back </span>
-              {name}
+              <span translate="no" className="pointer-events-none">
+                {name}
+              </span>
               <Undo2 className="size-3.5 shrink-0" aria-hidden="true" />
             </button>
           ))}
@@ -1114,7 +1117,10 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
                 <span className="flex gap-3">
                   <EveningTile evening={match.evening} className="mt-0.5 size-9" />
                   <span className="min-w-0 grow space-y-0.5">
-                    <span className="block font-display text-lg font-semibold leading-tight">
+                    <span
+                      translate="no"
+                      className="block font-display text-lg font-semibold leading-tight"
+                    >
                       {match.game.name}
                     </span>
                     <span className="block text-sm tabular-nums text-foreground/85">

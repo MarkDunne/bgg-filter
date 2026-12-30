@@ -31,10 +31,12 @@ import {
   getComplexityBandForGame,
   hasActiveFilters,
   hasAttributeFilters,
+  needsEveryName,
   parseShortlistParam,
   staysOnPage,
   withSearch,
 } from "@/lib/filter-games";
+import { describeNames } from "@/lib/active-filters";
 import { createGameSearch } from "@/lib/search-games";
 import { cn } from "@/lib/utils";
 import { FilterControls } from "./filter-controls";
@@ -335,20 +337,38 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
     [listed.shortlistOnly, listFilters, ratingBounds]
   );
 
+  const everyName = needsEveryName(listFilters, defaults);
+
   const displayedGames = useMemo(() => {
     if (listed.shortlistOnly) {
       return shortlistedGames;
     }
-    return filterGames(games, listFilters, maxRank, isRecalculated, search?.games);
-  }, [listed.shortlistOnly, shortlistedGames, games, listFilters, maxRank, isRecalculated, search]);
+    return filterGames(games, listFilters, maxRank, isRecalculated, search?.games, everyName);
+  }, [
+    listed.shortlistOnly,
+    shortlistedGames,
+    games,
+    listFilters,
+    maxRank,
+    isRecalculated,
+    search,
+    everyName,
+  ]);
 
   /** How many games fit the filters that the visitor chose, before the tier hides some. */
   const matchCount = useMemo(
     () =>
       isRecalculated && effectiveTier(listFilters) === "pareto-and-near"
-        ? filterGames(games, { ...listFilters, paretoFilter: "all" }).length
+        ? filterGames(
+            games,
+            { ...listFilters, paretoFilter: "all" },
+            maxRank,
+            false,
+            undefined,
+            everyName
+          ).length
         : null,
-    [games, listFilters, isRecalculated]
+    [games, listFilters, maxRank, isRecalculated, everyName]
   );
 
   const {
@@ -505,6 +525,7 @@ export function GameExplorer({ initialFilters, pageName = "home", pageTitle }: G
               isSearchingAll={listed.filters.searchAll}
               anchorGame={gamesById.get(listFilters.likeGameId ?? 0) ?? null}
               leftPage={staysOnPage(listFilters, defaults) ? null : pageTitle}
+              chosenNames={describeNames(listFilters, defaults)}
               matchCount={matchCount}
               totalCount={games.length}
               onChange={(patch) => handleFilterChange({ ...filters, ...patch })}

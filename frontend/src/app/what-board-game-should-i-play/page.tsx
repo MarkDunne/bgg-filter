@@ -139,7 +139,9 @@ export default function FinderPage({ served }: FinderPageProps) {
                 <ul className="mt-2 space-y-3">
                   {findGames(WORTH_BUYING, answers).picks.map(({ game }) => (
                     <li key={game.name} className="text-sm leading-relaxed">
-                      <strong className="font-semibold">{game.name}</strong>{" "}
+                      <strong translate="no" className="font-semibold">
+                        {game.name}
+                      </strong>{" "}
                       <span className="text-muted-foreground">
                         ({playersText(game)}, {timeText(game)}, {ageText(game)})
                       </span>

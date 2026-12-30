@@ -81,6 +81,7 @@ function GameRow({
           game={{ id: game.id, name: game.name, link: game.link }}
           location="list"
           position={position}
+          translate="no"
           className="font-medium text-foreground hover:text-primary hover:underline"
         >
           {game.name}

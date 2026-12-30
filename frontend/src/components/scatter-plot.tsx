@@ -190,7 +190,12 @@ export function ScatterPlot({
                 const d = payload[0].payload;
                 return (
                   <div className="bg-popover border border-border rounded-lg px-3 py-2 shadow-lg max-w-[240px]">
-                    <p className="font-semibold text-sm text-foreground leading-snug">{d.name}</p>
+                    <p
+                      translate="no"
+                      className="font-semibold text-sm text-foreground leading-snug"
+                    >
+                      {d.name}
+                    </p>
                     <p className="text-xs text-muted-foreground font-mono tabular-nums mt-0.5">
                       {`Rating ${d.rating.toFixed(2)} · Weight ${d.complexity.toFixed(2)}`}
                     </p>

@@ -143,7 +143,10 @@ function MobileGameCard({
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h3 className="font-semibold text-sm leading-snug text-foreground break-words">
+                <h3
+                  translate="no"
+                  className="font-semibold text-sm leading-snug text-foreground break-words"
+                >
                   {game.name}
                 </h3>
                 <p className="text-xs text-muted-foreground">{formatYear(game.yearpublished)}</p>
@@ -186,7 +189,10 @@ function MobileGameCard({
             game.thumbnail && "pl-[4.25rem]"
           )}
         >
-          {game.bestwith.length > 0 && <p>Best: {game.bestwith.join(", ")}p</p>}
+          {game.bestwith.length > 0 && (
+            // Beside the button in two lines rather than above it
+            <p className="grow basis-20">{`Best: ${game.bestwith.join(", ")} ${game.bestwith.join() === "1" ? "player" : "players"}`}</p>
+          )}
           <SaveButton
             gameName={game.name}
             isSaved={isShortlisted}
@@ -328,12 +334,12 @@ export function GameTable({
             <Table ref={tableRef} aria-label="Games" className="w-full table-fixed">
               <TableHeader className="sticky top-0 bg-card/95 backdrop-blur-xs z-10 border-b">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-[44%]">Game</TableHead>
+                  <TableHead className="w-[42%]">Game</TableHead>
                   <TableHead className="w-[11%] text-right">Rating</TableHead>
                   <TableHead className="w-[11%] text-right">Weight</TableHead>
                   <TableHead className="w-[11%] text-center">Score</TableHead>
                   <TableHead className="w-[15%]">Players</TableHead>
-                  <TableHead className="w-[8%] text-right">Time</TableHead>
+                  <TableHead className="w-[10%] text-right">Time</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -385,6 +391,7 @@ export function GameTable({
                                 game={game}
                                 location="desktop_table"
                                 position={index + 1}
+                                translate="no"
                                 className="font-medium text-foreground truncate hover:text-primary transition-colors block min-w-0"
                                 aria-label={`${game.name} — opens BoardGameGeek in new tab`}
                               >
@@ -418,8 +425,8 @@ export function GameTable({
                       <TableCell className="truncate">
                         <PlayerRecommendations game={game} />
                       </TableCell>
-                      <TableCell className="text-right text-muted-foreground text-xs tabular-nums">
-                        {game.playing_time}m
+                      <TableCell className="whitespace-normal pl-0 text-right text-muted-foreground text-xs tabular-nums">
+                        {`${game.playing_time} min`}
                       </TableCell>
                     </TableRow>
                   );

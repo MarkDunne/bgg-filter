@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Filters } from "@/types/game";
-import { activeFilters } from "./active-filters.ts";
+import { activeFilters, describeNames } from "./active-filters.ts";
 import { createDefaultFilters } from "./filter-games.ts";
 
 const none = createDefaultFilters([1, 10]);
@@ -58,4 +58,28 @@ test("a pressed quick view shows its own filter", () => {
   const filters: Filters = { ...none, playerCount: 2, bestPlayersOnly: true, maxPlayTime: 90 };
   const quick = activeFilters(filters, none, null).filter((filter) => filter.isQuickView);
   assert.deepEqual(quick.map((filter) => filter.key), ["playerCount"]);
+});
+
+test("a page about one mechanic says whether games need all the chosen names or any of them", () => {
+  const page: Filters = { ...none, mechanics: ["Tile Placement"] };
+  const describe = (mechanics: string[], categories: string[] = [], on = page) =>
+    describeNames({ ...on, mechanics, categories }, on);
+  assert.equal(describe(["Tile Placement"]), null);
+  assert.equal(
+    describe(["Tile Placement", "Deck, Bag, and Pool Building"]),
+    "both “Tile Placement” and “Deck, Bag, and Pool Building”"
+  );
+  assert.equal(
+    describe(["Tile Placement", "Income"], ["Economic"]),
+    "all of these: “Economic”, “Tile Placement” and “Income”"
+  );
+  // Without its own
+  assert.equal(describe(["Income"], ["Economic"]), null);
+  assert.equal(describe(["Income", "Contracts", "Bribery"]), "“Income”, “Contracts” or “Bribery”");
+  assert.equal(
+    describe(["Income", "Contracts"], ["Economic"]),
+    "“Economic”, and with “Income” or “Contracts”"
+  );
+  // On a page that is about something else
+  assert.equal(describe(["Income", "Contracts"], [], { ...none, playerCount: 2 }), null);
 });

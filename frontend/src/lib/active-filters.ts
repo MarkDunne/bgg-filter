@@ -1,5 +1,5 @@
 import type { Filters } from "@/types/game";
-import { YEAR_FILTER_OPTIONS, effectiveTier } from "./filter-games.ts";
+import { YEAR_FILTER_OPTIONS, effectiveTier, needsEveryName } from "./filter-games.ts";
 import { PRESETS } from "./presets.ts";
 
 export interface ActiveFilter {
@@ -20,6 +20,27 @@ const SORT_LABELS: Record<string, string> = {
 };
 
 const formatRange = ([low, high]: [number, number]) => `${low.toFixed(1)}–${high.toFixed(1)}`;
+
+function joinNames(names: string[], word: "and" | "or"): string {
+  const quoted = names.map((name) => `“${name}”`);
+  return [quoted.slice(0, -1).join(", "), ...quoted.slice(-1)].filter(Boolean).join(` ${word} `);
+}
+
+/**
+ * Says how the chosen categories and mechanics count together on a page about one of them, after
+ * "games with". Null while there is nothing to explain, and on other pages.
+ */
+export function describeNames(filters: Filters, page: Filters): string | null {
+  if (page.categories.length + page.mechanics.length === 0) return null;
+  const kinds = [filters.categories, filters.mechanics].filter((names) => names.length > 0);
+  if (needsEveryName(filters, page)) {
+    const names = kinds.flat();
+    if (names.length < 2) return null;
+    return `${names.length === 2 ? "both" : "all of these:"} ${joinNames(names, "and")}`;
+  }
+  if (kinds.every((names) => names.length < 2)) return null;
+  return kinds.map((names) => joinNames(names, "or")).join(", and with ");
+}
 
 /**
  * Everything that narrows or reorders the list right now, a page's own filters included. The

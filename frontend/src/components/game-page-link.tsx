@@ -22,6 +22,7 @@ export function GamePageLink({ name, url, linkText, position, className, childre
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${name}: ${linkText}, opens in a new tab`}
+      translate={children === name ? "no" : undefined}
       className={className}
       {...onFollow((clickType) =>
         track(
