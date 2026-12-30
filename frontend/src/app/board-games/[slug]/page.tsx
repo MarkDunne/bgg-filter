@@ -147,7 +147,7 @@ export default async function OwnListPage({ params }: Props) {
           Not sure yet?{" "}
           <FinderLink
             location={`own-list_${page.slug}`}
-            answers={answersToAddress(page.answers)}
+            answers={answersToAddress({ ...page.answers, ...(page.leavesOpen && { [page.leavesOpen]: undefined }) })}
             className={LINK_STYLE}
           >
             {page.finderLinkText}

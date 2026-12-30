@@ -5,10 +5,10 @@ import {
   GameTables,
   LINK_STYLE,
   ListSchemas,
-  NAME_LINE,
   TextBlocks,
   formatCounts,
 } from "@/components/list-parts";
+import { NAME_LINE } from "@/components/name-line";
 import { OpeningPicks } from "@/components/opening-picks";
 import { PageHeader } from "@/components/page-header";
 import { PageViewed } from "@/components/question-page-tracking";
@@ -128,7 +128,7 @@ export default async function VoteListRoute({ params }: Props) {
         </PageHeader>
 
         <main className="space-y-12">
-          <GameTables list={list.list} showsRecommended underlinesNames />
+          <GameTables list={list.list} showsRecommended />
           <p>
             <Link href={finderAddress(page)} prefetch={false} className={LINK_STYLE}>
               {page.finder.text}
@@ -173,7 +173,7 @@ export default async function VoteListRoute({ params }: Props) {
           </nav>
         </main>
 
-        <SeoFooter linksOwnLists />
+        <SeoFooter />
       </div>
     </div>
   );

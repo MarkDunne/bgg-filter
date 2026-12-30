@@ -190,7 +190,7 @@ const QUESTION_TEXTS: Omit<QuestionPage, "picks">[] = [
       },
       {
         heading: "Will others play too?",
-        text: "The “Players” column shows how many each game seats. If you aren’t sure how often you’ll play alone, one that seats more is the safer buy, and “Voted best with” shows the number it suits most.",
+        text: "The “Players” column shows how many each game seats. If you aren’t sure how often you’ll play alone, one that seats more is the safer buy, and “Votes: best with” shows the number it suits most.",
       },
     ],
     questions: [

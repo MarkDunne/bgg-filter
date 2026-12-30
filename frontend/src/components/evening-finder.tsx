@@ -60,6 +60,7 @@ import { FOLD_SCRIPT, rememberOpen, startsOnGames } from "@/lib/start-on-games";
 import { cn } from "@/lib/utils";
 import { ButtonText, ChangingText } from "./changing-text";
 import { JumpLink } from "./jump-link";
+import { SEE_GAME_STYLE, SeeGameText } from "./see-game-link";
 
 const GAMES = FINDER_GAMES as FinderGame[];
 
@@ -88,6 +89,25 @@ interface EveningFinderProps {
   /** Asks fewer questions and shows only the three games, for a page with a list of its own. */
   short?: ShortFinder;
 }
+
+/** Reports that someone follows a link from a game. `isCardButton` as in `BggLink`. */
+type OnSource = (game: FinderGame, url: string, clickType: ClickType, isCardButton?: true) => void;
+
+declare global {
+  interface Window {
+    /** There until the finder works. */
+    markEarlyTap?: (event: MouseEvent) => void;
+  }
+}
+
+/**
+ * Remembers a tap on "Surprise me again" from before the finder works, and shows it. Goes after
+ * FOLD_SCRIPT. React keeps such a tap from everything but the window. If the tap itself makes React
+ * start the finder, React also handles it, so the mark waits to see whether it's still needed.
+ */
+const EARLY_TAP_SCRIPT = `;window.markEarlyTap=e=>{const b=e.target.closest("[data-early]");if(b)setTimeout(()=>{if(window.markEarlyTap)b.dataset.early="tapped"})};addEventListener("click",e=>window.markEarlyTap?.(e),true)`;
+
+const stopMarkingEarlyTaps = () => delete window.markEarlyTap;
 
 const NOTHING: Answers = {};
 
@@ -216,7 +236,7 @@ export function EveningFinder({
   };
 
   // On a slow connection people answer before the scripts have arrived. The browser marks those
-  // answers by itself, but React doesn't hear of them, and would wipe them at the next one. A layout
+  // answers by itself, and EARLY_TAP_SCRIPT the button for another surprise, but React doesn't hear of them, and would wipe them at the next one. A layout
   // effect takes them over in the same step in which the page starts to work, so that no tap can come
   // in between. An answer that React marked isn't early: on a move from the home page's "?players=4",
   // it draws that 4 here for a moment.
@@ -225,6 +245,13 @@ export function EveningFinder({
     const early = [...(formRef.current?.querySelectorAll<HTMLInputElement>("input:checked") ?? [])]
       .map((input) => ({ question: input.name as QuestionId, answer: input.value }))
       .filter(({ question, answer }) => ![known[question], answers[question]].includes(answer));
+    stopMarkingEarlyTaps();
+    const again = resultsRef.current?.querySelector<HTMLElement>("[data-early=tapped]");
+    if (again) again.dataset.early = "";
+    // A new answer to the same question is what they see marked, so it goes before the button
+    if (again && !early.some(({ question }) => question === "evening")) {
+      early.push({ question: "evening", answer: "any" });
+    }
     if (early.length === 0) return;
     const next = early.reduce((all, { question, answer }) => withAnswer(all, question, answer), known);
     update(next);
@@ -301,7 +328,7 @@ export function EveningFinder({
     });
 
   // `is_game_page` tells going on to a game from looking up a fact about it. A/B tests count the first.
-  const handleSource = (game: FinderGame, url: string, clickType: ClickType) =>
+  const handleSource: OnSource = (game, url, clickType, isCardButton) =>
     track(
       "external_link_clicked",
       {
@@ -311,6 +338,7 @@ export function EveningFinder({
         link_host: new URL(url).hostname,
         is_game_page: url === gamePage(game)?.url,
         click_type: clickType,
+        is_card_button: isCardButton,
       },
       SEND_NOW
     );
@@ -352,7 +380,10 @@ export function EveningFinder({
     <div className="group/finder" data-folded={isFolded ? "" : undefined} suppressHydrationWarning>
       {served !== "" && (
         // Suppressed too: the function's text differs between the server's code and the browser's
-        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: FOLD_SCRIPT }} />
+        <script
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: FOLD_SCRIPT + EARLY_TAP_SCRIPT }}
+        />
       )}
       <form
         ref={formRef}
@@ -388,7 +419,7 @@ export function EveningFinder({
               options={options}
               chosen={answers[id]}
               onChoose={handleAnswer}
-              layout={LAYOUTS[id] ?? "grid grid-cols-5"}
+              layout={LAYOUTS[id] ?? FIVE_A_LINE}
             />
           ))}
         </div>
@@ -412,7 +443,7 @@ export function EveningFinder({
                     options={options}
                     chosen={answers[id]}
                     onChoose={handleAnswer}
-                    layout="grid grid-cols-5"
+                    layout={FIVE_A_LINE}
                   />
                 ))}
               </div>
@@ -440,8 +471,8 @@ export function EveningFinder({
         aria-labelledby={`${location}-results`}
         className="scroll-mt-4 pt-7 group-data-folded/finder:pt-0"
       >
-        <div className="flex items-start justify-between gap-4">
-          <div aria-live="polite">
+        <div className="flex flex-wrap items-start justify-between gap-x-4">
+          <div aria-live="polite" className="w-min min-w-0 grow">
             <h2
               ref={headingRef}
               tabIndex={-1}
@@ -522,8 +553,10 @@ export function EveningFinder({
         {isSurprise && (
           <button
             type="button"
+            data-early=""
+            suppressHydrationWarning // EARLY_TAP_SCRIPT may have changed it
             onClick={() => handleAnswer("evening", "any")}
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/20 bg-card px-4 text-sm font-semibold hover:border-primary hover:text-primary"
+            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/20 bg-card px-4 text-sm font-semibold hover:border-primary hover:text-primary data-[early=tapped]:border-primary data-[early=tapped]:text-primary"
           >
             <Dices className="size-4" aria-hidden="true" />
             Surprise me again
@@ -753,9 +786,10 @@ function Swaps({ swaps, onSwap }: SwapsProps) {
 }
 
 const LAYOUTS: Partial<Record<QuestionId, string>> = {
-  evening: "grid grid-cols-2 min-[360px]:grid-cols-3",
-  depth: "grid grid-cols-3",
+  evening: "*:basis-[45%] min-[360px]:*:basis-[30%]",
+  depth: "*:basis-[30%]",
 };
+const FIVE_A_LINE = "*:basis-[17%]";
 
 interface ChoicesProps {
   id: QuestionId;
@@ -763,6 +797,7 @@ interface ChoicesProps {
   options: { value: string; label: string }[];
   chosen: string | undefined;
   onChoose: (question: QuestionId, answer: string) => void;
+  /** How wide an answer is at least, before those on a line share what is left of it. */
   layout: string;
 }
 
@@ -770,7 +805,8 @@ function Choices({ id, text, options, chosen, onChoose, layout }: ChoicesProps) 
   return (
     <fieldset className="min-w-0">
       <legend className="mb-2 font-display text-lg font-semibold leading-tight">{text}</legend>
-      <div className={cn("gap-1.5", layout)}>
+      {/* With very large text, a longer answer takes more room, and fewer stand on a line */}
+      <div className={cn("flex flex-wrap gap-1.5 *:grow", layout)}>
         {options.map(({ value, label }) => (
           <label key={value} className="relative cursor-pointer">
             <input
@@ -800,7 +836,7 @@ interface PickCardProps {
   onUndo: (name: string) => void;
   onPutAside: (why: PutAside["why"]) => void;
   onOpen: () => void;
-  onSource: (game: FinderGame, url: string, clickType: ClickType) => void;
+  onSource: OnSource;
 }
 
 function PickCard(props: PickCardProps) {
@@ -845,9 +881,9 @@ function PickCard(props: PickCardProps) {
           </button>
         </div>
       )}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <EveningTile evening={evening} className="size-12" />
-        <div className="min-w-0">
+        <div className="w-min min-w-0 grow">
           <ChangingText as="p" className="text-xs font-medium text-muted-foreground">
             {`${EVENINGS[evening].label} · ${depth}`}
           </ChangingText>
@@ -855,7 +891,7 @@ function PickCard(props: PickCardProps) {
             translate="no"
             tabIndex={-1}
             data-takes-focus={replaced ? undefined : true}
-            className="scroll-mt-20 font-display text-xl font-bold leading-tight outline-none"
+            className="scroll-mt-20 break-words font-display text-xl font-bold leading-tight outline-none"
           >
             {isShort ? <GameName game={game} onSource={onSource} /> : game.name}
           </h3>
@@ -875,6 +911,7 @@ function PickCard(props: PickCardProps) {
       <Opener
         label="More about this game"
         name={game.name}
+        beside={isShort && <SeeGameButton game={game} onSource={onSource} />}
         onOpen={onOpen}
         className="mt-1 pt-1 text-sm font-medium text-primary"
       >
@@ -888,8 +925,8 @@ function PickCard(props: PickCardProps) {
 
 /**
  * A game's name above a list. As in that list, it's a link in a wide window only, and phones have
- * the link one tap further. An A/B test compares the two, so the same number of clicks has to lead
- * to a game from both.
+ * `SeeGameButton`. An A/B test compares the two, so the same number of clicks has to lead to a game
+ * from both.
  */
 function GameName({ game, onSource }: Pick<GameFactsProps, "onSource"> & { game: FinderGame }) {
   const page = gamePage(game);
@@ -908,6 +945,25 @@ function GameName({ game, onSource }: Pick<GameFactsProps, "onSource"> & { game:
         {game.name}
       </a>
     </>
+  );
+}
+
+function SeeGameButton({ game, onSource }: Pick<GameFactsProps, "onSource"> & { game: FinderGame }) {
+  const page = gamePage(game);
+  if (!page) return null;
+  const text = page.url === game.rulebook ? "See its rulebook" : "See this game";
+  return (
+    <a
+      href={page.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      {...onFollow((clickType) => onSource(game, page.url, clickType, true))}
+      className={cn(SEE_GAME_STYLE, "mt-2 sm:hidden")}
+    >
+      <SeeGameText gameName={game.name}>
+        {page.language ? `${text} (in ${page.language})` : text}
+      </SeeGameText>
+    </a>
   );
 }
 
@@ -981,36 +1037,49 @@ interface OpenerProps {
   label: ReactNode;
   /** Read out after the label, when the label alone doesn't say which game. */
   name?: string;
+  /** Stands before the button, on the same line if there is room. */
+  beside?: ReactNode;
   onOpen: () => void;
   className?: string;
   children: ReactNode;
 }
 
-function Opener({ label, name, onOpen, className, children }: OpenerProps) {
+function Opener({ label, name, beside, onOpen, className, children }: OpenerProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const button = (
+    <button
+      type="button"
+      aria-expanded={isOpen}
+      onClick={() => {
+        if (!isOpen) onOpen();
+        setIsOpen(!isOpen);
+      }}
+      className={cn(
+        "flex min-h-11 w-full items-center justify-between gap-3 text-left hover:text-primary",
+        beside && "w-auto grow",
+        className
+      )}
+    >
+      <span className="min-w-0 grow">
+        {label}
+        {name && <span className="sr-only">: {name}</span>}
+      </span>
+      <ChevronDown
+        className={cn("size-4 shrink-0 transition-transform", isOpen && "rotate-180")}
+        aria-hidden="true"
+      />
+    </button>
+  );
   return (
     <div>
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        onClick={() => {
-          if (!isOpen) onOpen();
-          setIsOpen(!isOpen);
-        }}
-        className={cn(
-          "flex min-h-11 w-full items-center justify-between gap-3 text-left hover:text-primary",
-          className
-        )}
-      >
-        <span className="min-w-0 grow">
-          {label}
-          {name && <span className="sr-only">: {name}</span>}
-        </span>
-        <ChevronDown
-          className={cn("size-4 shrink-0 transition-transform", isOpen && "rotate-180")}
-          aria-hidden="true"
-        />
-      </button>
+      {beside ? (
+        <div className="flex flex-wrap items-center gap-x-4">
+          {beside}
+          {button}
+        </div>
+      ) : (
+        button
+      )}
       {isOpen && children}
     </div>
   );
@@ -1020,7 +1089,7 @@ interface GameFactsProps {
   match: Match;
   /** Names the sources without linking to them, and has one link, to the game's page. */
   hasOneLink?: boolean;
-  onSource: (game: FinderGame, url: string, clickType: ClickType) => void;
+  onSource: OnSource;
 }
 
 function GameFacts({ match, hasOneLink = false, onSource }: GameFactsProps) {
@@ -1096,7 +1165,7 @@ interface GameListProps {
   matches: Match[];
   firstPosition: number;
   onOpen: (match: Match, position: number) => void;
-  onSource: (game: FinderGame, url: string, clickType: ClickType) => void;
+  onSource: OnSource;
 }
 
 function GameList({ title, note, matches, firstPosition, onOpen, onSource }: GameListProps) {

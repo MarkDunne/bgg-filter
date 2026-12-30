@@ -223,11 +223,13 @@ test("games that only have the label are left out", () => {
 
 test("the link to a mechanic's own page shows the games of the table and more, and a second mechanic narrows it", () => {
   const withPath = VOTE_LIST_PAGES.filter(({ finder }) => finder.path);
-  assert.equal(withPath.length, 2);
+  assert.equal(withPath.length, 3);
   for (const page of withPath) {
     const { path, filters } = page.finder;
-    assert.equal(path, `/mechanic/${slugify(page.about!.name)}`);
-    assert.deepEqual(filters.mechanics, [page.about!.name]);
+    const [name, ...others] = filters.mechanics!;
+    assert.equal(path, `/mechanic/${slugify(name)}`);
+    assert.deepEqual(others, []);
+    if (page.about) assert.equal(name, page.about.name);
     const defaults = { ...createDefaultFilters([0, 10]), paretoFilter: "all" as const, mechanics: filters.mechanics! };
     const open = { ...defaults, ...filters };
     const find = (chosen: typeof open) =>

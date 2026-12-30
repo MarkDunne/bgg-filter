@@ -72,7 +72,7 @@ An address can hold the answers, such as `?players=2&time=120&depth=deep`, and t
 
 Whoever opens such an address starts on the three games. The questions are folded away behind "Change", next to the answers in words (`src/lib/start-on-games.ts`). A small script folds them before the page is drawn, so nothing jumps, and the served text stays the same for readers without scripts. They stay open for someone who answered them on the page and reloads or comes back, and after a click on another of our pages, because those links promise the questions. One of them is "answer more questions" in the A/B test, so the test's visitors see no difference. Where the games come first, `finder_results_shown` needs no scrolling any more, so it is sent for more of these visits than before.
 
-On a slow connection people answer before the scripts have arrived. The browser marks those answers by itself, and the finder takes them over once it runs (`takeEarlyAnswers`).
+On a slow connection people answer before the scripts have arrived. The browser marks those answers by itself, and the finder takes them over once it runs (`takeEarlyAnswers`). A small script in the served page does the same for "Surprise me again" (`EARLY_TAP_SCRIPT`).
 
 `node --test "src/**/*.test.ts"` tries every combination of answers.
 
@@ -104,8 +104,8 @@ The pages under `/lists/` each join two or four players with one more limit: how
 - Add one only for words that people really search for. The tests ask for at least 8 games, and let a page share at most five of its first ten with the first ten of any other page.
 - BoardGameGeek's labels are generous. `NOT_ABOUT_DECK_BUILDING` and `NOT_ABOUT_AREA_CONTROL` leave out games that have the label, but are about something else. Look through the table after a data update, and add what doesn't belong there.
 - The texts name no game and give no number that isn't worked out, and nothing in them is written from BoardGameGeek's descriptions or ratings. Where a text says something about the whole list, a test holds the list to it.
-- **A few older pages lead to each list.** `linkedFrom` names those with the finder on them, which show the link under their opening (`SeeAlso`), at most two each. Those in `question-pages.ts` have it in their `related`. Choose pages whose readers would want the list, such as card games for the quick ones. The pages in `SHORT_FINDERS` can't have such links while the A/B test `three-questions` runs, and `SeoFooter` can't either, because it stands on them too. Once the test has ended, link to the lists from the pages for two and four players.
-- The link behind a list about a mechanic goes to that mechanic's own page (`finder.path`), where a second mechanic narrows the list. The co-ops get theirs when the A/B test ends, because that page is in it.
+- **A few older pages lead to each list.** `linkedFrom` names those with the finder on them, which show the link under their opening (`SeeAlso`), at most two each. Those in `question-pages.ts` have it in their `related`. Choose pages whose readers would want the list, such as card games for the quick ones. The pages in `SHORT_FINDERS` can't have such links while the A/B test `three-questions` runs, because they would stand above the games. The pages for two and four players name all the lists for their number at their foot (`SeoFooter`).
+- The link behind a list about a mechanic goes to that mechanic's own page (`finder.path`), where a second mechanic narrows the list. The page of co-ops is in the A/B test, but a visit through a link with filters isn't.
 - They are under `/lists/` and not `/best/`, so that the queries that count arrivals can tell them from the older pages. `page_viewed` has `page` "lists_<slug>" and `page_type` "lists".
 
 ## Dates in the sitemap
@@ -148,19 +148,17 @@ Good to know:
 - **Count people from their first `$pageview` with `$feature/<key>` on a page with the test**, not from `experiment_viewed`. While a test runs, every event has that property. Visitors who leave before the test version appears never send `experiment_viewed`, so counting from there would hide them and favour the test version.
 - `experiment_viewed` says who really saw a version, with `experiment` and `variant`. PostHog's own Experiments page starts from an event like it, so its numbers aren't ours.
 - Clicks are only comparable if both versions ask the same number of them. `is_game_page` on `external_link_clicked` is false for the finder's links that only back up a fact, and those don't count as going on to a game.
-- Don't change a test while it runs. Give the changed test a new key.
+- Don't change a test while it runs. Give the changed test a new key. A repair that reaches both versions at the same moment, and helps both alike, leaves the test fair. If it changes how many people go on to a game, the count starts again on the day it goes live.
 
 ### three-questions
 
 The finder above the list, against only the list, on the pages in `SHORT_FINDERS` (`src/lib/evening-finder.ts`): home, players, complexity, cooperative and solo. It asks three questions, and none that the page has already answered. Pages about a theme or another mechanic aren't in it, because the finder can't ask about those. A visit through a link with filters or a shared list isn't either.
 
-Each of its games has one link to the game's own page, as many clicks away as in the list: on the name in a wide window, and inside the opened game on a phone. Keep it that way, or the count isn't fair.
+Each of its games leads to the game's own page, as many clicks away as in the list: on the name in a wide window, and on a phone with the button "See this game" on the card, or with the link inside the opened card. Keep it that way, or the count isn't fair. Both cards take the button from `see-game-link.tsx`. Its clicks are counted like those on the link inside, and have `is_card_button`.
 
 On `external_link_clicked`, a click on one of the three games has `finder_location` "home" or "list_page". On the finder's own page it is "finder_page", and in the list there is none. The pages under `/board-games/` send none either, with `link_location` "own_list", and the counting query leaves them out. The counting query holds these pages and the filters in `HAS_FILTERS` by name, so change it with them.
 
-The test counts taps on the names in the tables below its finder. So only the lists under `/lists/` underline them (`underlinesNames` in `list-parts.tsx`), and the other pages follow when the test ends.
-
-Until the test ends, its pages don't get the links to our own lists and the finder that the other list pages have at their foot (`linksOwnLists` in `landing-page.tsx`). Clicks on those send `own_list_link_clicked` and `finder_link_clicked` with `link_location` "list_foot", which no counting query takes for going on to a game.
+Until the test ends, the links to our own lists at the foot of its pages come without the one to the finder (`linksFinder` in `seo-footer.tsx`), because the finder is what the test is about. Clicks on the links at the foot of any page send `own_list_link_clicked` and `finder_link_clicked` with `link_location` "list_foot", which no counting query takes for going on to a game. Those to the lists under `/lists/` send nothing of ours, as elsewhere.
 
 ## The About page
 
@@ -220,7 +218,7 @@ The playing time has to be for the same game as the words. Both games called The
 
 `who` gives a playful rule in our own words, as short as it can be said without changing it. It goes on after "Whoever". Put the rulebook's words in quotation marks only where they are exactly the same. The playful ones stand first in the file, the best at the top, and the page keeps that order.
 
-The page works out its main numbers, and `src/lib/first-players.test.ts` fails if what it says about them stops being true. In "How this was counted", the numbers of the checks, of the books that also allow chance and of the 62 better-known games are typed in, so change them by hand when a game is added. The pages of the running A/B test don't link here until it ends (`linksOwnLists`).
+The page works out its main numbers, and `src/lib/first-players.test.ts` fails if what it says about them stops being true. In "How this was counted", the numbers of the checks, of the books that also allow chance and of the 62 better-known games are typed in, so change them by hand when a game is added.
 
 ## What ChatGPT opens
 

@@ -14,6 +14,7 @@ import {
   type Evening,
   type FinderGame,
   type Match,
+  type QuestionId,
 } from "./evening-finder.ts";
 
 export const OWN_LISTS_PATH = "/board-games";
@@ -57,8 +58,10 @@ export interface OwnListPage {
   title: string;
   h1: string;
   description: string;
-  /** What the link to the finder has filled in. The three games to start with suit these. */
+  /** The three games to start with suit these, and the link to the finder has them filled in. */
   answers: Answers;
+  /** The one of them that the link to the finder leaves for the visitor to answer. */
+  leavesOpen?: QuestionId;
   /** Games that suit any of these belong on the page, those of the first table first. Without it, `answers`. */
   tables?: Answers[];
   /** What the question asks beyond what the finder can. */
@@ -569,6 +572,8 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     description:
       "Heavy strategy games that don’t eat the whole evening. See with how many players each one stays within two hours by the publisher’s time, and what makes it deep.",
     answers: { time: "120", depth: "deep", players: "4" },
+    // Its link asks how many you are
+    leavesOpen: "players",
     tables: DEEP_TABLES,
     // A campaign isn't finished in one evening
     keep: ({ tags }) => !tags.includes("campaign"),

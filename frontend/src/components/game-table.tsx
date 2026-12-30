@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { formatYear } from "@/lib/games";
 import { TRACKED_DEPTHS } from "@/hooks/use-list-tracking";
 import { SaveButton } from "./save-button";
+import { SEE_GAME_STYLE, SeeGameText } from "./see-game-link";
 import { BggLink } from "./tracked-links";
 
 const MAX_DESCRIPTION_LENGTH = 420;
@@ -59,20 +60,20 @@ interface GameTableProps {
 function GoldilocksBadge({ score }: { score: number }) {
   if (score === 1) {
     return (
-      <ChangingText className="inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-semibold px-2 py-0.5 tabular-nums">
+      <ChangingText className="inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[0.6875rem] font-semibold px-2 py-0.5 tabular-nums">
         #1
       </ChangingText>
     );
   }
   if (score <= 3) {
     return (
-      <ChangingText className="inline-flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[11px] font-semibold px-2 py-0.5 tabular-nums">
+      <ChangingText className="inline-flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[0.6875rem] font-semibold px-2 py-0.5 tabular-nums">
         {`#${score}`}
       </ChangingText>
     );
   }
   return (
-    <ChangingText className="inline-flex items-center justify-center rounded-full bg-muted text-muted-foreground text-[11px] font-medium px-2 py-0.5 tabular-nums">
+    <ChangingText className="inline-flex items-center justify-center rounded-full bg-muted text-muted-foreground text-[0.6875rem] font-medium px-2 py-0.5 tabular-nums">
       {`${score}`}
     </ChangingText>
   );
@@ -119,19 +120,23 @@ function MobileGameCard({
   onFindSimilar: () => void;
 }) {
   const ChevronIcon = isExpanded ? ChevronUp : ChevronDown;
+  const bestWith =
+    game.bestwith.length > 0 &&
+    `Best with ${game.bestwith.join(", ")} ${game.bestwith.join() === "1" ? "player" : "players"}`;
 
+  // With very large text a picture, name or badge takes a line of its own instead of breaking words
   return (
     <div
       data-depth={depthMark(position)}
       className="rounded-xl border bg-card shadow-2xs overflow-hidden"
     >
-      <div className="relative p-3.5 pb-0.5">
-        {/* Its ::after makes the whole of this part open the game, except where the save button is */}
+      <div className="relative p-3.5 pb-1.5">
+        {/* Its ::after makes the whole of this part open the card, except the two buttons below */}
         <button
           type="button"
           aria-expanded={isExpanded}
           onClick={onClick}
-          className="w-full text-left flex gap-3 items-start after:absolute after:inset-0"
+          className="w-full text-left flex flex-wrap gap-3 items-start after:absolute after:inset-0"
         >
           {game.thumbnail && (
             <img
@@ -141,16 +146,18 @@ function MobileGameCard({
               className="w-14 h-14 rounded-lg object-cover shrink-0 bg-muted"
             />
           )}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
+          <div className="w-min min-w-0 grow">
+            <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+              <div className="w-min min-w-0 grow">
                 <h3
                   translate="no"
                   className="font-semibold text-sm leading-snug text-foreground break-words"
                 >
                   {game.name}
                 </h3>
-                <p className="text-xs text-muted-foreground">{formatYear(game.yearpublished)}</p>
+                <p className="text-xs text-muted-foreground">
+                  {[formatYear(game.yearpublished), bestWith].filter(Boolean).join(" · ")}
+                </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="sr-only">Goldilocks Score </span>
@@ -160,7 +167,7 @@ function MobileGameCard({
             </div>
 
             {/* The dots also keep the facts apart for readers that see only the text */}
-            <p className="text-xs mt-2 leading-[18px] text-muted-foreground">
+            <p className="text-xs mt-2 leading-[1.125rem] text-muted-foreground">
               <span className="whitespace-nowrap">
                 Rating{" "}
                 <strong className="font-mono text-foreground tabular-nums">
@@ -184,22 +191,21 @@ function MobileGameCard({
           </div>
         </button>
 
-        <div
-          className={cn(
-            "-mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted-foreground",
-            // Beside the picture only where "Best with 4 players" then fits on one line
-            game.thumbnail && "min-[391px]:pl-[4.25rem]"
-          )}
-        >
-          {game.bestwith.length > 0 && (
-            // Beside the button in two lines rather than above it
-            <p className="grow basis-20">{`Best with ${game.bestwith.join(", ")} ${game.bestwith.join() === "1" ? "player" : "players"}`}</p>
-          )}
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
+          <BggLink
+            game={game}
+            location="mobile_card"
+            position={position}
+            isCardButton
+            className={SEE_GAME_STYLE}
+          >
+            <SeeGameText gameName={game.name} />
+          </BggLink>
           <SaveButton
             gameName={game.name}
             isSaved={isShortlisted}
             onToggle={onToggleShortlist}
-            className="relative -mr-2 ml-auto min-h-10 px-2"
+            className="relative -mr-2 ml-auto min-h-10 max-w-max shrink grow basis-28 px-2 text-left whitespace-normal"
           />
         </div>
       </div>

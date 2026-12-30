@@ -66,7 +66,7 @@
   },
   {
     "event_name": "external_link_clicked",
-    "description": "User follows a link to BoardGameGeek, with the left or middle button (conversion event)",
+    "description": "User follows a link to BoardGameGeek, with the left or middle button (conversion event; is_card_button: true on the button of a phone's card, where the link inside the opened card has none)",
     "file_path": "src/components/tracked-links.tsx"
   },
   {
@@ -121,7 +121,7 @@
   },
   {
     "event_name": "external_link_clicked",
-    "description": "User follows a link to where a game's facts came from in the evening finder, with the left or middle button (properties: game_name, link_location \"finder\", link_host, click_type, and is_game_page: false for a link that only backs up a fact)",
+    "description": "User follows a link to where a game's facts came from in the evening finder, with the left or middle button (properties: game_name, link_location \"finder\", link_host, click_type, is_game_page: false for a link that only backs up a fact, and is_card_button: true on the button of a phone's card)",
     "file_path": "src/components/evening-finder.tsx"
   },
   {

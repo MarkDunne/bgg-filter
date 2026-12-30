@@ -4,6 +4,7 @@ import { slugify } from "@/lib/slugify";
 import type { GameGroup, GameList, ListedGame } from "@/lib/game-lists";
 import type { ListGuide, QuestionPage } from "@/lib/question-pages";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { NAME_LINE } from "./name-line";
 import { BggLink } from "./tracked-links";
 
 /* What the pages with a question and the pages with the finder on them have in common. */
@@ -13,8 +14,8 @@ const TRAITS_SHOWN = 4;
 
 export const LINK_STYLE = "font-medium text-primary underline underline-offset-2 hover:no-underline";
 
-/** Shows on a phone, where nothing hovers, that a game's name is a link. */
-export const NAME_LINE = "underline decoration-primary/75 underline-offset-2 hover:decoration-primary";
+/** Browsers translate it word by word, so it's worded to survive that: "Voted best with" didn't in German. */
+const BEST_WITH = "Votes: best with";
 
 /** [1, 2, 3, 5] becomes "1–3, 5". */
 export function formatCounts(counts: number[]): string {
@@ -58,13 +59,11 @@ function GameRow({
   position,
   comparedWith,
   showsRecommended,
-  underlinesNames,
 }: {
   listed: ListedGame;
   position?: number;
   comparedWith: ComparedWith;
   showsRecommended: boolean;
-  underlinesNames: boolean;
 }) {
   const { game, isBestForWeight, likeness } = listed;
   return (
@@ -82,10 +81,7 @@ function GameRow({
           location="list"
           position={position}
           translate="no"
-          className={cn(
-            "font-medium text-foreground hover:text-primary",
-            underlinesNames ? NAME_LINE : "hover:underline"
-          )}
+          className={cn("font-medium text-foreground hover:text-primary", NAME_LINE)}
         >
           {game.name}
         </BggLink>{" "}
@@ -111,7 +107,7 @@ function GameRow({
           ? game.min_players
           : `${game.min_players}–${game.max_players}`}
       </Figure>
-      <Figure label="Voted best with" className={showsRecommended ? undefined : "col-span-2"}>
+      <Figure label={BEST_WITH} className={showsRecommended ? undefined : "col-span-2"}>
         {formatCounts(game.bestwith) || "no clear winner"}
       </Figure>
       {showsRecommended && (
@@ -137,13 +133,11 @@ function GroupTable({
   positions,
   comparedWith,
   showsRecommended,
-  underlinesNames,
 }: {
   group: GameGroup;
   positions: Map<number, number>;
   comparedWith: ComparedWith;
   showsRecommended: boolean;
-  underlinesNames: boolean;
 }) {
   const columns = [
     { label: "Game", width: comparedWith ? "sm:w-[25%]" : "sm:w-[40%]" },
@@ -152,7 +146,7 @@ function GroupTable({
     { label: "Time", width: "sm:w-[10%]" },
     { label: "Players", width: "sm:w-[8%]" },
     {
-      label: "Voted best with",
+      label: BEST_WITH,
       width: comparedWith ? "sm:w-[9%]" : showsRecommended ? "sm:w-[10%]" : "sm:w-[21%]",
     },
     ...(showsRecommended ? [{ label: "Also good with", width: "sm:w-[11%]" }] : []),
@@ -191,7 +185,6 @@ function GroupTable({
                 position={positions.get(listed.game.id)}
                 comparedWith={comparedWith}
                 showsRecommended={showsRecommended}
-                underlinesNames={underlinesNames}
               />
             ))}
           </tbody>
@@ -210,7 +203,6 @@ export function GameTables({
   note,
   comparedWith,
   showsRecommended = false,
-  underlinesNames = false,
 }: {
   list: GameList;
   /** Shown under the first heading. */
@@ -218,8 +210,6 @@ export function GameTables({
   comparedWith?: ComparedWith;
   /** Adds the numbers of players that voters recommend besides the best ones. */
   showsRecommended?: boolean;
-  /** Not yet on the pages of the A/B test three-questions, which counts taps on these names. */
-  underlinesNames?: boolean;
 }) {
   const positions = new Map(gamesOf(list).map(({ game }, index) => [game.id, index + 1]));
   return list.sections.map((section, index) => (
@@ -237,7 +227,6 @@ export function GameTables({
           positions={positions}
           comparedWith={comparedWith}
           showsRecommended={showsRecommended}
-          underlinesNames={underlinesNames}
         />
       ))}
     </section>

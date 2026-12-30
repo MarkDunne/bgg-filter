@@ -79,7 +79,7 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
         },
         {
           heading: "Will it always be three?",
-          text: "The “Voted best with” column shows which games also suit two or four. They’re the safer buy if your group changes.",
+          text: "The “Votes: best with” column shows which games also suit two or four. They’re the safer buy if your group changes.",
         },
         {
           heading: "Pick a weight that everyone likes",
@@ -162,7 +162,7 @@ export const GUIDED_PAGES: Record<string, GuidedPage> = {
       advice: [
         {
           heading: "Match it to your number",
-          text: "Co-ops change a lot with the size of the group. Check “Voted best with” before you choose. There’s a separate page of co-ops for two, linked at the top.",
+          text: "Co-ops change a lot with the size of the group. Check “Votes: best with” before you choose. There’s a separate page of co-ops for two, linked at the top.",
         },
         {
           heading: "One bossy player can spoil it",
