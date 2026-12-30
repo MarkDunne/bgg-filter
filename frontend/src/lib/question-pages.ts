@@ -105,6 +105,11 @@ const QUESTION_TEXTS: Omit<QuestionPage, "picks">[] = [
     ],
     related: [
       { path: "/best/co-op-games-for-2-players", text: "Best co-op board games for 2 players" },
+      {
+        path: "/lists/medium-weight-board-games-for-2-players",
+        text: "Best medium-weight board games for 2 players",
+      },
+      { path: "/lists/heavy-board-games-for-2-players", text: "Best heavy board games for 2 players" },
       { path: "/players/2-players", text: "All two-player games" },
       { path: "/mechanic/worker-placement", text: "All worker placement games" },
     ],
@@ -154,6 +159,7 @@ const QUESTION_TEXTS: Omit<QuestionPage, "picks">[] = [
         path: "/best/worker-placement-games-for-2-players",
         text: "Best worker placement games for 2 players",
       },
+      { path: "/lists/co-op-board-games-for-4-players", text: "Best co-op board games for 4 players" },
       { path: "/mechanic/cooperative-game", text: "All cooperative games" },
       { path: "/players/2-players", text: "All two-player games" },
     ],
@@ -234,6 +240,7 @@ const QUESTION_TEXTS: Omit<QuestionPage, "picks">[] = [
       },
     ],
     related: [
+      { path: "/lists/heavy-board-games-for-2-players", text: "Best heavy board games for 2 players" },
       { path: "/category/animals", text: "All animal games" },
       { path: "/mechanic/tile-placement", text: "All tile placement games" },
     ],

@@ -100,6 +100,12 @@ export interface VoteListPage {
   /** Which games count as `what`, for "How is this list made?". */
   rule: string;
   finder: { text: string; filters: Partial<Filters> };
+  /**
+   * Older pages with the finder on them that name this list under their opening. Choose those whose
+   * readers would want it, and none that is in SHORT_FINDERS while its A/B test runs. The pages in
+   * question-pages.ts have their own `related`.
+   */
+  linkedFrom: string[];
   /** Slugs of other lists here. */
   related: string[];
   /** Pages elsewhere on the site. */
@@ -251,6 +257,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     ],
     rule: "Heavy means a complexity of 3.5 or more, as BoardGameGeek’s users rate it. A game without a playing time isn’t in the tables.",
     finder: { text: "See all the heavy games for two in the finder", filters: { ...forTwo, complexityRange: [3.5, 5] } },
+    linkedFrom: [],
     related: ["medium-weight-board-games-for-2-players", "long-board-games-for-2-players", "heavy-board-games-for-4-players"],
     wider: [
       { path: "/players/2-players", text: "All two-player games" },
@@ -291,6 +298,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     ],
     rule: "Medium means a complexity from 2.75 to under 3.5, as BoardGameGeek’s users rate it. A game without a playing time isn’t in the tables.",
     finder: { text: "See all the medium games for two in the finder", filters: { ...forTwo, complexityRange: [2.75, 3.5] } },
+    linkedFrom: [],
     related: ["heavy-board-games-for-2-players", "deck-building-games-for-2-players", "quick-board-games-for-2-players"],
     wider: [
       { path: "/players/2-players", text: "All two-player games" },
@@ -330,6 +338,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     ],
     rule: "Quick means that BoardGameGeek gives a playing time of 30 minutes or less.",
     finder: { text: "See all the quick games for two in the finder", filters: { ...forTwo, maxPlayTime: 30 } },
+    linkedFrom: ["/category/card-game"],
     related: ["abstract-strategy-games-for-2-players", "medium-weight-board-games-for-2-players", "quick-board-games-for-4-players"],
     wider: [
       { path: "/players/2-players", text: "All two-player games" },
@@ -366,6 +375,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     ],
     rule: "Long means that BoardGameGeek gives a playing time of three hours or more. Where it gives a range, we take the longest, so two people may be done sooner.",
     finder: { text: "See all the games for two in the finder", filters: forTwo },
+    linkedFrom: ["/category/wargame"],
     related: ["heavy-board-games-for-2-players", "deck-building-games-for-2-players"],
     wider: [
       { path: "/players/2-players", text: "All two-player games" },
@@ -407,6 +417,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
       text: "See more games like these in the finder",
       filters: { ...forTwo, mechanics: ["Deck, Bag, and Pool Building"] },
     },
+    linkedFrom: ["/mechanic/deck-bag-and-pool-building"],
     related: ["area-control-games-for-2-players", "quick-board-games-for-2-players", "medium-weight-board-games-for-2-players"],
     wider: [
       { path: "/players/2-players", text: "All two-player games" },
@@ -450,6 +461,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
       text: "See more games like these in the finder",
       filters: { ...forTwo, categories: ["Abstract Strategy"] },
     },
+    linkedFrom: ["/mechanic/tile-placement"],
     related: ["quick-board-games-for-2-players", "area-control-games-for-2-players"],
     wider: [
       { path: "/players/2-players", text: "All two-player games" },
@@ -495,6 +507,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
       text: "See more games like these in the finder",
       filters: { ...forTwo, mechanics: ["Area Majority / Influence"] },
     },
+    linkedFrom: ["/mechanic/area-majority-influence", "/category/wargame"],
     related: ["deck-building-games-for-2-players", "abstract-strategy-games-for-2-players", "long-board-games-for-2-players"],
     wider: [
       { path: "/players/2-players", text: "All two-player games" },
@@ -535,6 +548,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     ],
     rule: "Heavy means a complexity of 3.5 or more, as BoardGameGeek’s users rate it. A game without a playing time isn’t in the tables.",
     finder: { text: "See all the heavy games for four in the finder", filters: { ...forFour, complexityRange: [3.5, 5] } },
+    linkedFrom: ["/category/economic"],
     related: ["heavy-board-games-for-2-players", "co-op-board-games-for-4-players"],
     wider: [
       { path: "/players/4-players", text: "All four-player games" },
@@ -578,6 +592,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
       text: "See all the co-ops for four in the finder",
       filters: { ...forFour, mechanics: ["Cooperative Game"] },
     },
+    linkedFrom: ["/mechanic/scenario-mission-campaign-game"],
     related: ["party-games-for-4-players", "quick-board-games-for-4-players", "heavy-board-games-for-4-players"],
     wider: [
       { path: "/mechanic/cooperative-game", text: "All cooperative games" },
@@ -620,6 +635,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
       text: "See all the party games for four in the finder",
       filters: { ...forFour, bestPlayersOnly: false, categories: ["Party Game"] },
     },
+    linkedFrom: ["/category/deduction"],
     related: ["quick-board-games-for-4-players", "co-op-board-games-for-4-players"],
     wider: [
       { path: "/players/4-players", text: "All four-player games" },
@@ -659,6 +675,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     ],
     rule: "Quick means that BoardGameGeek gives a playing time of 30 minutes or less.",
     finder: { text: "See all the quick games for four in the finder", filters: { ...forFour, maxPlayTime: 30 } },
+    linkedFrom: ["/category/card-game"],
     related: ["party-games-for-4-players", "co-op-board-games-for-4-players", "quick-board-games-for-2-players"],
     wider: [
       { path: "/players/4-players", text: "All four-player games" },
