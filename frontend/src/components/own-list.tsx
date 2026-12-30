@@ -12,6 +12,7 @@ import {
 import type { OwnList, OwnListPage } from "@/lib/own-lists";
 import { slugify } from "@/lib/slugify";
 import { cn } from "@/lib/utils";
+import { FIGURE_GRID, FIGURE_LABEL } from "./figure-grid";
 import { GamePageLink } from "./game-page-link";
 import { NAME_LINE } from "./name-line";
 
@@ -33,7 +34,7 @@ function Figure({ label, className, children }: { label: string; className?: str
   return (
     <td className={cn("block text-sm tabular-nums sm:table-cell sm:px-3 sm:py-3 sm:align-top", className)}>
       {/* A text and not made by CSS, or a browser that translates the page leaves it in English */}
-      <span className="block text-xs text-muted-foreground sm:hidden">{label}</span>{" "}
+      <span className={FIGURE_LABEL}>{label}</span>{" "}
       {children}
     </td>
   );
@@ -70,12 +71,12 @@ function GameRow({ match, page, position }: { match: Match; page: OwnListPage; p
   return (
     <tr
       id={slugify(game.name)}
-      className="grid scroll-mt-4 grid-cols-3 gap-x-3 gap-y-2.5 p-4 sm:table-row sm:p-0"
+      className={cn(FIGURE_GRID, "scroll-mt-4 gap-x-3 gap-y-2.5 p-4 sm:table-row sm:p-0")}
     >
       <th
         scope="row"
         abbr={game.name}
-        className="col-span-3 space-y-1 text-left font-normal sm:table-cell sm:px-4 sm:py-3 sm:align-top"
+        className="col-span-full space-y-1 text-left font-normal sm:table-cell sm:px-4 sm:py-3 sm:align-top"
       >
         {link ? (
           <GamePageLink
@@ -109,7 +110,7 @@ function GameRow({ match, page, position }: { match: Match; page: OwnListPage; p
       <Figure label="Time">{timeText(game)}</Figure>
       <Figure label="Age">{ageText(game).replace(/^age /, "")}</Figure>
       {page.column && (
-        <Figure label={page.column.label} className="col-span-3">
+        <Figure label={page.column.label} className="col-span-full">
           {page.column.text(game)}
         </Figure>
       )}
@@ -125,7 +126,7 @@ export function OwnListTables({ page, list }: { page: OwnListPage; list: OwnList
     <section key={heading} className="space-y-2.5">
       <h2 className="font-display text-2xl font-bold tracking-tight">{heading}</h2>
       {text && <p className="leading-relaxed text-foreground/80">{text}</p>}
-      <div className="overflow-hidden rounded-xl border bg-card shadow-2xs">
+      <div className="@container overflow-hidden rounded-xl border bg-card shadow-2xs">
         <table className="block w-full sm:table sm:table-fixed">
           <thead className="hidden border-b sm:table-header-group">
             <tr>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics";
+import { TableFrame } from "@/components/table-frame";
 import {
   percentText,
   playText,
@@ -38,8 +39,9 @@ export function RulebookTable({ rows }: { rows: RulebookRow[] }) {
   };
 
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card shadow-2xs">
-      <table className="w-full table-fixed text-sm">
+    <TableFrame label={`All ${rows.length} rulebooks`} hasControls>
+      {/* At least 14.4 of its lines wide: 288px with normal text, and more when only the letters grow */}
+      <table className="w-full min-w-[14.4lh] table-fixed text-sm">
         <caption className="sr-only">
           Words in each rulebook, minutes to read them, minutes to play the game, and reading time as
           a share of playing time
@@ -82,10 +84,10 @@ export function RulebookTable({ rows }: { rows: RulebookRow[] }) {
         <tbody className="divide-y">
           {sortRows(rows, sort.key, sort.descending).map((row) => (
             <tr key={row.name} className="align-top">
-              {/* On the smallest phones, a long word like "Photosynthesis" goes on in a second line */}
+              {/* On the smallest phones and with large text, a long word like "Photosynthesis" goes on in a second line */}
               <th
                 scope="row"
-                className="py-2.5 pl-3 pr-1 text-left font-normal max-[359px]:hyphens-auto max-[359px]:wrap-break-word sm:pl-4"
+                className="py-2.5 pl-3 pr-1 text-left font-normal max-[359px]:hyphens-auto max-[359px]:wrap-break-word group-data-wider:hyphens-auto group-data-wider:wrap-break-word sm:pl-4"
               >
                 <a
                   href={row.rulebook}
@@ -114,6 +116,6 @@ export function RulebookTable({ rows }: { rows: RulebookRow[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableFrame>
   );
 }

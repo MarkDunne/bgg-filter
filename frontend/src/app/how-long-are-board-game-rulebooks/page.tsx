@@ -8,6 +8,7 @@ import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
 import { RulebookChart } from "@/components/rulebook-chart";
 import { RulebookTable } from "@/components/rulebook-table";
+import { TableFrame } from "@/components/table-frame";
 import {
   byPlayingTime,
   median,
@@ -111,7 +112,7 @@ export default function RulebooksPage() {
 
         <section>
           <h2 className="font-display text-2xl font-bold tracking-tight">Short and long games</h2>
-          <div className="mt-3 overflow-x-auto rounded-xl border bg-card shadow-2xs">
+          <TableFrame label="Short and long games" className="mt-3">
             <table className="w-full text-sm">
               <caption className="sr-only">
                 Median minutes to read the rulebook, and reading time as a share of playing time, for
@@ -119,7 +120,7 @@ export default function RulebooksPage() {
               </caption>
               <thead className="border-b text-xs text-muted-foreground">
                 <tr>
-                  <th scope="col" className="py-2.5 pl-3 text-left font-medium sm:pl-4">
+                  <th scope="col" className="py-2.5 pl-3 text-left font-medium group-data-wider:pr-2 sm:pl-4">
                     Game takes
                   </th>
                   <th scope="col" className="py-2.5 pr-2 text-right font-medium sm:pr-4">
@@ -148,7 +149,7 @@ export default function RulebooksPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableFrame>
         </section>
 
         <section>
