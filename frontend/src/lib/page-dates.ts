@@ -4,7 +4,8 @@
  * of every page doesn't count.
  */
 const CHANGED: Record<string, string[]> = {
-  "2026-12-30T19:35Z": ["/about", "/players/2-players", "/players/5-players"],
+  "2026-12-30T19:35Z": ["/about", "/players/5-players"],
+  "2026-12-30T17:32Z": ["/players/2-players"],
   "2026-12-30T09:56Z": [
     "/best/solo-board-games-for-beginners", "/what-board-game-should-i-play",
   ],

@@ -100,7 +100,7 @@ The pages under `/board-games/` each answer one question with a list, such as "B
 
 ## What changes with two or with five
 
-Below their lists, `/players/2-players` and `/players/5-players` say for some games what their rules change at that number (`src/lib/number-rules.ts`, `number-rules.tsx`). Most sentences are the finder's own `tableNotes`, so correct them there. A game whose rule has no note in the finder has its sentence in `number-rules.ts`. The rest of these pages is BoardGameGeek's data, but nothing in this part is.
+Below their lists, `/players/2-players` and `/players/5-players` say for some games what their rules change at that number (`src/lib/number-rules.ts`, `number-rules.tsx`). Most sentences are the finder's own `tableNotes`, so correct them there. A game whose rule has no note in the finder, or a note that doesn't hold for every number, has its sentence in `number-rules.ts`. The rest of these pages is BoardGameGeek's data, but nothing in this part is.
 
 - Only what the rules say belongs there. Many `tableNotes` judge how good a game is with that number, and those stay in the finder.
 - The page for six has no such part. In December 2026 we read the 88 rulebooks that programs may open among the finder's games for five or six people. Ten changed something for five that people could choose by, and seven for six. We had asked for at least eight a page before we read them.

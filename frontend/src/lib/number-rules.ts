@@ -14,7 +14,7 @@ type Entry =
   | string
   | {
       name: string;
-      /** For a rule that the finder has no note on. */
+      /** For a rule that the finder has no note on, or whose note there doesn't hold for every number. */
       text: string;
     };
 
@@ -71,7 +71,10 @@ const NUMBER_RULES: Record<string, NumberRules> = {
             name: "Mind MGMT: The Psychic Espionage “Game”",
             text: "With five, one of you hides, and each of the others has one agent to move.",
           },
-          "Secret Hitler",
+          {
+            name: "Secret Hitler",
+            text: "With five, Hitler knows from the start who the other fascist is. With seven or more, Hitler has to find out.",
+          },
         ],
       },
       {
