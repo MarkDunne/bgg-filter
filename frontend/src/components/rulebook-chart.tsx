@@ -19,24 +19,25 @@ import { LONGER_TO_READ, percentText, playText, wholeMinutes, type RulebookRow }
 /*
  * With large text on a phone, the labels don't all fit beside each other. So some are left out
  * below 10 lines of width (24px each with normal text), and more below 6.5: the table has every
- * number. Heights that make room for a label are in lines too, `lh`.
+ * number. A browser that doesn't know the unit `lh` shows them all, as with normal text.
  */
 
 /** Drawn as dashed lines: reading takes this share of the playing time. The median is a fifth. */
 const SHARES = [1, 0.5, 0.2, 0.1];
-const LEFT_OUT_SHARES: Record<number, string> = {
+const SHARE_STYLES: Record<number, string> = {
   0.5: "@max-[10lh]:hidden",
-  0.2: "@max-[6.5lh]:hidden",
+  0.2: "@max-[10lh]:ml-[calc(12px-0.75lh)] @max-[6.5lh]:hidden",
   0.1: "@max-[10lh]:hidden",
 };
 
-const LEFT_OUT_TICKS: Record<number, string> = {
+const TICK_STYLES: Record<number, string> = {
   5: "@max-[6.5lh]:hidden",
   20: "@max-[10lh]:hidden",
   45: "max-sm:hidden", // Too close to 60 on a phone
   60: "@max-[6.5lh]:hidden",
   90: "@max-[10lh]:hidden @max-[6.5lh]:block", // Has room once 60 and 150 are gone
   150: "@max-[6.5lh]:hidden",
+  360: "@max-[10lh]:ml-[min(0px,17px-0.7lh)]", // Stays inside the frame
 };
 
 /** The games named on the chart, and where, clear of the other dots. The others show their name when pointed at. */
@@ -171,10 +172,9 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
                 key={minutes}
                 className={cn(
                   "absolute top-full mt-1.5 -translate-x-1/2 text-xs tabular-nums text-muted-foreground",
-                  LEFT_OUT_TICKS[minutes]
+                  TICK_STYLES[minutes]
                 )}
-                // The last one stays inside the frame
-                style={{ left: `min(${xPercent(minutes)}%, 100% + 12px - 0.7lh)` }}
+                style={{ left: `${xPercent(minutes)}%` }}
               >
                 {minutes}
               </span>
@@ -186,16 +186,13 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
               <span
                 key={share}
                 className={cn(
-                  "absolute -translate-x-1/2 text-xs tabular-nums",
+                  "absolute mt-[calc(20px-1.25lh)] -translate-x-1/2 text-xs tabular-nums",
                   share === 1 || share === 0.2
                     ? "font-medium text-foreground"
                     : "text-muted-foreground",
-                  LEFT_OUT_SHARES[share]
+                  SHARE_STYLES[share]
                 )}
-                style={{
-                  left: `min(${shareLine(share).x2}%, 100% - 0.75lh)`,
-                  top: `calc(${shareLine(share).y2}px - 1.25lh)`,
-                }}
+                style={{ left: `min(${shareLine(share).x2}%, 100% - 12px)`, top: shareLine(share).y2 - 20 }}
               >
                 {percentText(share)}
               </span>
@@ -240,7 +237,7 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
           </p>
         </div>
       </div>
-      <p className="mt-[2lh] text-right text-xs text-muted-foreground">
+      <p className="mt-8 text-right text-xs text-muted-foreground @max-[10lh]:mt-[2lh]">
         Minutes to play, at most
       </p>
       <figcaption className="mt-3 text-xs leading-relaxed text-muted-foreground">
