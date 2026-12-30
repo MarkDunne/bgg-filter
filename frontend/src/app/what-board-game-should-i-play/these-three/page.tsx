@@ -68,9 +68,9 @@ export async function generateMetadata(
 }
 
 function SentCard({ number, match }: SentGame) {
-  const { game, evening, depth, reasons, tableNote } = match;
+  const { game, evening, depth, asAsked, tableNote } = match;
   const link = gamePage(game);
-  const why = tableNote && !tableNote.isWarning ? [...reasons, tableNote.text] : reasons;
+  const why = [asAsked, game.why, tableNote?.isWarning === false && tableNote.text];
   return (
     <article className="flex w-full flex-col rounded-2xl border bg-card p-4 shadow-xs sm:p-5">
       <div className="flex items-center gap-3">
@@ -92,7 +92,7 @@ function SentCard({ number, match }: SentGame) {
         <p className="leading-relaxed">{game.line}</p>
         <p className="leading-relaxed">
           <strong className="font-semibold">Why this one: </strong>
-          {why.join(" ")}
+          {why.filter(Boolean).join(" ")}
         </p>
         <Caveats match={match} />
       </div>

@@ -14,15 +14,21 @@ const ANSWERED_FINDER = QUESTIONS.map(({ id, options }) => ({
   destination: ANSWERED_FINDER_PATH,
 }));
 
+/** Leaves fields out of the copy of a data file that the browser gets. The server's copy keeps them. */
+const withoutInBrowser = (...leaveOut: string[]) => ({
+  condition: "browser" as const,
+  loaders: [{ loader: "./slim-data-loader.cjs", options: { leaveOut } }],
+  as: "*.json",
+});
+
 const nextConfig: NextConfig = {
   reactCompiler: true,
   turbopack: {
     rules: {
-      "**/data/games.json": {
-        condition: "browser",
-        loaders: ["./slim-games-loader.cjs"],
-        as: "*.json",
-      },
+      // The descriptions, two thirds of the file, come from /descriptions when a game is opened
+      "**/data/games.json": withoutInBrowser("description", "average", "types"),
+      // Half of the file. They come from /finder-texts.json while the finder starts
+      "**/data/finder-games.json": withoutInBrowser("line", "why"),
     },
   },
   async rewrites() {

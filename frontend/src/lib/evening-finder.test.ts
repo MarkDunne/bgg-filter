@@ -83,6 +83,23 @@ test("labels that are only shown change nobody's three games", () => {
   }
 });
 
+test("the finder chooses without the two texts that the browser gets later", () => {
+  const without = games.map((game) => ({ ...game, line: "", why: "" }));
+  everyResult.filter((_, index) => index % 20 === 0).forEach(({ answers, picks }) => {
+    const names = findGames(without, answers).picks.map(({ game }) => game.name);
+    assert.deepEqual(names, picks.map(({ game }) => game.name), answersToAddress(answers));
+  });
+});
+
+test("those two texts are short enough for React to serve them in their place", () => {
+  for (const { name, line, why } of games) {
+    for (const part of [line, why]) {
+      const served = `<span>${part.replace(/[&<>"']/g, "&#x27;")}</span>`;
+      assert.ok(Buffer.byteLength(served) < 500, `${name}: ${part}`); // See GameText
+    }
+  }
+});
+
 test("every table gets three different games that its players can play", () => {
   for (const { answers, picks } of everyResult) {
     const table = JSON.stringify(answers);

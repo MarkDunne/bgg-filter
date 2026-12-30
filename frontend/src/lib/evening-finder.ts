@@ -24,6 +24,7 @@ export interface TableNote {
 export interface FinderGame {
   name: string;
   publisher: string;
+  /** What you do in it. In the browser, this and `why` come later: read them with `useGameText`. */
   line: string;
   /** Why it suits the people that it suits. */
   why: string;
@@ -396,8 +397,8 @@ export interface Match {
   depth: string;
   /** "on the deep side", where that word leaves something out. */
   depthSide: string | null;
-  /** Why it suits this table, as full sentences. */
-  reasons: string[];
+  /** Said before the game's `why` when it misses something, but not the kind of evening asked for. */
+  asAsked: string | null;
   /** What this number of players does to it, if that is worth saying and isn't among the misses. */
   tableNote: { text: string; isWarning: boolean } | null;
   /** Said when the time isn't enough for the game together with learning its rules. */
@@ -628,7 +629,6 @@ const SURPRISE = 5;
 
 /** What a game is to a table. Null when its number of players rules it out. */
 export function match(game: FinderGame, answers: Answers): Match | null {
-  const reasons: string[] = [];
   const extras: string[] = [];
   const misses: string[] = [];
   const missedOn: QuestionId[] = [];
@@ -788,16 +788,13 @@ export function match(game: FinderGame, answers: Answers): Match | null {
   distance = misses.length > 0 ? distance + unknowns.length : 0;
 
   const suited = game.evenings.find((kind) => kind === evening) ?? game.evenings[0];
-  if (misses.length > 0 && suited === evening) {
-    reasons.push(`It's ${EVENINGS[suited].phrase}, as you asked.`);
-  }
-  reasons.push(game.why);
   return {
     game,
     evening: suited,
     depth: depthText(game, answers.depth),
     depthSide: depthSide(game, answers.depth),
-    reasons,
+    asAsked:
+      misses.length > 0 && suited === evening ? `It's ${EVENINGS[suited].phrase}, as you asked.` : null,
     tableNote:
       note && note.fit > TOO_THIN
         ? { text: noteText(note, game, players!), isWarning: note.fit < 0 }
