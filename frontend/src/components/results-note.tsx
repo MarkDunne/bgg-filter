@@ -180,7 +180,7 @@ export function ResultsNote({
       <>
         <span key={textKey}>{`Games that play well with ${players}. `}</span>
         <NoteButton onClick={() => handleBestOnly(true)}>
-          {`Only those voted best with ${filters.playerCount}`}
+          {`Only games that are best with ${players}`}
         </NoteButton>
       </>
     );
