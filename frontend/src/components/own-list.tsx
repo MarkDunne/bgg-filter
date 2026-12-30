@@ -49,7 +49,7 @@ function Remark({ Icon, isWarning = false, children }: { Icon: LucideIcon; isWar
       )}
     >
       <Icon className="mt-1 size-4 shrink-0" aria-hidden="true" />
-      <span>{children}</span>
+      <span className="min-w-0">{children}</span>
     </p>
   );
 }
@@ -76,7 +76,7 @@ function GameRow({ match, page, position }: { match: Match; page: OwnListPage; p
       <th
         scope="row"
         abbr={game.name}
-        className="col-span-full space-y-1 text-left font-normal sm:table-cell sm:px-4 sm:py-3 sm:align-top"
+        className="col-span-full space-y-1 wrap-break-word text-left font-normal sm:table-cell sm:px-4 sm:py-3 sm:align-top"
       >
         {link ? (
           <GamePageLink
@@ -92,7 +92,10 @@ function GameRow({ match, page, position }: { match: Match; page: OwnListPage; p
           </span>
         )}
         {link?.language && (
-          <span className="ml-1.5 whitespace-nowrap text-xs text-muted-foreground">page in {link.language}</span>
+          <>
+            <wbr className="hidden @max-[9.4lh]:inline" />
+            <span className="ml-1.5 whitespace-nowrap text-xs text-muted-foreground">page in {link.language}</span>
+          </>
         )}
         <p className="text-xs text-muted-foreground">
           {EVENINGS[evening].label} · {depthText(game)} · {game.tags.join(", ")}

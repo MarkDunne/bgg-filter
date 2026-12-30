@@ -16,15 +16,35 @@ import {
 } from "@/lib/rulebook-chart";
 import { LONGER_TO_READ, percentText, playText, wholeMinutes, type RulebookRow } from "@/lib/rulebooks";
 
+/*
+ * With large text on a phone, the labels don't all fit beside each other. So some are left out
+ * below 10 lines of width (24px each with normal text), and more below 6.5: the table has every
+ * number. Heights that make room for a label are in lines too, `lh`.
+ */
+
 /** Drawn as dashed lines: reading takes this share of the playing time. The median is a fifth. */
 const SHARES = [1, 0.5, 0.2, 0.1];
+const LEFT_OUT_SHARES: Record<number, string> = {
+  0.5: "@max-[10lh]:hidden",
+  0.2: "@max-[6.5lh]:hidden",
+  0.1: "@max-[10lh]:hidden",
+};
+
+const LEFT_OUT_TICKS: Record<number, string> = {
+  5: "@max-[6.5lh]:hidden",
+  20: "@max-[10lh]:hidden",
+  45: "max-sm:hidden", // Too close to 60 on a phone
+  60: "@max-[6.5lh]:hidden",
+  90: "@max-[10lh]:hidden @max-[6.5lh]:block", // Has room once 60 and 150 are gone
+  150: "@max-[6.5lh]:hidden",
+};
 
 /** The games named on the chart, and where, clear of the other dots. The others show their name when pointed at. */
 const NAMED: Record<string, string> = {
   Vinhos: "right-2.5",
   "Twilight Imperium": "-right-1 top-5 max-sm:hidden",
-  Catan: "left-2.5",
-  Bandido: "right-2.5",
+  Catan: "left-2.5 @max-[6.5lh]:hidden",
+  Bandido: "right-2.5 @max-[10lh]:-right-3 @max-[10lh]:-top-[1lh]",
 };
 
 /** Farther than this from every dot, the pointer shows nothing. */
@@ -34,7 +54,7 @@ function Tooltip({ dot }: { dot: Dot }) {
   const { row } = dot;
   return (
     <div
-      className="pointer-events-none absolute z-10 w-max max-w-56 rounded-lg border bg-popover px-3 py-2 text-sm shadow-md"
+      className="pointer-events-none absolute z-10 w-max max-w-[min(14rem,100%)] rounded-lg wrap-break-word border bg-popover px-3 py-2 text-sm shadow-md"
       style={{
         // As far along itself as the dot is along the chart, so it never leaves a narrow screen
         left: `${dot.x}%`,
@@ -81,8 +101,8 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
   };
 
   return (
-    <figure className="rounded-xl border bg-card p-3 shadow-2xs sm:p-5">
-      <p className="mb-2 text-xs text-muted-foreground">Minutes to read</p>
+    <figure className="@container rounded-xl border bg-card p-3 shadow-2xs sm:p-5">
+      <p className="mb-2 text-xs text-muted-foreground @max-[6.5lh]:mb-[1.5lh]">Minutes to read</p>
       <div className="pl-6">
         <div
           ref={plot}
@@ -151,14 +171,15 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
                 key={minutes}
                 className={cn(
                   "absolute top-full mt-1.5 -translate-x-1/2 text-xs tabular-nums text-muted-foreground",
-                  minutes === 45 && "max-sm:hidden" // Too close to 60 on a phone
+                  LEFT_OUT_TICKS[minutes]
                 )}
-                style={{ left: `${xPercent(minutes)}%` }}
+                // The last one stays inside the frame
+                style={{ left: `min(${xPercent(minutes)}%, 100% + 12px - 0.7lh)` }}
               >
                 {minutes}
               </span>
             ))}
-            <p className="absolute left-2 top-2 w-28 text-xs leading-snug text-muted-foreground sm:w-48 sm:text-sm">
+            <p className="absolute left-2 top-2 w-28 text-xs leading-snug text-muted-foreground @max-[10lh]:hidden sm:w-48 sm:text-sm">
               Longer to read than to play: {LONGER_TO_READ}
             </p>
             {SHARES.map((share) => (
@@ -168,9 +189,13 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
                   "absolute -translate-x-1/2 text-xs tabular-nums",
                   share === 1 || share === 0.2
                     ? "font-medium text-foreground"
-                    : "text-muted-foreground"
+                    : "text-muted-foreground",
+                  LEFT_OUT_SHARES[share]
                 )}
-                style={{ left: `min(${shareLine(share).x2}%, 100% - 12px)`, top: shareLine(share).y2 - 20 }}
+                style={{
+                  left: `min(${shareLine(share).x2}%, 100% - 0.75lh)`,
+                  top: `calc(${shareLine(share).y2}px - 1.25lh)`,
+                }}
               >
                 {percentText(share)}
               </span>
@@ -215,7 +240,7 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
           </p>
         </div>
       </div>
-      <p className="mt-8 text-right text-xs text-muted-foreground">
+      <p className="mt-[2lh] text-right text-xs text-muted-foreground">
         Minutes to play, at most
       </p>
       <figcaption className="mt-3 text-xs leading-relaxed text-muted-foreground">
