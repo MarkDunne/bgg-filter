@@ -1,24 +1,19 @@
 import FINDER_GAMES from "@/data/finder-games.json";
 import type { FinderGame } from "@/lib/evening-finder";
-import { WITH_TWO_HEADING, whatChangesWithTwo } from "@/lib/with-two";
+import { numberRules } from "@/lib/number-rules";
 import { cn } from "@/lib/utils";
 import { GamePageLink } from "./game-page-link";
 import { NAME_LINE } from "./name-line";
 
-/** Games made for more people, by what their rules change for two. */
-export function WithTwo() {
-  const groups = whatChangesWithTwo(FINDER_GAMES as FinderGame[]);
+/** What the rules of some games change for this page's number of players. */
+export function NumberRules({ path }: { path: string }) {
+  const { heading: title, intro, groups } = numberRules(path, FINDER_GAMES as FinderGame[]);
   const names = groups.flatMap(({ games }) => games.map(({ name }) => name));
   return (
     <section className="space-y-6">
       <div className="max-w-3xl space-y-1.5">
-        <h2 className="font-display text-2xl font-bold text-foreground">{WITH_TWO_HEADING}</h2>
-        <p className="leading-relaxed text-foreground/80">
-          Do you have a game for more people, or are you thinking of buying one? The rules of these games say
-          what changes when only two play. We took that from the publishers’ rulebooks, not from
-          BoardGameGeek. These games are here for that change, not because they are good with two. The games
-          voted best with two are in the list above.
-        </p>
+        <h2 className="font-display text-2xl font-bold text-foreground">{title}</h2>
+        <p className="leading-relaxed text-foreground/80">{intro}</p>
       </div>
       <div className="grid gap-x-10 gap-y-7 md:grid-cols-2">
         {groups.map(({ heading, games }) => (
@@ -35,7 +30,7 @@ export function WithTwo() {
                     className={cn("font-medium text-foreground hover:text-primary", NAME_LINE)}
                   />
                   {(edition || page.language) && (
-                    <span className="ml-1.5 whitespace-nowrap text-xs text-muted-foreground">
+                    <span className="ml-1.5 text-xs text-muted-foreground">
                       {[edition, page.language && `page in ${page.language}`].filter(Boolean).join(", ")}
                     </span>
                   )}

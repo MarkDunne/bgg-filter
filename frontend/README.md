@@ -98,14 +98,15 @@ The pages under `/board-games/` each answer one question with a list, such as "B
 - The texts name no game and give no number that isn't worked out, because the facts change. Where a text says something about the whole list, `own-lists.test.ts` holds the list to it.
 - `line`, `why` and `tableNotes` come from the game's own entry, so correct them there.
 
-## What changes with two
+## What changes with two or with five
 
-Below its list, `/players/2-players` says for some games made for more people what their rules change when only two play (`src/lib/with-two.ts`, `with-two.tsx`). The sentences are the finder's own `tableNotes`, so correct them there. The rest of that page is BoardGameGeek's data, but nothing in this part is.
+Below their lists, `/players/2-players` and `/players/5-players` say for some games what their rules change at that number (`src/lib/number-rules.ts`, `number-rules.tsx`). Most sentences are the finder's own `tableNotes`, so correct them there. A game whose rule has no note in the finder has its sentence in `number-rules.ts`. The rest of these pages is BoardGameGeek's data, but nothing in this part is.
 
-- Only notes that state a rule belong there. Many `tableNotes` judge how good a game is with two, and those stay in the finder.
+- Only what the rules say belongs there. Many `tableNotes` judge how good a game is with that number, and those stay in the finder.
+- The page for six has no such part. In December 2026 we read the 88 rulebooks that programs may open among the finder's games for five or six people. Ten changed something for five that people could choose by, and seven for six. We had asked for at least eight a page before we read them.
 - The link beside a game leads to its rulebook, and the rule has to stand there. A heading may say no more than the rules do.
 - Where the finder's `note` says that its facts are for one edition, name that edition (`EDITIONS`). People may own another.
-- Keep it short, and in groups by what changes. It isn't a ranking, and the games aren't there because they are good with two. So each group is in the order of the alphabet.
+- Keep it short, and in groups by what changes. It isn't a ranking, and the games aren't there because they are good with that number. So each group is in the order of the alphabet.
 - It stands outside the A/B test `three-questions`, so both versions show it. Its links have `link_location` "own_list", which the test's counting query leaves out, and those to a source have `is_game_page` false.
 
 ## Lists for two or four players
