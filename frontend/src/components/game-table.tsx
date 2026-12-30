@@ -131,7 +131,7 @@ function MobileGameCard({
       className="rounded-xl border bg-card shadow-2xs overflow-hidden"
     >
       <div className="relative p-3.5 pb-1.5">
-        {/* Its ::after makes the whole of this part open the card, except where the row below is */}
+        {/* Its ::after makes the whole of this part open the card, except the two buttons below */}
         <button
           type="button"
           aria-expanded={isExpanded}

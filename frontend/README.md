@@ -158,7 +158,7 @@ Each of its games leads to the game's own page, as many clicks away as in the li
 
 On `external_link_clicked`, a click on one of the three games has `finder_location` "home" or "list_page". On the finder's own page it is "finder_page", and in the list there is none. The pages under `/board-games/` send none either, with `link_location` "own_list", and the counting query leaves them out. The counting query holds these pages and the filters in `HAS_FILTERS` by name, so change it with them.
 
-Until the test ends, the links to our own lists at the foot of its pages come without the one to the finder (`linksFinder` in `seo-footer.tsx`). One of the two versions already has a link to it. Clicks on those send `own_list_link_clicked` and `finder_link_clicked` with `link_location` "list_foot", which no counting query takes for going on to a game.
+Until the test ends, the links to our own lists at the foot of its pages come without the one to the finder (`linksFinder` in `seo-footer.tsx`), because the finder is what the test is about. Clicks on the links at the foot of any page send `own_list_link_clicked` and `finder_link_clicked` with `link_location` "list_foot", which no counting query takes for going on to a game. Those to the lists under `/lists/` send nothing of ours, as elsewhere.
 
 ## The About page
 

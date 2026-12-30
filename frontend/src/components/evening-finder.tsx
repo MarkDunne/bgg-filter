@@ -93,11 +93,21 @@ interface EveningFinderProps {
 /** Reports that someone follows a link from a game. `isCardButton` as in `BggLink`. */
 type OnSource = (game: FinderGame, url: string, clickType: ClickType, isCardButton?: true) => void;
 
+declare global {
+  interface Window {
+    /** There until the finder works. */
+    markEarlyTap?: (event: MouseEvent) => void;
+  }
+}
+
 /**
- * Remembers a tap on "Surprise me again" from before the page works, and shows it. Goes after
- * FOLD_SCRIPT, and stops as soon as `takeEarlyAnswers` has run.
+ * Remembers a tap on "Surprise me again" from before the finder works, and shows it. Goes after
+ * FOLD_SCRIPT. React keeps such a tap from everything but the window. If the tap itself makes React
+ * start the finder, React also handles it, so the mark waits to see whether it's still needed.
  */
-const EARLY_TAP_SCRIPT = `;document.currentScript.parentElement.onclick=e=>{const b=e.target.closest("[data-early]");if(b)b.dataset.early="tapped"}`;
+const EARLY_TAP_SCRIPT = `;window.markEarlyTap=e=>{const b=e.target.closest("[data-early]");if(b)setTimeout(()=>{if(window.markEarlyTap)b.dataset.early="tapped"})};addEventListener("click",e=>window.markEarlyTap?.(e),true)`;
+
+const stopMarkingEarlyTaps = () => delete window.markEarlyTap;
 
 const NOTHING: Answers = {};
 
@@ -235,9 +245,8 @@ export function EveningFinder({
     const early = [...(formRef.current?.querySelectorAll<HTMLInputElement>("input:checked") ?? [])]
       .map((input) => ({ question: input.name as QuestionId, answer: input.value }))
       .filter(({ question, answer }) => ![known[question], answers[question]].includes(answer));
-    const finder = formRef.current?.parentElement;
-    if (finder) finder.onclick = null;
-    const again = finder?.querySelector<HTMLElement>("[data-early=tapped]");
+    stopMarkingEarlyTaps();
+    const again = resultsRef.current?.querySelector<HTMLElement>("[data-early=tapped]");
     if (again) again.dataset.early = "";
     // A new answer to the same question is what they see marked, so it goes before the button
     if (again && !early.some(({ question }) => question === "evening")) {
