@@ -107,6 +107,13 @@ The pages under `/lists/` each join two or four players with one more limit: how
 - **A few older pages lead to each list.** `linkedFrom` names those with the finder on them, which show the link under their opening (`SeeAlso`), at most two each. Those in `question-pages.ts` have it in their `related`. Choose pages whose readers would want the list, such as card games for the quick ones. The pages in `SHORT_FINDERS` can't have such links while the A/B test `three-questions` runs, and `SeoFooter` can't either, because it stands on them too. Once the test has ended, link to the lists from the pages for two and four players.
 - They are under `/lists/` and not `/best/`, so that the queries that count arrivals can tell them from the older pages. `page_viewed` has `page` "lists_<slug>" and `page_type` "lists".
 
+## Dates in the sitemap
+
+Search engines use a page's date (`lastmod`) to decide whether to read it again, and stop trusting dates that turn out wrong. So each date is that of the page's own last change, or of BoardGameGeek's data if the page shows it and it is newer. After the weekly update there is nothing to do.
+
+- **When you change what a page says or links to, or add a page, move its path to the current time (UTC) in `src/lib/page-dates.ts`.** Shared parts count for every page that shows them, except the footer.
+- If that is forgotten, "Tell Bing about changed pages" shows a warning after the release. Tests ask for a date for each list under `/board-games/` and `/lists/`.
+
 ## A/B tests
 
 A test shows each visitor one of two versions and records which one they saw. None is running unless its key is `true` in `src/lib/experiments.ts`.
