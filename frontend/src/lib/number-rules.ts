@@ -34,7 +34,20 @@ const NUMBER_RULES: Record<string, NumberRules> = {
     intro:
       "Do you have a game for more people, or are you thinking of buying one? The rules of these games say what changes when only two play. We took that from the publishers’ rulebooks, not from BoardGameGeek. These games are here for that change, not because they are good with two. The games voted best with two are in the list above.",
     groups: [
-      { heading: "The game adds a rival", games: ["Acquire", "El Grande", "Jamaica"] },
+      {
+        heading: "The game adds a rival",
+        games: [
+          {
+            name: "Acquire",
+            text: "With two, Renegade’s edition lets the bank play along as a third shareholder, and a drawn tile decides how many shares it holds.",
+          },
+          {
+            name: "El Grande",
+            text: "With two, the edition of 2023 adds a third colour that belongs to nobody. It can take a majority away from you, but never scores. The rules of 1996 don’t have it.",
+          },
+          "Jamaica",
+        ],
+      },
       {
         heading: "Someone plays more than one character or piece",
         games: [

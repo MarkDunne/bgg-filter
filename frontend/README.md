@@ -108,7 +108,7 @@ Below their lists, the pages from `/players/2-players` to `/players/5-players` s
 - Four is what many games are made for. So "the full game" is no reason to be here, and neither is a rule that the book gives for every number.
 - The link beside a game leads to its rulebook, and the rule has to stand there. A heading may say no more than the rules do.
 - Where the finder's `note` says that its facts or rules are for one edition, name that edition (`EDITIONS`). People may own another.
-- Look at the rulebook of an older edition too, if many people own it. Where it says something else, the sentence says which rules it means (Just One, Innovation, Colt Express).
+- Look at the rulebook of an older edition too, if many people own it. Where it says something else, or we can't tell, the sentence says which rules it means (Just One, Innovation, Colt Express, El Grande, Acquire).
 - Keep it short, and in groups by what changes. It isn't a ranking, and the games aren't there because they are good with that number. So each group is in the order of the alphabet.
 - It stands outside the A/B test `three-questions`, so both versions show it. Its links have `link_location` "own_list", which the test's counting query leaves out, and those to a source have `is_game_page` false.
 
