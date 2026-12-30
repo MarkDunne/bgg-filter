@@ -4,7 +4,9 @@
  * of every page doesn't count.
  */
 const CHANGED: Record<string, string[]> = {
-  "2026-12-30T21:36Z": ["/players/2-players"],
+  "2026-12-30T22:31Z": [
+    "/board-games/co-op-for-5-or-6-players", "/board-games/co-op-for-families", "/players/2-players",
+  ],
   "2026-12-30T21:32Z": ["/players/3-players", "/players/4-players"],
   "2026-12-30T20:28Z": ["/about"],
   "2026-12-30T19:35Z": ["/players/5-players"],
@@ -13,8 +15,7 @@ const CHANGED: Record<string, string[]> = {
   ],
   "2026-12-30T08:57Z": [
     "/", "/best/co-op-games-for-2-players",
-    "/best/worker-placement-games-for-2-players", "/board-games/co-op-for-5-or-6-players",
-    "/board-games/co-op-for-families", "/board-games/deep-games-under-2-hours",
+    "/best/worker-placement-games-for-2-players", "/board-games/deep-games-under-2-hours",
     "/category/adventure", "/category/ancient", "/category/animals", "/category/card-game",
     "/category/city-building", "/category/civilization", "/category/deduction", "/category/dice",
     "/category/economic", "/category/exploration", "/category/fantasy", "/category/fighting",
