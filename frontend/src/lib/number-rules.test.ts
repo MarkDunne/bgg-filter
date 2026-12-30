@@ -7,7 +7,12 @@ import { NUMBER_RULES_PATHS, numberRules, numberRulesHeading } from "./number-ru
 const games: FinderGame[] = JSON.parse(
   readFileSync(new URL("../data/finder-games.json", import.meta.url), "utf8")
 );
-const WORDS: Record<number, RegExp> = { 2: /\btwo\b/i, 5: /\bfive\b/i };
+const WORDS: Record<number, RegExp> = {
+  2: /\btwo\b/i,
+  3: /\bthree\b/i,
+  4: /\bfour\b/i,
+  5: /\bfive\b/i,
+};
 const finderGame = (name: string) => games.find((other) => other.name === name)!;
 
 for (const path of NUMBER_RULES_PATHS) {
@@ -50,8 +55,9 @@ for (const path of NUMBER_RULES_PATHS) {
 
   test(`${path}: a game whose facts are for one edition says which`, () => {
     for (const { name, edition } of listed) {
-      const named = Boolean(edition) || /\bedition\b/i.test(name);
-      assert.equal(named, /\bedition\b/.test(finderGame(name).note ?? ""), name);
+      const inNote = /\bedition\b/.test(finderGame(name).note ?? "");
+      if (inNote) assert.ok(edition || /\bedition\b/i.test(name), name);
+      if (edition) assert.ok(inNote, name);
     }
   });
 }

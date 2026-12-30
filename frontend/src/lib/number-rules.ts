@@ -3,7 +3,7 @@
  * It runs only on data/finder-games.json, like own-lists.ts, so nothing here may import
  * BoardGameGeek's data.
  *
- * Most sentences are the finder's own `tableNotes`: correct them there. Add a game only for what its
+ * Many sentences are the finder's own `tableNotes`: correct them there. Add a game only for what its
  * rules say, and not for how good it is with that number. Notes such as "With two, there are fewer
  * pots to envy" are our judgement. The rulebook beside a game has to hold the rule.
  */
@@ -14,7 +14,7 @@ type Entry =
   | string
   | {
       name: string;
-      /** For a rule that the finder has no note on, or whose note there doesn't hold for every number. */
+      /** For a rule that the finder has no note on, or whose note there leaves out something that matters here. */
       text: string;
     };
 
@@ -47,6 +47,120 @@ const NUMBER_RULES: Record<string, NumberRules> = {
       },
       { heading: "Part of the game falls away", games: ["Bohnanza", "Dead of Winter: A Crossroads Game"] },
       { heading: "It can be over sooner", games: ["Blood Bowl: Team Manager", "New York Zoo"] },
+    ],
+  },
+  "/players/3-players": {
+    players: 3,
+    heading: "What changes when three of you play",
+    intro:
+      "Do you have one of these games, or are you thinking of buying one? Their rules say what changes when three play. We took that from the publishers’ rulebooks, not from BoardGameGeek. These games are here for that change, not because they are good with three. The games voted best with three are in the lists above.",
+    groups: [
+      {
+        heading: "It can be one against two",
+        games: [
+          {
+            name: "Agent Avenue",
+            text: "With three, it’s two against one. The two partners share a figure, but may not show or describe their cards to each other.",
+          },
+          "Decrypto",
+          {
+            name: "Innovation",
+            text: "With three, you can play two against one. The rulebook suggests that for teaching new players.",
+          },
+          "Neuroshima Hex! 3.0",
+          "Unmatched: Battle of Legends, Volume One",
+          "War of the Ring: Second Edition",
+        ],
+      },
+      {
+        heading: "Double duty for some or all of you",
+        games: [
+          {
+            name: "Colt Express",
+            text: "With three, you can choose to run two bandits each. With two, you always do.",
+          },
+          {
+            name: "Just One",
+            text: "With three, two of you write clues in each round, and each of them writes two. With four, it’s two each as well.",
+          },
+          {
+            name: "Mind MGMT: The Psychic Espionage “Game”",
+            text: "With three, one of you hides, and each of the other two moves two agents.",
+          },
+          {
+            name: "Mysterium",
+            text: "With three, one of you is the ghost, and each of the other two plays two psychics.",
+          },
+        ],
+      },
+      {
+        heading: "A robot joins in",
+        games: [
+          {
+            name: "Challengers!",
+            text: "With three, as with five or seven, a robot with its own deck stands in for the missing opponent.",
+          },
+        ],
+      },
+    ],
+  },
+  "/players/4-players": {
+    players: 4,
+    heading: "What changes when four of you play",
+    intro:
+      "Do you have one of these games, or are you thinking of buying one? Their rules say what changes when four play. We took that from the publishers’ rulebooks, not from BoardGameGeek. These games are here for that change, not because they are good with four. The games voted best with four are in the list above.",
+    groups: [
+      {
+        heading: "You play two against two",
+        games: [
+          {
+            name: "Agent Avenue",
+            text: "With four, you play in two teams of two. Partners share a figure, but may not show or describe their cards to each other.",
+          },
+          "Unmatched: Battle of Legends, Volume One",
+          {
+            name: "War Chest",
+            text: "With four, you play in two teams of two. Whatever partners tell each other, the other team may hear.",
+          },
+          "War of the Ring: Second Edition",
+          {
+            name: "Zenith",
+            text: "With four, you play in two teams of two. Partners share their money. They may talk about their cards in front of the other team, but never show them to each other.",
+          },
+        ],
+      },
+      {
+        heading: "You can choose to play in pairs",
+        games: [
+          {
+            name: "Innovation",
+            text: "With four, you can play as two teams of two. With more people at the table, says the rulebook, teams make the game less chaotic and more strategic.",
+          },
+          "Neuroshima Hex! 3.0",
+          {
+            name: "Nexus Ops",
+            text: "With four, you can play as two teams of two. The first team to reach twenty points together wins.",
+          },
+          "Wandering Towers",
+        ],
+      },
+      {
+        heading: "A special rule applies",
+        games: [
+          {
+            name: "Eclipse: Second Dawn for the Galaxy",
+            text: "From four players on, two of you whose territories connect can make a pact. Both then produce more and gain points. With two or three, there are no pacts.",
+          },
+          {
+            name: "Just One",
+            text: "With four, everyone who writes clues writes two, as with three. From five on, it’s one each.",
+          },
+          {
+            name: "Paleo",
+            text: "With four, two of you should lead one group of people together in your first game, instead of one each. The rulebook advises four groups only once most of you know the game.",
+          },
+        ],
+      },
     ],
   },
   "/players/5-players": {
@@ -96,6 +210,7 @@ const NUMBER_RULES: Record<string, NumberRules> = {
 const EDITIONS: Record<string, string> = {
   Bohnanza: "25th anniversary edition",
   "Descent: Journeys in the Dark": "second edition",
+  "Neuroshima Hex! 3.0": "rules of edition 4.0",
 };
 
 export interface RuledGame {

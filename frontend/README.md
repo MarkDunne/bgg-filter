@@ -98,14 +98,16 @@ The pages under `/board-games/` each answer one question with a list, such as "B
 - The texts name no game and give no number that isn't worked out, because the facts change. Where a text says something about the whole list, `own-lists.test.ts` holds the list to it.
 - `line`, `why` and `tableNotes` come from the game's own entry, so correct them there.
 
-## What changes with two or with five
+## What changes with two, three, four or five
 
-Below their lists, `/players/2-players` and `/players/5-players` say for some games what their rules change at that number (`src/lib/number-rules.ts`, `number-rules.tsx`). Most sentences are the finder's own `tableNotes`, so correct them there. A game whose rule has no note in the finder, or a note that doesn't hold for every number, has its sentence in `number-rules.ts`. The rest of these pages is BoardGameGeek's data, but nothing in this part is.
+Below their lists, the pages from `/players/2-players` to `/players/5-players` say for some games what their rules change at that number (`src/lib/number-rules.ts`, `number-rules.tsx`). Many sentences are the finder's own `tableNotes`, so correct them there. A game whose rule has no note in the finder, or a note that leaves out something that matters here, has its sentence in `number-rules.ts`. The rest of these pages is BoardGameGeek's data, but nothing in this part is.
 
 - Only what the rules say belongs there. Many `tableNotes` judge how good a game is with that number, and those stay in the finder.
 - The page for six has no such part. In December 2026 we read the 88 rulebooks that programs may open among the finder's games for five or six people. Ten changed something for five that people could choose by, and seven for six. We had asked for at least eight a page before we read them.
+- For three and four we read 50 rulebooks, those of games that already had a note or a finding, and asked for eight again. Eleven were useful for three and 13 for four. The page for four shows the 12 whose rule holds for the fewest other numbers, so Not Alone is left out.
+- Four is what many games are made for. So "the full game" is no reason to be here, and neither is a rule that the book gives for every number.
 - The link beside a game leads to its rulebook, and the rule has to stand there. A heading may say no more than the rules do.
-- Where the finder's `note` says that its facts are for one edition, name that edition (`EDITIONS`). People may own another.
+- Where the finder's `note` says that its facts or rules are for one edition, name that edition (`EDITIONS`). People may own another.
 - Keep it short, and in groups by what changes. It isn't a ranking, and the games aren't there because they are good with that number. So each group is in the order of the alphabet.
 - It stands outside the A/B test `three-questions`, so both versions show it. Its links have `link_location` "own_list", which the test's counting query leaves out, and those to a source have `is_game_page` false.
 

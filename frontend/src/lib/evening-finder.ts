@@ -347,7 +347,7 @@ const PAGE_LANGUAGES: [language: string, address: RegExp][] = [
     /heidelbaer\.de\/|abacusspiele\.de\/produkt\/|Tichu_Regel\.pdf|feuerland-spiele\.de\/spiele\/|franjos\.de\/|franjos-shop\.de\/|piatnik\.com\/spiele\/|edition-spielwiese\.de\/|2f-spiele\.de\/|schwerkraft-verlag\.de\/|giant-roc\.com\/|boardgamecircus\.com\/|cdn\.hff\.de\/|haba-play\.com\/de-|www\.amigo-spiele\.de\/|-DE-AmigoRule\.pdf|gamefactory-spiele\.com\/|gamefactory-games\.com\/spielanleitungen\/\w+_de\.pdf|hans-im-glueck\.de\/game\/|_Spielregel\.pdf|spiel-des-jahres\.de\/spiele\//,
   ],
   ["Czech", /mindok\.cz\/|_CC15_5-cz\.pdf|tlamagames\.com\/|albi\.cz\//],
-  ["Polish", /sklep\.portalgames\.pl\/|_PL\.pdf|galakta\.pl\/|portalgames\.blob\.core\.windows\.net\//],
+  ["Polish", /sklep\.portalgames\.pl\/|_PL\.pdf|galakta\.pl\/|portalgames\.blob\.core\.windows\.net\/(?!neuroshimahex\/)/],
   ["Russian", /lavkaigr\.ru\//],
   ["Japanese", /hobbyjapan\.games\/|newgamesorder\.jp\//],
   // The jury's English site shows some games' pages in German.
