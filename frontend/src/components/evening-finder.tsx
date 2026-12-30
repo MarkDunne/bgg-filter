@@ -951,7 +951,7 @@ function GameName({ game, onSource }: Pick<GameFactsProps, "onSource"> & { game:
 function SeeGameButton({ game, onSource }: Pick<GameFactsProps, "onSource"> & { game: FinderGame }) {
   const page = gamePage(game);
   if (!page) return null;
-  const text = page.url === game.rulebook ? page.text : "See this game";
+  const text = page.url === game.rulebook ? "See its rulebook" : "See this game";
   return (
     <a
       href={page.url}
