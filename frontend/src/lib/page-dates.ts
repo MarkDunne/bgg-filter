@@ -4,6 +4,7 @@
  * of every page doesn't count.
  */
 const CHANGED: Record<string, string[]> = {
+  "2026-12-30T17:07Z": ["/about", "/players/2-players"],
   "2026-12-30T09:56Z": [
     "/best/solo-board-games-for-beginners", "/what-board-game-should-i-play",
   ],
@@ -31,7 +32,7 @@ const CHANGED: Record<string, string[]> = {
     "/mechanic/scenario-mission-campaign-game", "/mechanic/set-collection",
     "/mechanic/solo-solitaire-game", "/mechanic/take-that", "/mechanic/tile-placement",
     "/mechanic/variable-player-powers", "/mechanic/variable-set-up", "/mechanic/worker-placement",
-    "/players/2-players", "/players/3-players", "/players/4-players", "/players/5-players",
+    "/players/3-players", "/players/4-players", "/players/5-players",
     "/players/6-players", "/players/solo",
   ],
   "2026-12-30T08:03Z": ["/board-games/for-10-or-more-people", "/board-games/rules-in-5-minutes"],
@@ -42,7 +43,6 @@ const CHANGED: Record<string, string[]> = {
     "/board-games/for-8-year-olds-and-adults", "/board-games/strategy-for-4-players-under-an-hour",
     "/how-long-are-board-game-rulebooks",
   ],
-  "2026-12-28T17:53Z": ["/about"],
 };
 
 /** The page's own last change, or that of the data it shows if that is later. */

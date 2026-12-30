@@ -10,12 +10,22 @@ interface GamePageLinkProps {
   /** The game's place on the page, from 1. */
   position: number;
   className?: string;
+  /** Leads to where a fact about the game stands, which isn't going on to the game. */
+  isSource?: boolean;
   /** Instead of the name. */
   children?: string;
 }
 
 /** A link to a game, by its name, on a page with our own data. It leads to the publisher, like the links in the finder. */
-export function GamePageLink({ name, url, linkText, position, className, children = name }: GamePageLinkProps) {
+export function GamePageLink({
+  name,
+  url,
+  linkText,
+  position,
+  className,
+  isSource = false,
+  children = name,
+}: GamePageLinkProps) {
   return (
     <a
       href={url}
@@ -31,7 +41,7 @@ export function GamePageLink({ name, url, linkText, position, className, childre
             game_name: name,
             link_location: "own_list",
             link_host: new URL(url).hostname,
-            is_game_page: true,
+            is_game_page: !isSource,
             list_position: position,
             click_type: clickType,
           },

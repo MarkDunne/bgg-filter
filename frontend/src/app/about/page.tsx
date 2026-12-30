@@ -130,7 +130,8 @@ export default function AboutPage() {
           <p>
             <strong className="font-semibold">Collected for this site:</strong> players, time and age
             for the finder&apos;s games, from publishers, distributors and rulebooks. The lists for big
-            groups, children and short evenings use them too. They were collected in December 2026, and
+            groups, children and short evenings use them too, and so does the part of the page for two
+            players on what the rules change. They were collected in December 2026, and
             there is no automatic update. The AI checked nearly all of them a second time and corrected
             the mistakes it found, but some may be left. On the finder&apos;s own page, each game that
             you open links to its sources.{" "}

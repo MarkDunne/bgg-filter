@@ -328,7 +328,8 @@ function stopsAtTen(game: FinderGame, players: number | null): boolean {
   return players === LARGEST_TABLE && game.maxPlayers === LARGEST_TABLE && !game.orMore;
 }
 
-function noteText({ text }: TableNote, game: FinderGame, players: number): string {
+/** What a note says about this number of players. */
+export function noteText({ text }: TableNote, game: FinderGame, players: number): string {
   return text.replace(/\{n\}/g, stopsAtTen(game, players) ? "ten" : NUMBER_WORDS[players]);
 }
 

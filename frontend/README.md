@@ -98,6 +98,15 @@ The pages under `/board-games/` each answer one question with a list, such as "B
 - The texts name no game and give no number that isn't worked out, because the facts change. Where a text says something about the whole list, `own-lists.test.ts` holds the list to it.
 - `line`, `why` and `tableNotes` come from the game's own entry, so correct them there.
 
+## What changes with two
+
+Below its list, `/players/2-players` says for some games made for more people what their rules change when only two play (`src/lib/with-two.ts`, `with-two.tsx`). The sentences are the finder's own `tableNotes`, so correct them there. The rest of that page is BoardGameGeek's data, but nothing in this part is.
+
+- Only notes that state a rule belong there. Many `tableNotes` judge how good a game is with two, and those stay in the finder.
+- The link beside a game leads to its rulebook, or to its page where we have no rulebook. The rule has to stand there.
+- Keep it short, and in groups by what changes. It isn't a ranking, so each group is in the order of the alphabet.
+- It stands outside the A/B test `three-questions`, so both versions show it. Its links have `link_location` "own_list", which the test's counting query leaves out, and those to a source have `is_game_page` false.
+
 ## Lists for two or four players
 
 The pages under `/lists/` each join two or four players with one more limit: how hard, how long, or a way of playing. They show BoardGameGeek's facts and votes, like the other lists of its top 1,000, and say in words how its users voted. `src/lib/vote-lists.ts` says for each page which games belong to it, how they are grouped, and its texts.
