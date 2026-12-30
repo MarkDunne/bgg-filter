@@ -111,7 +111,9 @@ export default async function OwnListPage({ params }: Props) {
           <ul className="list-disc space-y-1.5 pl-5">
             {list.start.map((match) => (
               <li key={match.game.name}>
-                <strong className="font-semibold">{match.game.name}</strong>{" "}
+                <strong translate="no" className="font-semibold">
+                  {match.game.name}
+                </strong>{" "}
                 <span className="text-muted-foreground">
                   ({playersText(match.game)} · {timeText(match.game)} · {match.game.tags.join(", ")})
                 </span>

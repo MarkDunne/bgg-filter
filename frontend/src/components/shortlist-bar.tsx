@@ -68,7 +68,9 @@ export function ShortlistBar({
             key={game.id}
             className="inline-flex items-center gap-1 text-xs bg-card border border-border/80 rounded-full px-2.5 py-0.5 max-w-[190px]"
           >
-            <span className="truncate">{game.name}</span>
+            <span translate="no" className="truncate">
+              {game.name}
+            </span>
             <button
               type="button"
               onClick={() => onRemove(game.id)}

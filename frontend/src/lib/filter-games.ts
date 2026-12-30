@@ -159,15 +159,28 @@ export function withChange(filters: Filters, applied: Filters, next: Filters): F
  * with its number of players count too, since the page itself offers to add them.
  */
 export function staysOnPage(filters: Filters, page: Filters): boolean {
-  const holdsNames = (chosen: string[], own: string[]) =>
-    own.length === 0 || (chosen.length > 0 && chosen.every((name) => own.includes(name)));
   return (
     (page.playerCount === null || filters.playerCount === page.playerCount) &&
     filters.complexityRange[0] >= page.complexityRange[0] &&
     filters.complexityRange[1] <= page.complexityRange[1] &&
-    holdsNames(filters.categories, page.categories) &&
-    holdsNames(filters.mechanics, page.mechanics)
+    keepsNames(filters, page)
   );
+}
+
+/** Whether the page's own categories and mechanics, if it has any, are still chosen. */
+function keepsNames(filters: Filters, page: Filters): boolean {
+  return (
+    page.categories.every((name) => filters.categories.includes(name)) &&
+    page.mechanics.every((name) => filters.mechanics.includes(name))
+  );
+}
+
+/**
+ * Whether a game needs every chosen category and mechanic, and not just one of each kind. On a
+ * page about one of them, whoever adds another wants both, for as long as the page's own is chosen.
+ */
+export function needsEveryName(filters: Filters, page: Filters): boolean {
+  return page.categories.length + page.mechanics.length > 0 && keepsNames(filters, page);
 }
 
 /**
@@ -180,14 +193,21 @@ export function effectiveTier(filters: Filters): ParetoFilter {
   return namesAGame && filters.paretoFilter === "pareto-and-near" ? "all" : filters.paretoFilter;
 }
 
-/** Pass `searchMatches`, closest title first, when `filters.search` is set. */
+/**
+ * Pass `searchMatches`, closest title first, when `filters.search` is set. `everyName` is what
+ * `needsEveryName` says.
+ */
 export function filterGames(
   games: Game[],
   filters: Filters,
   maxRank: number = 7,
   recomputeScores: boolean = false,
-  searchMatches?: Game[]
+  searchMatches?: Game[],
+  everyName: boolean = false
 ): Game[] {
+  const fitsNames = (chosen: string[], has: (name: string) => boolean) =>
+    chosen.length === 0 || (everyName ? chosen.every(has) : chosen.some(has));
+
   // 1. Apply attribute filters first
   let subset = games.filter((game) => {
     if (
@@ -213,19 +233,10 @@ export function filterGames(
     if (!matchesYearFilter(game.yearpublished, filters.yearFilter)) {
       return false;
     }
-    if (
-      filters.categories.length > 0 &&
-      !filters.categories.some((cat) => game.categories.includes(cat))
-    ) {
-      return false;
-    }
-    if (
-      filters.mechanics.length > 0 &&
-      !filters.mechanics.some((mech) => hasMechanic(game, mech))
-    ) {
-      return false;
-    }
-    return true;
+    return (
+      fitsNames(filters.categories, (name) => game.categories.includes(name)) &&
+      fitsNames(filters.mechanics, (name) => hasMechanic(game, name))
+    );
   });
 
   const likeGame = games.find((game) => game.id === filters.likeGameId);

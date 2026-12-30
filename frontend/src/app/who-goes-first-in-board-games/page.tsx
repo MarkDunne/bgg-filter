@@ -76,6 +76,7 @@ const LINK_STYLE = "font-medium text-primary underline underline-offset-2 hover:
 function RulebookLink({ rule, className }: { rule: FirstPlayerRule; className?: string }) {
   return (
     <a
+      translate="no"
       href={rulebookLink(rule)}
       target="_blank"
       rel="noopener noreferrer"

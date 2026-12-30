@@ -16,19 +16,19 @@ export const PRESETS: FilterPreset[] = [
   },
   {
     id: "two-player",
-    label: "Best at 2P",
+    label: "Best for 2 players",
     patch: { playerCount: 2, bestPlayersOnly: true },
     isActive: (f) => f.playerCount === 2 && f.bestPlayersOnly,
   },
   {
     id: "quick",
-    label: "Under 60m",
+    label: "Under 60 min",
     patch: { maxPlayTime: 60 },
     isActive: (f) => f.maxPlayTime === 60,
   },
   {
     id: "light",
-    label: "Light (< 2.2)",
+    label: "Light games (< 2.2)",
     patch: { complexityRange: [1, 2.2] },
     isActive: (f) => f.complexityRange[0] === 1 && f.complexityRange[1] <= 2.2,
   },

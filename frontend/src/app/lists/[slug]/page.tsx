@@ -72,6 +72,7 @@ function NotRecommended({ page, list }: { page: VoteListPage; list: VoteList }) 
             <BggLink
               game={{ id, name, link }}
               location="list"
+              translate="no"
               className="font-medium text-foreground hover:text-primary hover:underline"
             >
               {name}

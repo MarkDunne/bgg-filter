@@ -91,6 +91,7 @@ export function RulebookTable({ rows }: { rows: RulebookRow[] }) {
                   href={row.rulebook}
                   target="_blank"
                   rel="noopener noreferrer"
+                  translate="no"
                   className="font-medium text-foreground underline decoration-border underline-offset-2 hover:text-primary hover:decoration-primary"
                 >
                   {row.name}

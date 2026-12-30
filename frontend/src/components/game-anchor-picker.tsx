@@ -91,7 +91,9 @@ export function GameAnchorPicker({
                   }}
                   className="flex items-center justify-between gap-2"
                 >
-                  <span className="truncate text-sm">{game.name}</span>
+                  <span translate="no" className="truncate text-sm">
+                    {game.name}
+                  </span>
                   <span className="font-mono text-xs text-muted-foreground tabular-nums shrink-0">
                     {game.complexity.toFixed(2)}
                   </span>

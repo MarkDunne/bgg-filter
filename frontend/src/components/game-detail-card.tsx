@@ -55,6 +55,7 @@ export function GameDetailCard({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h3
+                translate="no"
                 tabIndex={-1}
                 className="font-display font-semibold text-lg leading-tight text-foreground truncate outline-none"
               >

@@ -81,7 +81,9 @@ function SentCard({ number, match }: SentGame) {
           <p className="text-xs font-medium text-muted-foreground">
             {EVENINGS[evening].label} · {depth}
           </p>
-          <h2 className="font-display text-xl font-bold leading-tight">{game.name}</h2>
+          <h2 translate="no" className="font-display text-xl font-bold leading-tight">
+            {game.name}
+          </h2>
         </div>
         <EveningTile evening={evening} className="size-9" />
       </div>

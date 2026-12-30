@@ -194,8 +194,8 @@ export function FilterControls({
     <div className="max-sm:contents flex flex-col gap-3.5 rounded-xl border bg-card/95 shadow-xs p-4">
       {/* Row 1: Quick presets + result counter + reset */}
       <div className="flex flex-wrap items-center justify-between gap-2 sm:pb-3 sm:border-b border-border/70">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="max-sm:sr-only text-xs font-medium text-muted-foreground mr-1">
+        <div className="flex flex-wrap items-center gap-1.5 max-[374px]:gap-x-1">
+          <span className="max-lg:sr-only text-xs font-medium text-muted-foreground mr-1">
             Quick views:
           </span>
           {PRESETS.map((preset) => {
@@ -210,7 +210,7 @@ export function FilterControls({
                   onTrack("preset_applied", { preset: preset.id, active: !active });
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1 px-2.5 py-1 max-sm:min-h-9 rounded-full text-xs font-medium transition-colors cursor-pointer border",
+                  "inline-flex items-center gap-1 px-2.5 max-[374px]:px-2 py-1 max-sm:min-h-9 rounded-full text-xs font-medium transition-colors cursor-pointer border",
                   active
                     ? "bg-primary text-primary-foreground border-primary shadow-2xs"
                     : "bg-muted/50 max-sm:bg-card text-foreground/80 border-transparent max-sm:border-border hover:bg-accent hover:text-accent-foreground"
@@ -426,7 +426,7 @@ export function FilterControls({
                 <SelectItem value="any">Any length</SelectItem>
                 {VALID_PLAY_TIMES.map((mins) => (
                   <SelectItem key={mins} value={mins.toString()}>
-                    ≤ {mins} min
+                    {`${mins} min`}
                   </SelectItem>
                 ))}
               </SelectContent>

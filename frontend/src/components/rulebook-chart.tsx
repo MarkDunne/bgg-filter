@@ -42,7 +42,9 @@ function Tooltip({ dot }: { dot: Dot }) {
       }}
     >
       <p className="font-semibold text-foreground">{`${wholeMinutes(row.readMinutes)} min to read`}</p>
-      <p className="font-medium text-foreground">{row.name}</p>
+      <p translate="no" className="font-medium text-foreground">
+        {row.name}
+      </p>
       <p className="text-xs text-muted-foreground">
         {`${row.words.toLocaleString("en-US")} words · ${playText(row)} min to play · ${percentText(row.share)}`}
       </p>
@@ -187,6 +189,7 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
                   />
                   {named && (
                     <span
+                      translate="no"
                       className={cn(
                         "absolute -translate-y-1/2 whitespace-nowrap text-xs font-medium text-foreground",
                         named

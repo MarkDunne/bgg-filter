@@ -12,6 +12,7 @@ import {
   filtersFromSearchParams,
   filtersToSearchParams,
   hasAttributeFilters,
+  needsEveryName,
   staysOnPage,
   withSearch,
 } from "./filter-games.ts";
@@ -96,6 +97,7 @@ test("a page knows when its filters no longer list what its heading promises", (
     [{ bestPlayersOnly: false, maxPlayTime: 60, complexityRange: [2, 3] }, twoPlayerPage],
     [{ complexityRange: [1.5, 2] }, light],
     [{ mechanics: ["Worker Placement"] }, cardGames],
+    [{ categories: ["Card Game", "Dice"] }, cardGames],
     [{ playerCount: 4, categories: ["Dice"], complexityRange: [3.5, 5] }, home],
   ];
   const leaves: [Partial<Filters>, Filters][] = [
@@ -103,10 +105,43 @@ test("a page knows when its filters no longer list what its heading promises", (
     [{ playerCount: 4 }, twoPlayerPage],
     [{ complexityRange: [1, 2.2] }, light],
     [{ categories: [] }, cardGames],
-    [{ categories: ["Card Game", "Dice"] }, cardGames],
+    [{ categories: ["Dice"] }, cardGames],
+    [{ categories: ["Dice", "Fantasy"], mechanics: ["Worker Placement"] }, cardGames],
   ];
   for (const [change, page] of stays) assert.ok(staysOnPage({ ...page, ...change }, page));
   for (const [change, page] of leaves) assert.ok(!staysOnPage({ ...page, ...change }, page));
+});
+
+test("on a page about one mechanic, each category or mechanic added leaves games that have them all", () => {
+  const page: Filters = { ...home, mechanics: ["Tile Placement"], paretoFilter: "all" };
+  const onPage = (filters: Filters) =>
+    filterGames(games, filters, 7, true, undefined, needsEveryName(filters, page));
+  const alone = onPage(page);
+
+  const withWorkers: Filters = { ...page, mechanics: ["Tile Placement", "Worker Placement"] };
+  const both = onPage(withWorkers);
+  assert.ok(both.length > 0 && both.length < alone.length);
+  const hasBoth = ({ mechanics }: Game) =>
+    mechanics.includes("Tile Placement") && mechanics.includes("Worker Placement");
+  assert.equal(both.length, games.filter(hasBoth).length);
+  assert.ok(both.every(hasBoth));
+
+  const economic = onPage({ ...withWorkers, categories: ["Economic"] });
+  const cityToo = onPage({ ...withWorkers, categories: ["Economic", "City Building"] });
+  assert.ok(economic.length < both.length && cityToo.length < economic.length);
+  assert.ok(cityToo.every((game) => hasBoth(game) && game.categories.includes("City Building")));
+});
+
+test("elsewhere, and without the page's own name, any one of the mechanics is enough", () => {
+  const chosen: Partial<Filters> = { mechanics: ["Hand Management", "Worker Placement"] };
+  const tiles: Filters = { ...home, mechanics: ["Tile Placement"], paretoFilter: "all" };
+  for (const page of [{ ...home, paretoFilter: "all" as const }, twoPlayerPage, tiles]) {
+    const filters = { ...page, ...chosen };
+    assert.equal(needsEveryName(filters, page), false);
+    const fits = ({ mechanics }: Game) => chosen.mechanics!.some((name) => mechanics.includes(name));
+    const wanted = list({ ...page, mechanics: [] }).filter(fits);
+    assert.equal(list(filters).length, wanted.length);
+  }
 });
 
 test("the home page's quick views hide games that \"All matching\" shows, best rated first", () => {
