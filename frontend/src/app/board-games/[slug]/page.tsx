@@ -3,11 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import FINDER_GAMES from "@/data/finder-games.json";
 import { FinderLink } from "@/components/finder-link";
-import { OwnListTables, shortReason } from "@/components/own-list";
+import { OwnListTables, shortFacts, shortReason } from "@/components/own-list";
 import { PlainFooter } from "@/components/plain-footer";
 import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
-import { answersToAddress, playersText, timeText, type FinderGame } from "@/lib/evening-finder";
+import { answersToAddress, type FinderGame } from "@/lib/evening-finder";
 import { buildOwnList, findOwnListPage, OWN_LIST_PAGES, ownListPath } from "@/lib/own-lists";
 import { FINDER_PATH, SITE_NAME, SITE_URL } from "@/lib/site";
 import { slugify } from "@/lib/slugify";
@@ -65,7 +65,13 @@ export default async function OwnListPage({ params }: Props) {
   const list = buildOwnList(page, GAMES);
   const games = list.groups.flatMap(({ matches }) => matches.map(({ game }) => game));
   const startNames = list.start.map(({ game }) => game.name);
-  const related = page.related.map((slug) => findOwnListPage(slug)!);
+  const keepLooking = [
+    ...page.related.map((slug) => {
+      const other = findOwnListPage(slug)!;
+      return { path: ownListPath(other), text: other.h1 };
+    }),
+    ...(page.wider ?? []),
+  ];
   const schemas = [
     {
       "@context": "https://schema.org",
@@ -114,9 +120,7 @@ export default async function OwnListPage({ params }: Props) {
                 <strong translate="no" className="font-semibold">
                   {match.game.name}
                 </strong>{" "}
-                <span className="text-muted-foreground">
-                  ({playersText(match.game)} · {timeText(match.game)} · {match.game.tags.join(", ")})
-                </span>
+                <span className="text-muted-foreground">({shortFacts(match.game)})</span>
                 : {shortReason(match)}
               </li>
             ))}
@@ -166,14 +170,14 @@ export default async function OwnListPage({ params }: Props) {
             Keep looking
           </h2>
           <ul>
-            {related.map((other) => (
-              <li key={other.slug}>
+            {keepLooking.map((link) => (
+              <li key={link.path}>
                 <Link
-                  href={ownListPath(other)}
+                  href={link.path}
                   prefetch={false}
                   className={`${LINK_STYLE} inline-flex min-h-11 items-center`}
                 >
-                  {other.h1}
+                  {link.text}
                 </Link>
               </li>
             ))}

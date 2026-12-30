@@ -105,6 +105,7 @@ The pages under `/lists/` each join two or four players with one more limit: how
 - BoardGameGeek's labels are generous. `NOT_ABOUT_DECK_BUILDING` and `NOT_ABOUT_AREA_CONTROL` leave out games that have the label, but are about something else. Look through the table after a data update, and add what doesn't belong there.
 - The texts name no game and give no number that isn't worked out, and nothing in them is written from BoardGameGeek's descriptions or ratings. Where a text says something about the whole list, a test holds the list to it.
 - **A few older pages lead to each list.** `linkedFrom` names those with the finder on them, which show the link under their opening (`SeeAlso`), at most two each. Those in `question-pages.ts` have it in their `related`. Choose pages whose readers would want the list, such as card games for the quick ones. The pages in `SHORT_FINDERS` can't have such links while the A/B test `three-questions` runs, and `SeoFooter` can't either, because it stands on them too. Once the test has ended, link to the lists from the pages for two and four players.
+- The link behind a list about a mechanic goes to that mechanic's own page (`finder.path`), where a second mechanic narrows the list. The co-ops get theirs when the A/B test ends, because that page is in it.
 - They are under `/lists/` and not `/best/`, so that the queries that count arrivals can tell them from the older pages. `page_viewed` has `page` "lists_<slug>" and `page_type` "lists".
 
 ## Dates in the sitemap
@@ -157,6 +158,8 @@ Each of its games has one link to the game's own page, as many clicks away as in
 
 On `external_link_clicked`, a click on one of the three games has `finder_location` "home" or "list_page". On the finder's own page it is "finder_page", and in the list there is none. The pages under `/board-games/` send none either, with `link_location` "own_list", and the counting query leaves them out. The counting query holds these pages and the filters in `HAS_FILTERS` by name, so change it with them.
 
+The test counts taps on the names in the tables below its finder. So only the lists under `/lists/` underline them (`underlinesNames` in `list-parts.tsx`), and the other pages follow when the test ends.
+
 Until the test ends, its pages don't get the links to our own lists and the finder that the other list pages have at their foot (`linksOwnLists` in `landing-page.tsx`). Clicks on those send `own_list_link_clicked` and `finder_link_clicked` with `link_location` "list_foot", which no counting query takes for going on to a game.
 
 ## The About page
@@ -172,7 +175,7 @@ Google's translator, which Chrome uses too, puts an element of its own in the pl
 - **A text that changes is a `ChangingText`, as one string:** `` <ChangingText>{`${count} games`}</ChangingText> ``. It gets a new element with each new text. In a new button, use `ButtonText`, which lets a click through, so that PostHog records the button with its whole text. The buttons whose text already stood in a `<span>`, such as "Save for game night", have a plain `ChangingText`, so that the records of their clicks stay as they were.
 - **A sentence in several elements, one of which changes, gets a `key` with everything that changes in it**, like `GameCount`. The translator moves words from one element to another, and in Korean "32 of 1000 games" became "321000". Don't put the key on something that can have the focus.
 - A text that comes and goes is alone in its element. A group that comes and goes is a `<span>`, not a fragment with text in it.
-- A text that never changes needs nothing.
+- A text that never changes needs nothing. But it has to be in the page: what CSS adds with `content` stays in English.
 
 Without a translator, nobody sees a difference. No test guards this. To try it, translate a page, use its controls **before** you scroll, and only then scroll down the list.
 

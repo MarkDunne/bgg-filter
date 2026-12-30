@@ -13,7 +13,7 @@ import { pickGames, type OpeningPick } from "./openings.ts";
 export const VOTE_LISTS_PATH = "/lists";
 
 /** A longer list than this shows only the first few games of each group. */
-const MOST_IN_FULL = 24;
+const MOST_IN_FULL = 40;
 const GAMES_PER_GROUP = 10;
 const NOT_RECOMMENDED_SHOWN = 5;
 /** Fewer than this many make no section. */
@@ -99,7 +99,15 @@ export interface VoteListPage {
   advice: { heading: string; text: string }[];
   /** Which games count as `what`, for "How is this list made?". */
   rule: string;
-  finder: { text: string; filters: Partial<Filters> };
+  finder: {
+    text: string;
+    filters: Partial<Filters>;
+    /**
+     * The mechanic's own page, instead of the home page. There, a second mechanic narrows the list to
+     * games with both. On the home page it adds the games that have only the second.
+     */
+    path?: string;
+  };
   /**
    * Older pages with the finder on them that name this list under their opening. Choose those whose
    * readers would want it, and none that is in SHORT_FINDERS while its A/B test runs. The pages in
@@ -150,7 +158,7 @@ export function buildVoteList(page: VoteListPage, games: Game[]): VoteList {
       keep: (game: Game) => isBest(game) && keep(game),
     })),
     ...(page.addsRecommended
-      ? [{ heading: `Voted best with more, but recommended with ${NUMBER_WORDS[players]}`, keep: isBetterWithMore }]
+      ? [{ heading: `Voted best for more players, but recommended for ${NUMBER_WORDS[players]}`, keep: isBetterWithMore }]
       : []),
   ];
   const ruleOf = (game: Game) => rules.find(({ keep }) => keep(game));
@@ -233,7 +241,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     description:
       "Heavy board games that players voted best with two, with those that fit in two hours first. Also: big names that voters don’t recommend with two.",
     intro:
-      "All of these are rated 3.5 or more for complexity, out of 5, and players voted them best with two. Those that fit in two hours come first.",
+      "All of these are rated 3.5 or more for complexity, out of 5, and were voted best for two players. Those that fit in two hours come first.",
     what: "heavy games",
     keep: isHeavy,
     groups: [
@@ -273,7 +281,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     description:
       "Board games with plenty to think about, but easier than the heavy ones, all voted best with two. Sorted by time, with complexity and rating for each.",
     intro:
-      "These are rated from 2.75 to under 3.5 for complexity, out of 5, and players voted them best with two. The shortest come first.",
+      "These are rated from 2.75 to under 3.5 for complexity, out of 5, and were voted best for two players. The shortest come first.",
     what: "medium-weight games",
     keep: isMedium,
     groups: [
@@ -314,7 +322,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     description:
       "Board and card games for two that take 30 minutes or less, all voted best with two. The quickest come first, with complexity and rating for each.",
     intro:
-      "Each of these takes half an hour or less, and players voted it best with two. The first table holds those that take 20 minutes at most.",
+      "Each of these takes half an hour or less, and was voted best for two players. The first table holds those that take 20 minutes at most.",
     what: "games of 30 minutes or less",
     keep: takes(1, 30),
     groups: [
@@ -354,7 +362,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     description:
       "Board games that can take three hours or more, all voted best with two. Games against each other are listed apart from those on the same side.",
     intro:
-      "Each of these can take three hours or more, and players voted it best with two. Games against each other come first, then those in which you’re on the same side.",
+      "Each of these can take three hours or more, and was voted best for two players. Games against each other come first, then those in which you’re on the same side.",
     what: "games of three hours or more",
     keep: takes(180),
     groups: AGAINST_OR_TOGETHER,
@@ -391,7 +399,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     description:
       "Deck-building games that players voted best with two: first those against each other, then those you win together. See time, complexity and rating.",
     intro:
-      "In a deck-building game, you start with a weak deck and make it better while you play. Players voted these best with two. Games against each other come first, then those in which you win or lose together.",
+      "In a deck-building game, you start with a weak deck and make it better while you play. These were voted best for two players. Games against each other come first, then those in which you win or lose together.",
     what: "deck-building games",
     keep: (game) => game.mechanics.includes("Deck, Bag, and Pool Building"),
     leftOut: NOT_ABOUT_DECK_BUILDING,
@@ -414,8 +422,9 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     ],
     rule: "BoardGameGeek has one label for building a deck, a bag or a pool of dice. We leave out games where we know that you fill a bag, collect dice, or that the deck is only a side element.",
     finder: {
-      text: "See more games like these in the finder",
+      text: "See more “Deck, Bag, and Pool Building” games voted best for two players",
       filters: { ...forTwo, mechanics: ["Deck, Bag, and Pool Building"] },
+      path: "/mechanic/deck-bag-and-pool-building",
     },
     linkedFrom: ["/mechanic/deck-bag-and-pool-building"],
     related: ["area-control-games-for-2-players", "quick-board-games-for-2-players", "medium-weight-board-games-for-2-players"],
@@ -504,8 +513,9 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     ],
     rule: "Area control means BoardGameGeek’s label “Area Majority / Influence”. We leave out games where we know that you conquer by battle alone, play together, or do something else most of the time.",
     finder: {
-      text: "See more games like these in the finder",
+      text: "See more “Area Majority / Influence” games voted best for two players",
       filters: { ...forTwo, mechanics: ["Area Majority / Influence"] },
+      path: "/mechanic/area-majority-influence",
     },
     linkedFrom: ["/mechanic/area-majority-influence", "/category/wargame"],
     related: ["deck-building-games-for-2-players", "abstract-strategy-games-for-2-players", "long-board-games-for-2-players"],
@@ -523,7 +533,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     description:
       "Heavy board games that players voted best with four, sorted by how long they take. Also: big names that take four, but that voters don’t recommend that way.",
     intro:
-      "All of these are rated 3.5 or more for complexity, out of 5, and players voted them best with four. Those that fit in two hours come first.",
+      "All of these are rated 3.5 or more for complexity, out of 5, and were voted best for four players. Those that fit in two hours come first.",
     what: "heavy games",
     keep: isHeavy,
     groups: [
@@ -612,7 +622,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
       "Most party games want a crowd. Players voted the ones in the first table best with four. Those in the second are better with more people, but voters recommend them with four too.",
     what: "party games",
     keep: (game) => game.categories.includes("Party Game"),
-    groups: [{ heading: "Voted best with four", keep: everyGame }],
+    groups: [{ heading: "Games voted best for four players", keep: everyGame }],
     addsRecommended: true,
     about: { field: "categories", name: "Party Game" },
     adviceHeading: "How to choose a party game for four",
@@ -651,7 +661,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     description:
       "Board and card games for four that take 30 minutes or less, all voted best with four. The quickest come first, with complexity and rating for each.",
     intro:
-      "Each of these takes half an hour or less, and players voted it best with four. The first table holds those that take 20 minutes at most.",
+      "Each of these takes half an hour or less, and was voted best for four players. The first table holds those that take 20 minutes at most.",
     what: "games of 30 minutes or less",
     keep: takes(1, 30),
     groups: [
