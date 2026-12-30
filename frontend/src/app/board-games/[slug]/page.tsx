@@ -3,11 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import FINDER_GAMES from "@/data/finder-games.json";
 import { FinderLink } from "@/components/finder-link";
-import { OwnListTables, shortReason } from "@/components/own-list";
+import { OwnListTables, shortFacts, shortReason } from "@/components/own-list";
 import { PlainFooter } from "@/components/plain-footer";
 import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
-import { answersToAddress, playersText, timeText, type FinderGame } from "@/lib/evening-finder";
+import { answersToAddress, type FinderGame } from "@/lib/evening-finder";
 import { buildOwnList, findOwnListPage, OWN_LIST_PAGES, ownListPath } from "@/lib/own-lists";
 import { FINDER_PATH, SITE_NAME, SITE_URL } from "@/lib/site";
 import { slugify } from "@/lib/slugify";
@@ -120,9 +120,7 @@ export default async function OwnListPage({ params }: Props) {
                 <strong translate="no" className="font-semibold">
                   {match.game.name}
                 </strong>{" "}
-                <span className="text-muted-foreground">
-                  ({playersText(match.game)} · {timeText(match.game)} · {match.game.tags.join(", ")})
-                </span>
+                <span className="text-muted-foreground">({shortFacts(match.game)})</span>
                 : {shortReason(match)}
               </li>
             ))}

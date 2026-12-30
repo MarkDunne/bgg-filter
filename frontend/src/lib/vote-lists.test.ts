@@ -221,7 +221,7 @@ test("games that only have the label are left out", () => {
   }
 });
 
-test("the link to a mechanic's own page shows every game of the table, and a second mechanic narrows it", () => {
+test("the link to a mechanic's own page shows the games of the table and more, and a second mechanic narrows it", () => {
   const withPath = VOTE_LIST_PAGES.filter(({ finder }) => finder.path);
   assert.equal(withPath.length, 2);
   for (const page of withPath) {
@@ -233,9 +233,9 @@ test("the link to a mechanic's own page shows every game of the table, and a sec
     const find = (chosen: typeof open) =>
       filterGames(games, chosen, 7, true, undefined, needsEveryName(chosen, defaults));
     const found = find(open);
-    for (const game of shown(buildVoteList(page, games).list)) {
-      assert.ok(found.some(({ id }) => id === game.id), `${page.slug}: ${game.name}`);
-    }
+    const inTable = shown(buildVoteList(page, games).list);
+    for (const game of inTable) assert.ok(found.some(({ id }) => id === game.id), `${page.slug}: ${game.name}`);
+    assert.ok(found.length > inTable.length, `${page.slug}: "See more games"`);
     const both = find({ ...open, mechanics: [...open.mechanics, "Hand Management"] });
     assert.ok(both.length > 0 && both.length < found.length, page.slug);
   }

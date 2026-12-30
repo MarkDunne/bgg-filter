@@ -13,7 +13,7 @@ import { pickGames, type OpeningPick } from "./openings.ts";
 export const VOTE_LISTS_PATH = "/lists";
 
 /** A longer list than this shows only the first few games of each group. */
-const MOST_IN_FULL = 35;
+const MOST_IN_FULL = 40;
 const GAMES_PER_GROUP = 10;
 const NOT_RECOMMENDED_SHOWN = 5;
 /** Fewer than this many make no section. */
@@ -422,7 +422,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     ],
     rule: "BoardGameGeek has one label for building a deck, a bag or a pool of dice. We leave out games where we know that you fill a bag, collect dice, or that the deck is only a side element.",
     finder: {
-      text: "See every game for two that BoardGameGeek labels “Deck, Bag, and Pool Building”",
+      text: "See more “Deck, Bag, and Pool Building” games voted best for two players",
       filters: { ...forTwo, mechanics: ["Deck, Bag, and Pool Building"] },
       path: "/mechanic/deck-bag-and-pool-building",
     },
@@ -513,7 +513,7 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     ],
     rule: "Area control means BoardGameGeek’s label “Area Majority / Influence”. We leave out games where we know that you conquer by battle alone, play together, or do something else most of the time.",
     finder: {
-      text: "See every game for two that BoardGameGeek labels “Area Majority / Influence”",
+      text: "See more “Area Majority / Influence” games voted best for two players",
       filters: { ...forTwo, mechanics: ["Area Majority / Influence"] },
       path: "/mechanic/area-majority-influence",
     },

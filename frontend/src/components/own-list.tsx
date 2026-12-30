@@ -14,6 +14,15 @@ import { slugify } from "@/lib/slugify";
 import { cn } from "@/lib/utils";
 import { GamePageLink } from "./game-page-link";
 
+/** From this age on, the opening says it. Few people expect it of a game for a party. */
+const HIGH_AGE = 16;
+
+/** For the opening, in brackets after the name. */
+export function shortFacts(game: FinderGame): string {
+  const age = game.age !== null && game.age >= HIGH_AGE ? [`from age ${game.age}`] : [];
+  return [playersText(game), timeText(game), ...age, game.tags.join(", ")].join(" · ");
+}
+
 /** For the opening: what the game is, and why it suits this table. */
 export function shortReason({ game, tableNote }: Match): string {
   return `${game.line} ${tableNote && !tableNote.isWarning ? tableNote.text : game.why}`;
