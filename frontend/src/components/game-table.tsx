@@ -187,7 +187,8 @@ function MobileGameCard({
         <div
           className={cn(
             "-mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted-foreground",
-            game.thumbnail && "pl-[4.25rem]"
+            // Beside the picture only where "Best with 4 players" then fits on one line
+            game.thumbnail && "min-[391px]:pl-[4.25rem]"
           )}
         >
           {game.bestwith.length > 0 && (

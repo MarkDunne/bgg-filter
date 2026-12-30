@@ -1,4 +1,4 @@
-import { RefObject, useCallback, useEffect, useEffectEvent, useRef } from "react";
+import { RefObject, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { Properties } from "posthog-js";
 import { Filters, Game } from "@/types/game";
 import { track } from "@/lib/analytics";
@@ -62,7 +62,10 @@ export function useListTracking({
   const trackChange = useCallback((event: string, properties: Properties = {}) => {
     waiting.current.push([event, properties]);
   }, []);
-  useEffect(() => {
+  // A layout effect runs in the same step as its draw. React may leave a normal one until just before
+  // the next draw: that of a mouse moving over a game would then come after a press on a filter, take
+  // the list for settled, and report the press with the number of games from before it.
+  useLayoutEffect(() => {
     if (!isSettled) return;
     for (const [event, properties] of waiting.current.splice(0)) {
       trackList(event, { ...properties, results_count: games.length });
