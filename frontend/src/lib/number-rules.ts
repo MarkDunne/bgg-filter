@@ -65,7 +65,7 @@ const NUMBER_RULES: Record<string, NumberRules> = {
           "Decrypto",
           {
             name: "Innovation",
-            text: "With three, you can play two against one. The rulebook suggests that for teaching new players.",
+            text: "With three, the fourth edition also lets you play two against one. Its rulebook suggests that for teaching new players.",
           },
           "Neuroshima Hex! 3.0",
           "Unmatched: Battle of Legends, Volume One",
@@ -77,11 +77,11 @@ const NUMBER_RULES: Record<string, NumberRules> = {
         games: [
           {
             name: "Colt Express",
-            text: "With three, you can choose to run two bandits each. With two, you always do.",
+            text: "With three, the rules since 2016 let you choose to run two bandits each. With two, you always do.",
           },
           {
             name: "Just One",
-            text: "With three, two of you write clues in each round, and each of them writes two. With four, it’s two each as well.",
+            text: "With three, two of you write clues in each round, and each of them writes two.",
           },
           {
             name: "Mind MGMT: The Psychic Espionage “Game”",
@@ -134,7 +134,7 @@ const NUMBER_RULES: Record<string, NumberRules> = {
         games: [
           {
             name: "Innovation",
-            text: "With four, you can play as two teams of two. With more people at the table, says the rulebook, teams make the game less chaotic and more strategic.",
+            text: "With four, you can play as two teams of two. That makes for a steadier game, says the rulebook.",
           },
           "Neuroshima Hex! 3.0",
           {
@@ -153,7 +153,7 @@ const NUMBER_RULES: Record<string, NumberRules> = {
           },
           {
             name: "Just One",
-            text: "With four, everyone who writes clues writes two, as with three. From five on, it’s one each.",
+            text: "With four, everyone who writes clues writes two by the newest rules, and one by the rules of 2018.",
           },
           {
             name: "Paleo",
