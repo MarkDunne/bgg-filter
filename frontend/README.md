@@ -169,7 +169,7 @@ It names nobody. To show a name, set `SITE_OWNER` in `src/lib/site.ts`, and "for
 
 Google's translator, which Chrome uses too, puts an element of its own in the place of each text. If React then takes such a text out, or puts something in front of it, the whole page is lost. It also reads each text only once, and puts its translation in later, when the text comes near the screen. If React has changed the text in its place by then, the translation of the old one goes in, and a game shows its old score. So:
 
-- **A text that changes is a `ChangingText`, as one string:** `` <ChangingText>{`${count} games`}</ChangingText> ``. It gets a new element with each new text. In a button, use `ButtonText`.
+- **A text that changes is a `ChangingText`, as one string:** `` <ChangingText>{`${count} games`}</ChangingText> ``. It gets a new element with each new text. In a new button, use `ButtonText`, which lets a click through, so that PostHog records the button with its whole text. The buttons whose text already stood in a `<span>`, such as "Save for game night", have a plain `ChangingText`, so that the records of their clicks stay as they were.
 - **A sentence in several elements, one of which changes, gets a `key` with everything that changes in it**, like `GameCount`. The translator moves words from one element to another, and in Korean "32 of 1000 games" became "321000". Don't put the key on something that can have the focus.
 - A text that comes and goes is alone in its element. A group that comes and goes is a `<span>`, not a fragment with text in it.
 - A text that never changes needs nothing.

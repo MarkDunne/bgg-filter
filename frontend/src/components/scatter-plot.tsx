@@ -97,7 +97,8 @@ export function ScatterPlot({
       role="img"
       aria-labelledby={labelId}
     >
-      <ChangingText id={labelId} className="sr-only">
+      {/* Hidden, or some screen readers read it as the picture's name and then once more as a text */}
+      <ChangingText id={labelId} className="sr-only" aria-hidden="true">
         {`Scatter plot showing ${data.length} games by rating and complexity. ${optimalCount} with Goldilocks Score 1 (optimal).`}
       </ChangingText>
       <div className="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs" aria-hidden="true">
