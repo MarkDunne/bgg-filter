@@ -42,10 +42,10 @@ export function PageHeader({ h1, breadcrumbLabel, children }: PageHeaderProps) {
             href="https://boardgamegeek.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0"
+            className="shrink-0 max-w-full"
           >
             {/* BoardGameGeek's own logo file, unaltered. Its terms require the text to stay legible. */}
-            <img src="/powered-by-bgg.svg" alt="Powered by BGG" width={162} height={36} className="h-9 w-auto" />
+            <img src="/powered-by-bgg.svg" alt="Powered by BGG" width={162} height={36} className="h-9 w-auto object-contain" />
           </a>
         </div>
       </div>

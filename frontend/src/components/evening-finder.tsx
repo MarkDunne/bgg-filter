@@ -392,7 +392,7 @@ export function EveningFinder({
         className="scroll-mt-4 rounded-2xl border bg-card p-4 shadow-xs group-data-folded/finder:hidden sm:p-6"
       >
         {short && (
-          <div className="mb-3 flex items-center justify-between gap-x-4 sm:mb-4">
+          <div className="mb-3 flex max-[20rem]:flex-wrap items-center justify-between gap-x-4 sm:mb-4">
             <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
               {short.heading}
             </h2>
@@ -563,7 +563,7 @@ export function EveningFinder({
           </button>
         )}
 
-        <ul ref={picksRef} className="mt-4 grid gap-4 lg:grid-cols-3">
+        <ul ref={picksRef} className="mt-4 grid max-[20rem]:grid-cols-1 gap-4 lg:grid-cols-3">
           {results.picks.map((match, index) => (
             <li key={match.game.name} className="flex">
               <PickCard
@@ -863,8 +863,9 @@ function PickCard(props: PickCardProps) {
       ))}
     </div>
   );
+  // With large text (narrower than 20rem) long words break, or the card would be wider than the screen
   return (
-    <article className="flex w-full flex-col rounded-2xl border bg-card p-4 shadow-xs sm:p-5">
+    <article className="flex w-full max-[20rem]:min-w-0 flex-col max-[20rem]:wrap-anywhere rounded-2xl border bg-card p-4 shadow-xs sm:p-5">
       {replaced && (
         <div className="-mt-1.5 mb-2 flex items-center justify-between gap-3 border-b border-border/70 pb-1 text-sm text-muted-foreground">
           <p key={replaced.name}>
@@ -1133,7 +1134,7 @@ function GameFacts({ match, hasOneLink = false, onSource }: GameFactsProps) {
   ];
   return (
     <>
-      <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1.5 pb-2 pt-1 text-sm">
+      <dl className="grid grid-cols-[6.5rem_1fr] max-[20rem]:grid-cols-1 gap-x-3 gap-y-1.5 pb-2 pt-1 text-sm">
         {facts.map(([name, value]) => (
           <div key={name} className="contents">
             <dt className="text-muted-foreground">{name}</dt>

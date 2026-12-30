@@ -309,13 +309,14 @@ export function FilterControls({
           </Button>
         </div>
 
-        {/* The other filters: on phones a panel that the button above opens */}
+        {/* The other filters: on phones a panel that the button above opens. With large text
+            (narrower than 20rem) they stand in one column, or it would be wider than the screen. */}
         <div
           id="more-filters"
           ref={panelRef}
           className={cn(
             isPanelOpen
-              ? "max-sm:grid grid-cols-2 gap-3 items-end max-sm:rounded-xl max-sm:border max-sm:bg-card max-sm:p-3.5"
+              ? "max-sm:grid grid-cols-2 max-[20rem]:grid-cols-1 gap-3 items-end max-sm:rounded-xl max-sm:border max-sm:bg-card max-sm:p-3.5"
               : "max-sm:hidden",
             "sm:contents"
           )}
@@ -350,7 +351,7 @@ export function FilterControls({
 
           {/* Player count + Best-only inline toggle */}
           <div className="space-y-1">
-            <div className="flex items-center justify-between gap-1">
+            <div className="flex max-[20rem]:flex-wrap items-center justify-between gap-1">
               <label id="players-label" className="text-xs font-medium text-muted-foreground">
                 Players
               </label>
@@ -589,7 +590,7 @@ export function FilterControls({
               />
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex max-[20rem]:flex-wrap items-center gap-3">
               <label
                 id="rating-label"
                 className="text-xs font-medium text-muted-foreground whitespace-nowrap w-20"
@@ -613,7 +614,7 @@ export function FilterControls({
                 min={ratingBounds[0]}
                 max={ratingBounds[1]}
                 step={0.1}
-                className="flex-1 touch-pan-y"
+                className="flex-1 max-[20rem]:min-w-[120px] touch-pan-y"
                 label="BGG Rating"
               />
               <ChangingText className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
