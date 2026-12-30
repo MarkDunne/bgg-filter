@@ -54,7 +54,7 @@ export function QuestionPageLayout({ page }: { page: QuestionPage }) {
           </nav>
         </main>
 
-        <SeoFooter linksOwnLists />
+        <SeoFooter />
       </div>
     </div>
   );

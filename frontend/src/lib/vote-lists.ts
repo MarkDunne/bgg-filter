@@ -599,10 +599,11 @@ export const VOTE_LIST_PAGES: VoteListPage[] = [
     ],
     rule: "We leave out games with a traitor, and games that we know aren’t mainly played together. A game without a playing time isn’t in the tables.",
     finder: {
-      text: "See all the co-ops for four in the finder",
+      text: "See more cooperative games voted best for four players",
       filters: { ...forFour, mechanics: ["Cooperative Game"] },
+      path: "/mechanic/cooperative-game",
     },
-    linkedFrom: ["/mechanic/scenario-mission-campaign-game"],
+    linkedFrom: ["/category/adventure", "/mechanic/scenario-mission-campaign-game"],
     related: ["party-games-for-4-players", "quick-board-games-for-4-players", "heavy-board-games-for-4-players"],
     wider: [
       { path: "/mechanic/cooperative-game", text: "All cooperative games" },

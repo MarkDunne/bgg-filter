@@ -171,7 +171,7 @@ export function ResultsNote({
     const players = filters.playerCount === 1 ? "1 player" : `${filters.playerCount} players`;
     note = filters.bestPlayersOnly ? (
       <>
-        <span key={textKey}>{`Voted best with ${players}. `}</span>
+        <span key={textKey}>{`Best with ${players}, by vote. `}</span>
         <NoteButton onClick={() => handleBestOnly(false)}>
           {`Add games that also play well with ${filters.playerCount}`}
         </NoteButton>

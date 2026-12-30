@@ -152,8 +152,7 @@ export function ExplorerPageLayout({
           )}
         </main>
 
-        {/* The pages of the three-questions test stay as they are until it ends. Then all get these links. */}
-        <SeoFooter isListPage={Boolean(initialFilters)} linksOwnLists={!shortFinder} />
+        <SeoFooter isListPage={Boolean(initialFilters)} path={canonicalPath} />
       </div>
     </div>
   );

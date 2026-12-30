@@ -69,7 +69,7 @@ const COMPLEXITY_TEXTS: PageTexts[] = [
       "Explore the highest-rated light board games (BGG complexity 1.0–2.0). Easy to teach, quick to play, and top-rated for their rules weight.",
     intro:
       "Light board games (complexity 1.0 to 2.0) are quick to teach and welcoming for mixed groups or weeknight play.",
-    initialFilters: { complexityRange: [1.0, 2.0], paretoFilter: "all" },
+    initialFilters: { complexityRange: [1.0, 2.0], paretoFilter: "all", sortBy: "bayesaverage" },
   },
   {
     path: "/complexity/medium-light",
@@ -82,7 +82,7 @@ const COMPLEXITY_TEXTS: PageTexts[] = [
       "Find the best gateway and medium-light board games (BGG complexity 2.0–2.75). Meaningful decisions without heavy rulebooks.",
     intro:
       "Medium-light games (complexity 2.0 to 2.75) hit the sweet spot for many game nights: rewarding tactical depth without a long rules explanation.",
-    initialFilters: { complexityRange: [2.0, 2.75], paretoFilter: "all" },
+    initialFilters: { complexityRange: [2.0, 2.75], paretoFilter: "all", sortBy: "bayesaverage" },
   },
   {
     path: "/complexity/medium",
@@ -95,7 +95,7 @@ const COMPLEXITY_TEXTS: PageTexts[] = [
       "Discover top-rated medium-weight board games (BGG complexity 2.75–3.5). Deep strategy balanced by our Goldilocks Score.",
     intro:
       "Medium-weight games (complexity 2.75 to 3.5) give you plenty to think about, but are easier than heavy ones. Most take over an hour, and some take three or more.",
-    initialFilters: { complexityRange: [2.75, 3.5], paretoFilter: "all" },
+    initialFilters: { complexityRange: [2.75, 3.5], paretoFilter: "all", sortBy: "bayesaverage" },
   },
   {
     path: "/complexity/heavy",
@@ -108,7 +108,7 @@ const COMPLEXITY_TEXTS: PageTexts[] = [
       "Browse the best-rated heavy board games (BGG complexity 3.5–5.0). Compare top brain-burning strategy titles by rating and weight.",
     intro:
       "Heavy board games (complexity 3.5 to 5.0) reward deep planning and mastery. Compare the highest-rated heavy titles to see which ones truly earn their rules overhead.",
-    initialFilters: { complexityRange: [3.5, 5.0], paretoFilter: "all" },
+    initialFilters: { complexityRange: [3.5, 5.0], paretoFilter: "all", sortBy: "bayesaverage" },
   },
 ];
 

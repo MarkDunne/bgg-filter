@@ -9,10 +9,12 @@ interface GameLinkProps extends Omit<ComponentProps<"a">, "href" | "onClick" | "
   location: LinkLocation;
   /** The game's place in the list as shown, from 1. */
   position?: number;
+  /** Tells the button on a phone's card from the link inside the opened card. */
+  isCardButton?: boolean;
 }
 
 /** The link to a game's page on BoardGameGeek. */
-export function BggLink({ game, location, position, ...anchor }: GameLinkProps) {
+export function BggLink({ game, location, position, isCardButton, ...anchor }: GameLinkProps) {
   return (
     <a
       {...anchor}
@@ -28,6 +30,7 @@ export function BggLink({ game, location, position, ...anchor }: GameLinkProps) 
             link_location: location,
             list_position: position,
             click_type: clickType,
+            is_card_button: isCardButton,
           },
           SEND_NOW
         )
@@ -36,7 +39,7 @@ export function BggLink({ game, location, position, ...anchor }: GameLinkProps) 
   );
 }
 
-interface ShopLinkProps extends GameLinkProps {
+interface ShopLinkProps extends Omit<GameLinkProps, "isCardButton"> {
   href: string;
   /** A short fixed name, such as "wayland". */
   shop: string;

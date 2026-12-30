@@ -13,6 +13,7 @@ import type { OwnList, OwnListPage } from "@/lib/own-lists";
 import { slugify } from "@/lib/slugify";
 import { cn } from "@/lib/utils";
 import { GamePageLink } from "./game-page-link";
+import { NAME_LINE } from "./name-line";
 
 /** From this age on, the opening says it. Few people expect it of a game for a party. */
 const HIGH_AGE = 16;
@@ -82,10 +83,7 @@ function GameRow({ match, page, position }: { match: Match; page: OwnListPage; p
             url={link.url}
             linkText={link.text}
             position={position}
-            className={cn(
-              nameStyle,
-              "underline decoration-primary/75 underline-offset-2 hover:text-primary hover:decoration-primary"
-            )}
+            className={cn(nameStyle, NAME_LINE, "hover:text-primary")}
           />
         ) : (
           <span translate="no" className={nameStyle}>
