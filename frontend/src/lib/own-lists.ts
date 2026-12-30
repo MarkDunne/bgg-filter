@@ -81,6 +81,8 @@ export interface OwnListPage {
   finderLinkText: string;
   /** Slugs of other pages like this one. */
   related: string[];
+  /** Pages elsewhere on the site. */
+  wider?: { path: string; text: string }[];
 }
 
 export interface OwnList {
@@ -284,7 +286,8 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     description:
       "Games that really take ten people or more: in teams, with secret roles or each for themselves. See how many each one takes, how long it lasts and from what age.",
     answers: { players: "10" },
-    startsWith: (match) => isGoodAtTable(match) && match.game.maxPlayers >= 10 && match.game.depths[0] === "easy",
+    // The title says "or more", so not with a game that stops at ten
+    startsWith: (match) => isGoodAtTable(match) && match.game.maxPlayers > 10 && match.game.depths[0] === "easy",
     lead: "With ten people or more, start with",
     intro: ({ suitable, all }) =>
       `Few boxes go this far: ${suitable} of the ${all} games we have facts on. These are the ones to start with. Check the number of players before you choose, because a game may stop at exactly ten.`,
@@ -622,7 +625,7 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
     byRules: true,
     lead: "For a game that you can open and play almost at once, start with",
     intro: ({ suitable }) =>
-      `“Easy to learn” is on many boxes, so we counted words instead. Leaving out games for small children, we have ${suitable} whose rules an average adult reads in about five minutes or less.`,
+      `“Easy to learn” is on many boxes, so we counted words instead. For this list we counted ${suitable} games whose rules an average adult reads in about five minutes or less, leaving out those for small children.`,
     column: {
       label: "Rules to read",
       // To the nearest 50, because a count from a scanned rulebook is a few percent out
@@ -648,10 +651,11 @@ export const OWN_LIST_PAGES: OwnListPage[] = [
       },
       {
         heading: "A game that isn’t here may still be short",
-        text: "We could count only rulebooks that their publishers let a computer read, so some simple games are missing.",
+        text: "We’ve counted more rulebooks than these, and our full table, linked below, has other short ones. Where a publisher doesn’t let a computer read the rules, we have no count.",
       },
     ],
     finderLinkText: "Say how many of you play, and get three games that are easy to learn",
     related: ["for-8-year-olds-and-adults", "for-10-or-more-people", "strategy-for-4-players-under-an-hour"],
+    wider: [{ path: "/how-long-are-board-game-rulebooks", text: "How long are board game rulebooks? The full table" }],
   },
 ];

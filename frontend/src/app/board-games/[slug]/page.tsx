@@ -65,7 +65,13 @@ export default async function OwnListPage({ params }: Props) {
   const list = buildOwnList(page, GAMES);
   const games = list.groups.flatMap(({ matches }) => matches.map(({ game }) => game));
   const startNames = list.start.map(({ game }) => game.name);
-  const related = page.related.map((slug) => findOwnListPage(slug)!);
+  const keepLooking = [
+    ...page.related.map((slug) => {
+      const other = findOwnListPage(slug)!;
+      return { path: ownListPath(other), text: other.h1 };
+    }),
+    ...(page.wider ?? []),
+  ];
   const schemas = [
     {
       "@context": "https://schema.org",
@@ -166,14 +172,14 @@ export default async function OwnListPage({ params }: Props) {
             Keep looking
           </h2>
           <ul>
-            {related.map((other) => (
-              <li key={other.slug}>
+            {keepLooking.map((link) => (
+              <li key={link.path}>
                 <Link
-                  href={ownListPath(other)}
+                  href={link.path}
                   prefetch={false}
                   className={`${LINK_STYLE} inline-flex min-h-11 items-center`}
                 >
-                  {other.h1}
+                  {link.text}
                 </Link>
               </li>
             ))}

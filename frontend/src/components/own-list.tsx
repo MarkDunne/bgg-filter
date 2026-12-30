@@ -21,14 +21,9 @@ export function shortReason({ game, tableNote }: Match): string {
 
 function Figure({ label, className, children }: { label: string; className?: string; children: string }) {
   return (
-    <td
-      data-label={label}
-      className={cn(
-        "block text-sm tabular-nums before:block before:text-xs before:text-muted-foreground before:content-[attr(data-label)]",
-        "sm:table-cell sm:px-3 sm:py-3 sm:align-top sm:before:hidden",
-        className
-      )}
-    >
+    <td className={cn("block text-sm tabular-nums sm:table-cell sm:px-3 sm:py-3 sm:align-top", className)}>
+      {/* A text and not made by CSS, or a browser that translates the page leaves it in English */}
+      <span className="block text-xs text-muted-foreground sm:hidden">{label}</span>{" "}
       {children}
     </td>
   );
@@ -78,7 +73,10 @@ function GameRow({ match, page, position }: { match: Match; page: OwnListPage; p
             url={link.url}
             linkText={link.text}
             position={position}
-            className={cn(nameStyle, "hover:text-primary hover:underline")}
+            className={cn(
+              nameStyle,
+              "underline decoration-primary/75 underline-offset-2 hover:text-primary hover:decoration-primary"
+            )}
           />
         ) : (
           <span translate="no" className={nameStyle}>

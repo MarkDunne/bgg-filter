@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { Game } from "@/types/game";
 import { isCooperative } from "./cooperative.ts";
 import { SHORT_FINDERS, type FinderGame } from "./evening-finder.ts";
-import { createDefaultFilters, filterGames } from "./filter-games.ts";
+import { createDefaultFilters, filterGames, needsEveryName } from "./filter-games.ts";
 import {
   animalGames,
   bestAtEveryLevel,
@@ -218,6 +218,26 @@ test("games that only have the label are left out", () => {
       assert.ok(game.name.startsWith(name), `${id} is ${game.name}, not ${name}`);
       assert.ok(game.mechanics.includes(label) && !belongs(page, game), name);
     }
+  }
+});
+
+test("the link to a mechanic's own page shows every game of the table, and a second mechanic narrows it", () => {
+  const withPath = VOTE_LIST_PAGES.filter(({ finder }) => finder.path);
+  assert.equal(withPath.length, 2);
+  for (const page of withPath) {
+    const { path, filters } = page.finder;
+    assert.equal(path, `/mechanic/${slugify(page.about!.name)}`);
+    assert.deepEqual(filters.mechanics, [page.about!.name]);
+    const defaults = { ...createDefaultFilters([0, 10]), paretoFilter: "all" as const, mechanics: filters.mechanics! };
+    const open = { ...defaults, ...filters };
+    const find = (chosen: typeof open) =>
+      filterGames(games, chosen, 7, true, undefined, needsEveryName(chosen, defaults));
+    const found = find(open);
+    for (const game of shown(buildVoteList(page, games).list)) {
+      assert.ok(found.some(({ id }) => id === game.id), `${page.slug}: ${game.name}`);
+    }
+    const both = find({ ...open, mechanics: [...open.mechanics, "Hand Management"] });
+    assert.ok(both.length > 0 && both.length < found.length, page.slug);
   }
 });
 

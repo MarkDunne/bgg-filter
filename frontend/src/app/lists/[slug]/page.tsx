@@ -1,7 +1,14 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GameTables, LINK_STYLE, ListSchemas, TextBlocks, formatCounts } from "@/components/list-parts";
+import {
+  GameTables,
+  LINK_STYLE,
+  ListSchemas,
+  NAME_LINE,
+  TextBlocks,
+  formatCounts,
+} from "@/components/list-parts";
 import { OpeningPicks } from "@/components/opening-picks";
 import { PageHeader } from "@/components/page-header";
 import { PageViewed } from "@/components/question-page-tracking";
@@ -11,6 +18,7 @@ import { createDefaultFilters, filtersToSearchParams } from "@/lib/filter-games"
 import { ALL_GAMES, RATING_BOUNDS } from "@/lib/games";
 import { listPageMetadata } from "@/lib/landing-metadata";
 import { BEST_FOR_WEIGHT, COMPLEXITY_SCALE, TOP_GAMES } from "@/lib/question-pages";
+import { MECHANIC_PAGES } from "@/lib/seo-pages";
 import {
   VOTE_LIST_PAGES,
   buildVoteList,
@@ -35,9 +43,14 @@ export async function generateMetadata({ params }: Props, parent: ResolvingMetad
 }
 
 function finderAddress({ finder }: VoteListPage): string {
-  const defaults = createDefaultFilters(RATING_BOUNDS);
-  return `/?${filtersToSearchParams({ ...defaults, ...finder.filters }, defaults)}`;
+  const page = MECHANIC_PAGES.find(({ path }) => path === finder.path);
+  const defaults = { ...createDefaultFilters(RATING_BOUNDS), ...page?.initialFilters };
+  return `${page?.path ?? "/"}?${filtersToSearchParams({ ...defaults, ...finder.filters }, defaults)}`;
 }
+
+/** [1] becomes "1 player", and [1, 2, 6] "1–2 or 6 players". */
+const playersText = (counts: number[]) =>
+  `${formatCounts(counts).replace(/, (?=[^,]*$)/, " or ")} ${counts.join() === "1" ? "player" : "players"}`;
 
 /** The votes in words, for people who skip tables and for robots that read only text. */
 function howPlayersVoted({ what, players, about, leftOut }: VoteListPage, { votes }: VoteList): string {
@@ -73,12 +86,12 @@ function NotRecommended({ page, list }: { page: VoteListPage; list: VoteList }) 
               game={{ id, name, link }}
               location="list"
               translate="no"
-              className="font-medium text-foreground hover:text-primary hover:underline"
+              className={`font-medium text-foreground hover:text-primary ${NAME_LINE}`}
             >
               {name}
             </BggLink>
             {bestwith.length > 0 && (
-              <span className="text-muted-foreground">: voted best with {formatCounts(bestwith)}</span>
+              <span className="text-muted-foreground">: voted best for {playersText(bestwith)}</span>
             )}
           </li>
         ))}
@@ -115,7 +128,7 @@ export default async function VoteListRoute({ params }: Props) {
         </PageHeader>
 
         <main className="space-y-12">
-          <GameTables list={list.list} showsRecommended />
+          <GameTables list={list.list} showsRecommended underlinesNames />
           <p>
             <Link href={finderAddress(page)} prefetch={false} className={LINK_STYLE}>
               {page.finder.text}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { answersFromAddress, answersToAddress, findGames, type FinderGame } from "./evening-finder.ts";
+import { answersFromAddress, answersToAddress, findGames, readingMinutes, type FinderGame } from "./evening-finder.ts";
 import { buildOwnList, FEWEST_GAMES, MOST_GAMES, OWN_LIST_PAGES, ownListPath } from "./own-lists.ts";
 
 // The real data, so a corrected fact that empties a page or makes one of its sentences wrong fails here
@@ -171,6 +171,14 @@ test("what the texts say about the lists is true", () => {
   for (const { game } of listOf("for-10-or-more-people").matches) {
     assert.ok(game.maxPlayers >= 10 || game.orMore, game.name);
   }
+  for (const { game } of listOf("for-10-or-more-people").list.start) {
+    assert.ok(game.maxPlayers > 10, `${game.name} stops at ${game.maxPlayers}, and the title says "or more"`);
+  }
+  // The full table, to which the page leads, has other short ones. If all are on the page, say so there
+  const isShort = ({ words }: { words: number }) => readingMinutes(words) <= 5;
+  const table: { name: string; words: number }[] = JSON.parse(read("../data/rulebooks.json"));
+  const onPage = listOf("rules-in-5-minutes").matches.map(({ game }) => game.name);
+  assert.ok(table.some((book) => isShort(book) && !onPage.includes(book.name)));
   for (const { game } of listOf("for-8-year-olds-and-adults").matches) {
     assert.ok(game.age === 7 || game.age === 8, game.name);
   }
