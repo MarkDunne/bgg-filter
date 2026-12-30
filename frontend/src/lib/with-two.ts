@@ -4,7 +4,7 @@
  *
  * The sentences are the finder's own `tableNotes`: correct them there. Add a game only if its note
  * states what its rules say, and not how good it is with two. Notes such as "With two, there are
- * fewer pots to envy" are our judgement. "Rulebook" beside a game has to lead to that rule.
+ * fewer pots to envy" are our judgement. The rulebook beside a game has to hold that rule.
  */
 import { gamePage, noteText, pageLanguage, type FinderGame } from "./evening-finder.ts";
 
@@ -16,29 +16,38 @@ export const WITH_TWO_HEADING = "What changes when only two of you play";
 const GROUPS: { heading: string; names: string[] }[] = [
   {
     heading: "The game adds a rival",
-    names: ["Acquire", "Dune: Imperium – Uprising", "El Grande", "Jamaica"],
+    names: ["Acquire", "El Grande", "Jamaica"],
   },
   {
-    heading: "You play more than one part",
-    names: ["Descent: Journeys in the Dark", "Queendomino", "Stockpile", "T.I.M.E Stories"],
-  },
-  {
-    heading: "It becomes a different game",
+    heading: "Someone plays more than one character or piece",
     names: [
-      "Bohnanza",
-      "Dead of Winter: A Crossroads Game",
+      "Descent: Journeys in the Dark",
       "Mind MGMT: The Psychic Espionage “Game”",
-      "Not Alone: Remastered Edition",
+      "Queendomino",
+      "Stockpile",
+      "T.I.M.E Stories",
     ],
   },
   {
+    heading: "Part of the game falls away",
+    names: ["Bohnanza", "Dead of Winter: A Crossroads Game"],
+  },
+  {
     heading: "It can be over sooner",
-    names: ["Blood Bowl: Team Manager", "Cities", "New York Zoo"],
+    names: ["Blood Bowl: Team Manager", "New York Zoo"],
   },
 ];
 
+/** Where the finder says that its facts are for one edition: people here may own another. */
+const EDITIONS: Record<string, string> = {
+  Bohnanza: "25th anniversary edition",
+  "Descent: Journeys in the Dark": "second edition",
+};
+
 export interface WithTwo {
   name: string;
+  /** Which edition the rules are for, where that matters. */
+  edition?: string;
   /** What the rules change. */
   text: string;
   /** Where its name leads. */
@@ -52,15 +61,16 @@ function withTwo(name: string, games: FinderGame[]): WithTwo {
   const note = game?.tableNotes?.find(({ players }) => players.includes(2));
   const page = game && gamePage(game);
   // Stops the build: the live site then stays as it was
-  if (!game || !note || !page) throw new Error(`with-two.ts: the finder has no note on ${name} with two players.`);
-  const url = game.rulebook ?? page.url;
-  const language = pageLanguage(url);
-  const kind = game.rulebook ? "Rulebook" : "Publisher’s page";
+  if (!game?.rulebook || !note || !page) {
+    throw new Error(`with-two.ts: the finder has no rulebook or no note on two players for ${name}.`);
+  }
+  const language = pageLanguage(game.rulebook);
   return {
     name,
+    edition: EDITIONS[name],
     text: noteText(note, game, 2),
     page,
-    source: { url, text: language ? `${kind} in ${language}` : kind },
+    source: { url: game.rulebook, text: language ? `Rulebook in ${language}` : "Rulebook" },
   };
 }
 

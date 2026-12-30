@@ -27,12 +27,19 @@ test("no game is there twice, and none stands above another", () => {
   }
 });
 
-test("each game leads to its own page and to a source that the finder names", () => {
+test("each game leads to its own page and to its rulebook", () => {
   for (const { name, page, source } of listed) {
     const { sources, rulebook } = games.find((other) => other.name === name)!;
     assert.ok([...sources, rulebook].includes(page.url), name);
-    assert.ok([...sources, rulebook].includes(source.url), name);
-    assert.match(source.text, /^(Rulebook|Publisher’s page)( in [A-Z][a-z]+)?$/, name);
+    assert.equal(source.url, rulebook, name);
+    assert.match(source.text, /^Rulebook( in [A-Z][a-z]+)?$/, name);
+  }
+});
+
+test("a game whose facts are for one edition says which", () => {
+  for (const { name, edition } of listed) {
+    const { note } = games.find((other) => other.name === name)!;
+    assert.equal(Boolean(edition), /\bedition\b/.test(note ?? ""), name);
   }
 });
 

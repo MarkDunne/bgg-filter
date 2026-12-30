@@ -103,8 +103,9 @@ The pages under `/board-games/` each answer one question with a list, such as "B
 Below its list, `/players/2-players` says for some games made for more people what their rules change when only two play (`src/lib/with-two.ts`, `with-two.tsx`). The sentences are the finder's own `tableNotes`, so correct them there. The rest of that page is BoardGameGeek's data, but nothing in this part is.
 
 - Only notes that state a rule belong there. Many `tableNotes` judge how good a game is with two, and those stay in the finder.
-- The link beside a game leads to its rulebook, or to its page where we have no rulebook. The rule has to stand there.
-- Keep it short, and in groups by what changes. It isn't a ranking, so each group is in the order of the alphabet.
+- The link beside a game leads to its rulebook, and the rule has to stand there. A heading may say no more than the rules do.
+- Where the finder's `note` says that its facts are for one edition, name that edition (`EDITIONS`). People may own another.
+- Keep it short, and in groups by what changes. It isn't a ranking, and the games aren't there because they are good with two. So each group is in the order of the alphabet.
 - It stands outside the A/B test `three-questions`, so both versions show it. Its links have `link_location` "own_list", which the test's counting query leaves out, and those to a source have `is_game_page` false.
 
 ## Lists for two or four players

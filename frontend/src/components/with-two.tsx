@@ -14,9 +14,10 @@ export function WithTwo() {
       <div className="max-w-3xl space-y-1.5">
         <h2 className="font-display text-2xl font-bold text-foreground">{WITH_TWO_HEADING}</h2>
         <p className="leading-relaxed text-foreground/80">
-          Do you have a game that is mostly played with more people, or are you thinking of buying one? In
-          these, the rules for two are different. We took that from the publishers’ own rules and pages, not
-          from BoardGameGeek. This isn’t a ranking.
+          Do you have a game for more people, or are you thinking of buying one? The rules of these games say
+          what changes when only two play. We took that from the publishers’ rulebooks, not from
+          BoardGameGeek. These games are here for that change, not because they are good with two. The games
+          voted best with two are in the list above.
         </p>
       </div>
       <div className="grid gap-x-10 gap-y-7 md:grid-cols-2">
@@ -24,7 +25,7 @@ export function WithTwo() {
           <section key={heading} className="space-y-3">
             <h3 className="font-display text-lg font-semibold text-foreground">{heading}</h3>
             <ul className="space-y-3.5">
-              {games.map(({ name, text, page, source }) => (
+              {games.map(({ name, edition, text, page, source }) => (
                 <li key={name}>
                   <GamePageLink
                     name={name}
@@ -33,9 +34,9 @@ export function WithTwo() {
                     position={names.indexOf(name) + 1}
                     className={cn("font-medium text-foreground hover:text-primary", NAME_LINE)}
                   />
-                  {page.language && (
+                  {(edition || page.language) && (
                     <span className="ml-1.5 whitespace-nowrap text-xs text-muted-foreground">
-                      page in {page.language}
+                      {[edition, page.language && `page in ${page.language}`].filter(Boolean).join(", ")}
                     </span>
                   )}
                   <p className="leading-relaxed text-foreground/80">
