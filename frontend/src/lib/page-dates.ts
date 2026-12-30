@@ -4,8 +4,11 @@
  * of every page doesn't count.
  */
 const CHANGED: Record<string, string[]> = {
+  "2026-12-30T09:56Z": [
+    "/best/solo-board-games-for-beginners", "/what-board-game-should-i-play",
+  ],
   "2026-12-30T08:57Z": [
-    "/", "/best/co-op-games-for-2-players", "/best/solo-board-games-for-beginners",
+    "/", "/best/co-op-games-for-2-players",
     "/best/worker-placement-games-for-2-players", "/board-games/co-op-for-5-or-6-players",
     "/board-games/co-op-for-families", "/board-games/deep-games-under-2-hours",
     "/category/adventure", "/category/ancient", "/category/animals", "/category/card-game",
@@ -29,7 +32,7 @@ const CHANGED: Record<string, string[]> = {
     "/mechanic/solo-solitaire-game", "/mechanic/take-that", "/mechanic/tile-placement",
     "/mechanic/variable-player-powers", "/mechanic/variable-set-up", "/mechanic/worker-placement",
     "/players/2-players", "/players/3-players", "/players/4-players", "/players/5-players",
-    "/players/6-players", "/players/solo", "/what-board-game-should-i-play",
+    "/players/6-players", "/players/solo",
   ],
   "2026-12-30T08:03Z": ["/board-games/for-10-or-more-people", "/board-games/rules-in-5-minutes"],
   "2026-12-29T23:55Z": ["/who-goes-first-in-board-games"],

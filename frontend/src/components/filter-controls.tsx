@@ -247,12 +247,13 @@ export function FilterControls({
       <div
         className={cn("max-sm:contents grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end", ONE_ROW)}
       >
-        {/* Search */}
+        {/* Search. With very large text the button goes below it, so that there is room to type. The
+            bar would then cover a third of the screen, so it doesn't stick. */}
         <div
           ref={searchBarRef}
-          className="max-sm:sticky top-0 max-sm:z-20 max-sm:-mx-3.5 max-sm:-my-2 max-sm:px-3.5 max-sm:py-2 max-sm:bg-background flex gap-2"
+          className="max-sm:min-[17.5rem]:sticky top-0 max-sm:z-20 max-sm:-mx-3.5 max-sm:-my-2 max-sm:px-3.5 max-sm:py-2 max-sm:bg-background flex max-[17.5rem]:flex-wrap gap-2"
         >
-          <div className="flex-1 min-w-0 space-y-1">
+          <div className="flex-1 max-[17.5rem]:basis-full min-w-0 space-y-1">
             <label
               htmlFor="game-search"
               className="max-sm:sr-only text-xs font-medium text-muted-foreground"

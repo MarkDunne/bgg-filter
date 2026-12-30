@@ -218,8 +218,9 @@ export default function FinderPage({ served }: FinderPageProps) {
               your answers and from awards, such as Germany&apos;s Spiel des Jahres and
               France&apos;s As d&apos;Or. The awards come from each prize&apos;s own site. Ratings
               helped to choose which games are here, but they play no part in the order, and nobody
-              pays for a place. &ldquo;Surprise me&rdquo; picks random board games
-              from those that fit your table, with better odds for those with an award.
+              pays for a place. &ldquo;Surprise me&rdquo; picks random board games that suit your
+              table by adding luck to that order. Awards still count, so many games without one
+              hardly ever come up.
             </p>
           </div>
         </section>
