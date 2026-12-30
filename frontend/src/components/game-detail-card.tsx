@@ -2,6 +2,7 @@
 
 import { Game } from "@/types/game";
 import { ExternalLink, Pin, SlidersHorizontal } from "lucide-react";
+import { ChangingText } from "./changing-text";
 import { GameDescription } from "./game-description";
 import { GameMetadata, formatPlayers } from "./game-metadata";
 import { formatYear } from "@/lib/games";
@@ -61,9 +62,9 @@ export function GameDetailCard({
               >
                 {game.name}
               </h3>
-              <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+              <ChangingText as="p" className="text-xs text-muted-foreground mt-0.5 tabular-nums">
                 {`${formatYear(game.yearpublished)} · ${game.usersrated.toLocaleString()} ratings`}
-              </p>
+              </ChangingText>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               {isPinned && onUnpin && (
@@ -81,21 +82,21 @@ export function GameDetailCard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 mt-2.5 text-xs">
+          <div key={game.id} className="flex flex-wrap items-center gap-2 mt-2.5 text-xs">
             <span className="px-2 py-0.5 rounded-md bg-muted font-mono tabular-nums">
               Rating <strong>{game.bayesaverage.toFixed(2)}</strong>
             </span>
             <span className="px-2 py-0.5 rounded-md bg-muted font-mono tabular-nums">
               Weight <strong>{game.complexity.toFixed(2)}</strong>/5
             </span>
-            <span className="px-2 py-0.5 rounded-md bg-primary/12 text-primary font-semibold tabular-nums">
+            <ChangingText className="px-2 py-0.5 rounded-md bg-primary/12 text-primary font-semibold tabular-nums">
               {`Goldilocks #${game.goldilocks_score}`}
-            </span>
+            </ChangingText>
           </div>
 
-          <p className="text-xs text-muted-foreground mt-2">
+          <ChangingText as="p" className="text-xs text-muted-foreground mt-2">
             {`${formatPlayers(game, false)}${best} · ${game.playing_time} min`}
-          </p>
+          </ChangingText>
         </div>
       </div>
 

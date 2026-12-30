@@ -20,6 +20,7 @@ export function GameDescription({ gameId, maxLength = Infinity, className }: Gam
     if (!state.text) return null;
     return (
       <p
+        key="description" // A new element, so that a browser's translator reads it as a new text
         className={cn(
           "text-sm text-muted-foreground leading-relaxed whitespace-pre-line",
           className
@@ -32,7 +33,7 @@ export function GameDescription({ gameId, maxLength = Infinity, className }: Gam
 
   return (
     // About as tall as a description, so that little moves when it arrives
-    <p className="min-h-28 text-sm text-muted-foreground leading-relaxed">
+    <p key={state.status} className="min-h-28 text-sm text-muted-foreground leading-relaxed">
       {state.status === "loading" ? (
         "Loading the description…"
       ) : (

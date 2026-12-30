@@ -4,6 +4,7 @@ import type { Properties } from "posthog-js";
 import { Filters, Game } from "@/types/game";
 import { Button } from "@/components/ui/button";
 import { SearchResult } from "@/lib/search-games";
+import { ButtonText, ChangingText } from "./changing-text";
 
 interface ResultsNoteProps {
   games: Game[];
@@ -28,14 +29,14 @@ interface ResultsNoteProps {
   onReset: () => void;
 }
 
-function NoteButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+function NoteButton({ onClick, children }: { onClick: () => void; children: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       className="font-medium text-primary underline underline-offset-2 hover:no-underline cursor-pointer"
     >
-      {children}
+      <ButtonText>{children}</ButtonText>
     </button>
   );
 }
@@ -78,7 +79,7 @@ export function ResultsNote({
   const hidden = search?.games.filter((game) => !shownIds.has(game.id)) ?? [];
 
   if (games.length === 0) {
-    const [title, hint] = !search
+    const [title, hint]: [React.ReactNode, string] = !search
       ? [
           "No board games match these filters",
           `${chosenNames ? `They ask for games with ${chosenNames}. ` : ""}Try turning one of them off.`,
@@ -93,8 +94,12 @@ export function ResultsNote({
           ];
     return (
       <div role="status" className="rounded-xl border bg-card p-6 sm:p-10 text-center space-y-1.5">
-        <p className="font-medium text-foreground">{title}</p>
-        <p className="text-sm text-muted-foreground">{hint}</p>
+        <p key={`${query} ${hidden[0]?.id}`} className="font-medium text-foreground">
+          {title}
+        </p>
+        <ChangingText as="p" className="text-sm text-muted-foreground">
+          {hint}
+        </ChangingText>
         <div className="flex flex-wrap justify-center gap-2 pt-2">
           {hidden.length > 0 && (
             <Button
@@ -104,7 +109,9 @@ export function ResultsNote({
                 handleSearchEverything(search?.isGuess ? "show_closest_names" : "show_it_anyway")
               }
             >
-              {search?.isGuess ? "Show the closest names" : "Show it anyway"}
+              <ButtonText>
+                {search?.isGuess ? "Show the closest names" : "Show it anyway"}
+              </ButtonText>
             </Button>
           )}
           <Button
@@ -113,17 +120,22 @@ export function ResultsNote({
             variant="outline"
             onClick={search ? onClearSearch : onReset}
           >
-            {search ? "Clear search" : "Reset filters"}
+            <ButtonText>{search ? "Clear search" : "Reset filters"}</ButtonText>
           </Button>
         </div>
       </div>
     );
   }
 
+  // The sentences run on, and a browser's translator can move words between them. So when one
+  // changes, all of them get new elements. The buttons that stay after a press aren't part of it.
+  const said = [query, hidden.length, chosenNames, leftPage, matchCount, games.length, anchorGame?.id];
+  const textKey = [...said, isSearchingAll, filters.playerCount, filters.bestPlayersOnly].join("|");
+
   let note: React.ReactNode = null;
   if (search) {
     note = (
-      <span>
+      <span key={textKey}>
         {search.isGuess && (
           <span>
             No title contains “<span className="ph-mask">{query}</span>”. These are the closest
@@ -151,7 +163,7 @@ export function ResultsNote({
     if (!search.isGuess && !isSearchingAll && hidden.length === 0) return null;
   } else if (anchorGame) {
     note = (
-      <span>
+      <span key={textKey}>
         {`The closest games to ${anchorGame.name}: they share mechanics or themes, and suit the same number of players.`}
       </span>
     );
@@ -159,14 +171,14 @@ export function ResultsNote({
     const players = filters.playerCount === 1 ? "1 player" : `${filters.playerCount} players`;
     note = filters.bestPlayersOnly ? (
       <>
-        <span>{`Voted best with ${players}. `}</span>
+        <span key={textKey}>{`Voted best with ${players}. `}</span>
         <NoteButton onClick={() => handleBestOnly(false)}>
           {`Add games that also play well with ${filters.playerCount}`}
         </NoteButton>
       </>
     ) : (
       <>
-        <span>{`Games that play well with ${players}. `}</span>
+        <span key={textKey}>{`Games that play well with ${players}. `}</span>
         <NoteButton onClick={() => handleBestOnly(true)}>
           {`Only those voted best with ${filters.playerCount}`}
         </NoteButton>
@@ -181,14 +193,14 @@ export function ResultsNote({
   return (
     <p className="sm:px-1 pb-2.5 text-sm text-muted-foreground">
       {hasLeftPage && (
-        <span>
+        <span key={`page ${textKey}`}>
           You changed this page’s own filter, so this is no longer the list of “{leftPage}”.{" "}
           <NoteButton onClick={onReset}>Bring it back</NoteButton>.{" "}
         </span>
       )}
-      {hasNames && <span>{`Games with ${chosenNames}. `}</span>}
+      {hasNames && <span key={`names ${textKey}`}>{`Games with ${chosenNames}. `}</span>}
       {isTierHiding && (
-        <span>
+        <span key={`tier ${textKey}`}>
           <span>
             {games.length === 1
               ? "The best rated for its weight. "

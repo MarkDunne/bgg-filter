@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MultiSelect } from "@/components/ui/multi-select";
+import { ButtonText, ChangingText } from "./changing-text";
 import { GameAnchorPicker } from "./game-anchor-picker";
 import { Check, Search, RotateCcw, SlidersHorizontal, X, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -86,7 +87,10 @@ function GameCount({
       aria-live="polite"
       aria-atomic="true"
     >
-      <strong className="text-foreground">{count}</strong> of {total} games
+      {/* A browser's translator moves the count within the sentence, so a new count takes a new one */}
+      <span key={count}>
+        <strong className="text-foreground">{count}</strong> of {total} games
+      </span>
     </span>
   );
 }
@@ -194,7 +198,7 @@ export function FilterControls({
     <div className="max-sm:contents flex flex-col gap-3.5 rounded-xl border bg-card/95 shadow-xs p-4">
       {/* Row 1: Quick presets + result counter + reset */}
       <div className="flex flex-wrap items-center justify-between gap-2 sm:pb-3 sm:border-b border-border/70">
-        <div className="flex flex-wrap items-center gap-1.5 max-[374px]:gap-x-1">
+        <div className="flex flex-wrap items-center gap-1.5 max-[391px]:gap-x-1">
           <span className="max-lg:sr-only text-xs font-medium text-muted-foreground mr-1">
             Quick views:
           </span>
@@ -210,7 +214,7 @@ export function FilterControls({
                   onTrack("preset_applied", { preset: preset.id, active: !active });
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1 px-2.5 max-[374px]:px-2 py-1 max-sm:min-h-9 rounded-full text-xs font-medium transition-colors cursor-pointer border",
+                  "inline-flex items-center gap-1 px-2.5 max-[391px]:px-2 py-1 max-sm:min-h-9 rounded-full text-xs font-medium transition-colors cursor-pointer border",
                   active
                     ? "bg-primary text-primary-foreground border-primary shadow-2xs"
                     : "bg-muted/50 max-sm:bg-card text-foreground/80 border-transparent max-sm:border-border hover:bg-accent hover:text-accent-foreground"
@@ -293,7 +297,10 @@ export function FilterControls({
             <SlidersHorizontal aria-hidden="true" />
             Filters{" "}
             {active.length > 0 && (
-              <span className="inline-flex min-w-5 justify-center rounded-full bg-primary px-1.5 text-xs leading-5 text-primary-foreground tabular-nums">
+              <span
+                key={active.length}
+                className="inline-flex min-w-5 justify-center rounded-full bg-primary px-1.5 text-xs leading-5 text-primary-foreground tabular-nums"
+              >
                 <span>{active.length}</span>
                 <span className="sr-only"> on</span>
               </span>
@@ -566,9 +573,9 @@ export function FilterControls({
                 className="flex-1 min-w-[120px] touch-pan-y"
                 label="Complexity"
               />
-              <span className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
+              <ChangingText className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
                 {displayedComplexity.map((end) => end.toFixed(1)).join(" – ")}
-              </span>
+              </ChangingText>
               <GameAnchorPicker
                 games={games}
                 searchGames={searchGames}
@@ -608,16 +615,18 @@ export function FilterControls({
                 className="flex-1 touch-pan-y"
                 label="BGG Rating"
               />
-              <span className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
+              <ChangingText className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
                 {displayedRating.map((end) => end.toFixed(1)).join(" – ")}
-              </span>
+              </ChangingText>
             </div>
           </div>
 
           <Button type="button" onClick={closePanel} className="col-span-full h-11 sm:hidden">
-            {gameCount === 0
-              ? "Close filters"
-              : `Show ${gameCount.toLocaleString()} ${gameCount === 1 ? "game" : "games"}`}
+            <ButtonText>
+              {gameCount === 0
+                ? "Close filters"
+                : `Show ${gameCount.toLocaleString()} ${gameCount === 1 ? "game" : "games"}`}
+            </ButtonText>
           </Button>
         </div>
       </div>

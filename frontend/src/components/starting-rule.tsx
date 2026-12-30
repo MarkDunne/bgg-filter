@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Shuffle } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { shuffledIndexes } from "@/lib/first-players";
+import { ChangingText } from "./changing-text";
 
 interface StartingRuleProps {
   rules: { game: string; sentence: string }[];
@@ -35,10 +36,17 @@ export function StartingRule({ rules }: StartingRuleProps) {
       </h2>
       {/* As high as the longest rule, so that the button stays under the thumb */}
       <div role="status" className="flex min-h-36 flex-col items-center justify-center py-3 max-[359px]:min-h-44 sm:min-h-28">
-        <p className="text-balance font-display text-2xl font-bold leading-tight tracking-tight">
+        <ChangingText
+          as="p"
+          className="text-balance font-display text-2xl font-bold leading-tight tracking-tight"
+        >
           {rule ? rule.sentence : "Let a rulebook decide."}
-        </p>
-        {rule && <p className="mt-1.5 text-sm text-muted-foreground">{`The rule in ${rule.game}`}</p>}
+        </ChangingText>
+        {rule && (
+          <ChangingText as="p" className="mt-1.5 text-sm text-muted-foreground">
+            {`The rule in ${rule.game}`}
+          </ChangingText>
+        )}
       </div>
       <button
         type="button"
@@ -46,7 +54,7 @@ export function StartingRule({ rules }: StartingRuleProps) {
         className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
       >
         <Shuffle className="size-4" aria-hidden="true" />
-        <span>{rule ? "Pick another" : "Pick a rule"}</span>
+        <ChangingText>{rule ? "Pick another" : "Pick a rule"}</ChangingText>
       </button>
     </section>
   );

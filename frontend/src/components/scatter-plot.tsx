@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { Game } from "@/types/game";
 import {
   ScatterChart,
@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { RotateCcw } from "lucide-react";
 import { useChartZoom } from "@/hooks/use-chart-zoom";
+import { ChangingText } from "@/components/changing-text";
 import posthog from "posthog-js";
 
 export interface ScatterPlotProps {
@@ -88,13 +89,17 @@ export function ScatterPlot({
 
   const highlighted = highlightedGame ? data.find((d) => d.id === highlightedGame) : null;
   const optimalCount = data.filter((d) => d.score === 1).length;
+  const labelId = useId();
 
   return (
     <div
       className="w-full h-[320px] sm:h-[360px] bg-card rounded-xl border shadow-xs p-3.5 sm:p-4 flex flex-col"
       role="img"
-      aria-label={`Scatter plot showing ${data.length} games by rating and complexity. ${optimalCount} with Goldilocks Score 1 (optimal).`}
+      aria-labelledby={labelId}
     >
+      <ChangingText id={labelId} className="sr-only">
+        {`Scatter plot showing ${data.length} games by rating and complexity. ${optimalCount} with Goldilocks Score 1 (optimal).`}
+      </ChangingText>
       <div className="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs" aria-hidden="true">
         <div className="flex items-center gap-2">
           {isZoomed ? (
@@ -196,17 +201,21 @@ export function ScatterPlot({
                     >
                       {d.name}
                     </p>
-                    <p className="text-xs text-muted-foreground font-mono tabular-nums mt-0.5">
+                    <ChangingText
+                      as="p"
+                      className="text-xs text-muted-foreground font-mono tabular-nums mt-0.5"
+                    >
                       {`Rating ${d.rating.toFixed(2)} · Weight ${d.complexity.toFixed(2)}`}
-                    </p>
-                    <p
+                    </ChangingText>
+                    <ChangingText
+                      as="p"
                       className="text-xs font-medium mt-1"
                       style={{ color: d.score === 1 ? d.color : "var(--muted-foreground)" }}
                     >
                       {d.score === 1
                         ? "Goldilocks Score 1 · Optimal"
                         : `Goldilocks Score ${d.score}`}
-                    </p>
+                    </ChangingText>
                   </div>
                 );
               }}

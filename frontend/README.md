@@ -167,13 +167,14 @@ It names nobody. To show a name, set `SITE_OWNER` in `src/lib/site.ts`, and "for
 
 ## When a browser translates the page
 
-Chrome puts an element of its own in the place of each text. If React then takes such a text out, or puts something in front of it, the whole page is lost. If React only changes it, the old words stay. So:
+Google's translator, which Chrome uses too, puts an element of its own in the place of each text. If React then takes such a text out, or puts something in front of it, the whole page is lost. It also reads each text only once, and puts its translation in later, when the text comes near the screen. If React has changed the text in its place by then, the translation of the old one goes in, and a game shows its old score. So:
 
-- **A text that changes, or comes and goes, is alone in its element, as one string:** `` <span>{`${count} games`}</span> ``, not `{count} games` beside something else.
-- A group that comes and goes is a `<span>`, not a fragment with text in it.
+- **A text that changes is a `ChangingText`, as one string:** `` <ChangingText>{`${count} games`}</ChangingText> ``. It gets a new element with each new text. In a button, use `ButtonText`.
+- **A sentence in several elements, one of which changes, gets a `key` with everything that changes in it**, like `GameCount`. The translator moves words from one element to another, and in Korean "32 of 1000 games" became "321000". Don't put the key on something that can have the focus.
+- A text that comes and goes is alone in its element. A group that comes and goes is a `<span>`, not a fragment with text in it.
 - A text that never changes needs nothing.
 
-Without a translator, nobody sees a difference. No test guards this. To try it, let Chrome translate a page and use its controls.
+Without a translator, nobody sees a difference. No test guards this. To try it, translate a page, use its controls **before** you scroll, and only then scroll down the list.
 
 ## What we record
 
