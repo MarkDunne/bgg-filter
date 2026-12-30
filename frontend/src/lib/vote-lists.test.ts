@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Game } from "@/types/game";
 import { isCooperative } from "./cooperative.ts";
-import type { FinderGame } from "./evening-finder.ts";
+import { SHORT_FINDERS, type FinderGame } from "./evening-finder.ts";
 import { createDefaultFilters, filterGames } from "./filter-games.ts";
 import {
   animalGames,
@@ -20,12 +20,14 @@ import {
 } from "./game-lists.ts";
 import { OWN_LIST_PAGES, buildOwnList } from "./own-lists.ts";
 import { keepCountsOnBox } from "./player-counts.ts";
+import { slugify } from "./slugify.ts";
 import {
   NOT_ABOUT_AREA_CONTROL,
   NOT_ABOUT_DECK_BUILDING,
   VOTE_LIST_PAGES,
   buildVoteList,
   findVoteListPage,
+  voteListPath,
   type VoteListPage,
 } from "./vote-lists.ts";
 
@@ -240,4 +242,30 @@ test("titles and descriptions fit a search result, and every page is linked from
     assert.ok(page.related.every((slug) => slug !== page.slug && findVoteListPage(slug)), page.slug);
     assert.ok(all.some((other) => other.related.includes(page.slug)), `${page.slug} has no link`);
   }
+});
+
+test("older pages lead to every list, at most two links each, and none of them is in the A/B test", () => {
+  const source = (file: string) => readFileSync(new URL(file, import.meta.url), "utf8");
+  const [, categories, mechanics] = source("./seo-pages.ts").split(/const PUBLISHED_\w+ = \[/);
+  const paths = (group: string, names: string) =>
+    [...names.split("];")[0].matchAll(/"([^"]+)"/g)].map(([, name]) => `/${group}/${slugify(name)}`);
+  const withFinder = [...paths("category", categories), ...paths("mechanic", mechanics)];
+  const inQuestionPages = [...source("./question-pages.ts").matchAll(/path: "(\/lists\/[^"]+)"/g)].map(
+    ([, path]) => path
+  );
+  const lists = VOTE_LIST_PAGES.map(voteListPath);
+  for (const path of inQuestionPages) assert.ok(lists.includes(path), `${path} doesn't exist`);
+
+  const linksOn = new Map<string, number>();
+  for (const page of VOTE_LIST_PAGES) {
+    const path = voteListPath(page);
+    assert.ok(page.linkedFrom.length > 0 || inQuestionPages.includes(path), `nothing leads to ${path}`);
+    for (const older of page.linkedFrom) {
+      assert.ok(withFinder.includes(older), `${older} doesn't exist`);
+      assert.ok(!(older in SHORT_FINDERS), `${older} has to stay as it is while the test runs`);
+      linksOn.set(older, (linksOn.get(older) ?? 0) + 1);
+    }
+  }
+  // They stand above the games, and on a phone each takes up a line
+  for (const [older, links] of linksOn) assert.ok(links <= 2, `${older} has ${links}`);
 });
