@@ -4,13 +4,15 @@ import { DATASET_META } from "@/lib/games";
 import { ALL_LANDING_PAGES } from "@/lib/seo-pages";
 import { OWN_LIST_PAGES, ownListPath } from "@/lib/own-lists";
 import { FIRST_PLAYERS_PATH } from "@/lib/first-players";
+import { lastChange } from "@/lib/page-dates";
 import { RULEBOOKS_PATH } from "@/lib/rulebooks";
 import { VOTE_LIST_PAGES, voteListPath } from "@/lib/vote-lists";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date(DATASET_META.updatedAt);
+  /** On each page that shows BoardGameGeek's data. */
+  const lastModified = DATASET_META.updatedAt;
 
-  return [
+  const pages: MetadataRoute.Sitemap = [
     {
       url: SITE_URL,
       lastModified,
@@ -39,4 +41,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}${FIRST_PLAYERS_PATH}`, changeFrequency: "yearly", priority: 0.75 },
     { url: `${SITE_URL}${ABOUT_PATH}`, changeFrequency: "yearly", priority: 0.5 },
   ];
+
+  return pages.map((page) => ({
+    ...page,
+    lastModified: lastChange(new URL(page.url).pathname, page.lastModified),
+  }));
 }

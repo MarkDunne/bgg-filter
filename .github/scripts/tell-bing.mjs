@@ -49,8 +49,7 @@ async function get(url) {
   return response.text();
 }
 
-async function readLivePages() {
-  const sitemap = await get(`${SITE}/sitemap.xml`);
+async function readLivePages(sitemap) {
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
   if (urls.length === 0) throw new Error("The sitemap lists no pages.");
   const pages = {};
@@ -85,7 +84,8 @@ async function main(recordFile) {
     if (error.code === "ENOENT") return null;
     throw error;
   });
-  const now = await readLivePages();
+  const sitemap = await get(`${SITE}/sitemap.xml`);
+  const now = await readLivePages(sitemap);
 
   if (before === null) {
     console.log(`No record yet. Recorded ${Object.keys(now).length} pages and sent nothing.`);
@@ -93,7 +93,13 @@ async function main(recordFile) {
     // The record comes from an earlier run, so send nothing from it that isn't our own address
     const changed = changedUrls(before, now).filter((url) => new URL(url).origin === SITE);
     console.log(`${changed.length} of ${Object.keys(now).length} pages changed.`);
-    for (const url of changed) console.log(`  ${url}`);
+    for (const url of changed) {
+      console.log(`  ${url}`);
+      const date = sitemap.match(`<loc>${url}</loc>\\s*<lastmod>([^<]+)`)?.[1];
+      if (url in now && !(Date.parse(date) > Date.now() - 24 * 60 * 60 * 1000)) {
+        console.log(`::warning::${url} changed. Renew its date in frontend/src/lib/page-dates.ts.`);
+      }
+    }
     if (changed.length > 0 && !dryRun) await tellBing(changed);
   }
   if (!dryRun) await writeFile(recordFile, JSON.stringify(now, null, 2));
