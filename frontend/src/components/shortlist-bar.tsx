@@ -79,7 +79,8 @@ export function ShortlistBar({
         ))}
       </div>
 
-      <div className="flex items-center gap-1.5 ml-auto shrink-0">
+      {/* With large text they slide sideways: in more lines, the bar would cover half the screen */}
+      <div className="flex items-center gap-1.5 ml-auto shrink-0 max-[20rem]:shrink max-[20rem]:overflow-x-auto">
         <Button
           type="button"
           size="sm"

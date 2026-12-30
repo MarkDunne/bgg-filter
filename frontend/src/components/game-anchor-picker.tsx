@@ -42,7 +42,7 @@ export function GameAnchorPicker({
 
   if (anchorGame) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs bg-primary/10 text-primary font-medium px-2.5 py-1 rounded-full shrink-0 max-w-[230px]">
+      <span className="inline-flex items-center gap-1.5 text-xs bg-primary/10 text-primary font-medium px-2.5 py-1 rounded-full shrink-0 max-w-[min(230px,100%)]">
         <ChangingText className="truncate">{`Like ${anchorGame.name}`}</ChangingText>
         <button
           type="button"

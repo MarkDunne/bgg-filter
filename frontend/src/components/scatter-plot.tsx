@@ -121,7 +121,7 @@ export function ScatterPlot({
           )}
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <div className="flex max-[20rem]:flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <span
               className="w-2.5 h-2.5 rounded-full inline-block"
@@ -147,7 +147,7 @@ export function ScatterPlot({
         style={{ userSelect: "none" }}
         {...handlers}
       >
-        <ResponsiveContainer width="100%" height="100%" minWidth={260} minHeight={220}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={120} minHeight={220}>
           <ScatterChart
             margin={{ top: 10, right: 14, bottom: 24, left: 6 }}
             aria-label="Chart of the games in the table" // The Tab key stops here, and the arrow keys show the games
