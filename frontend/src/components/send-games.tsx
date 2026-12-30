@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, Send } from "lucide-react";
 import { SEND_NOW, track } from "@/lib/analytics";
 import type { Answers } from "@/lib/evening-finder";
+import { ChangingText } from "@/components/changing-text";
 import { sentAddress, sentMessage } from "@/lib/sent-games";
 
 interface SendGamesProps {
@@ -61,12 +62,12 @@ export function SendGames({ answers, games }: SendGamesProps) {
   return (
     <div className="mt-4 rounded-2xl border bg-accent/60 p-4 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:px-5">
       <p className="leading-snug" aria-live="polite">
-        <strong className="font-semibold">
-          {isCopied ? "Copied. Now paste it into your group chat." : "Can’t decide alone?"}
-        </strong>{" "}
-        {!isCopied && (
-          <span>Send these three to your group. Each friend replies with a number.</span>
-        )}
+        <span key={`${isCopied}`}>
+          <strong className="font-semibold">
+            {isCopied ? "Copied. Now paste it into your group chat." : "Can’t decide alone?"}
+          </strong>{" "}
+          {!isCopied && "Send these three to your group. Each friend replies with a number."}
+        </span>
       </p>
       <button
         type="button"
@@ -74,7 +75,7 @@ export function SendGames({ answers, games }: SendGamesProps) {
         className="mt-3 flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 font-semibold text-primary-foreground sm:mt-0 sm:w-auto"
       >
         <Icon className="size-4" aria-hidden="true" />
-        <span>{isCopied ? "Copied" : "Send to my group"}</span>
+        <ChangingText>{isCopied ? "Copied" : "Send to my group"}</ChangingText>
       </button>
     </div>
   );

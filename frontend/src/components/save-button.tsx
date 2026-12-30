@@ -1,5 +1,6 @@
 import { Bookmark } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ChangingText } from "./changing-text";
 
 interface SaveButtonProps {
   gameName: string;
@@ -27,7 +28,7 @@ export function SaveButton({ gameName, isSaved, onToggle, className }: SaveButto
       )}
     >
       <Bookmark className={cn("h-3.5 w-3.5 shrink-0", isSaved && "fill-primary")} aria-hidden="true" />
-      <span>{label}</span>
+      <ChangingText>{label}</ChangingText>
     </button>
   );
 }

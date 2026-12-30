@@ -58,6 +58,7 @@ import {
 import { FINDER_PATH, FULL_LIST_ID } from "@/lib/site";
 import { FOLD_SCRIPT, rememberOpen, startsOnGames } from "@/lib/start-on-games";
 import { cn } from "@/lib/utils";
+import { ButtonText, ChangingText } from "./changing-text";
 import { JumpLink } from "./jump-link";
 
 const GAMES = FINDER_GAMES as FinderGame[];
@@ -447,15 +448,17 @@ export function EveningFinder({
               id={`${location}-results`}
               className="font-display text-2xl font-bold tracking-tight outline-none"
             >
-              {heading}
+              <ChangingText>{heading}</ChangingText>
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground sm:text-base">{explanation}</p>
+            <ChangingText as="p" className="mt-1 text-sm text-muted-foreground sm:text-base">
+              {explanation}
+            </ChangingText>
             {ownCount > 0 && (
-              <p className="sr-only">
+              <ChangingText as="p" className="sr-only">
                 {swaps.length > 0
                   ? swaps.map(({ to, picks }) => `${to}: ${picks.join(", ")}`).join(". ")
                   : results.picks.map(({ game }) => game.name).join(", ")}
-              </p>
+              </ChangingText>
             )}
           </div>
           {ownCount > 0 && (
@@ -473,7 +476,9 @@ export function EveningFinder({
         {keepInAddress && asked > 0 && (
           // The folded page keeps the button's place free until the button is there
           <div className="relative mt-1 w-fit group-data-folded/finder:mr-26 group-data-folded/finder:flex group-data-folded/finder:min-h-11 group-data-folded/finder:items-center">
-            <p className="text-sm font-medium sm:text-base">{`Your answers: ${answersText(answers)}`}</p>
+            <ChangingText as="p" className="text-sm font-medium sm:text-base">
+              {`Your answers: ${answersText(answers)}`}
+            </ChangingText>
             {isFolded && (
               <button
                 type="button"
@@ -490,7 +495,7 @@ export function EveningFinder({
 
         {swapped && (
           <div className="mt-1 flex items-center gap-x-4 text-sm sm:text-base">
-            <p>
+            <p key={`${swapped.swap.from} ${swapped.swap.to}`}>
               Changed: <strong className="font-semibold">{swapped.swap.to}</strong>
               <span>{` instead of “${swapped.swap.from}”`}</span>
             </p>
@@ -508,7 +513,9 @@ export function EveningFinder({
         {swaps.length > 0 && (
           <>
             <Swaps swaps={swaps} onSwap={handleSwap} />
-            <p className="mt-5 leading-relaxed">{nearestText(results)}</p>
+            <ChangingText as="p" className="mt-5 leading-relaxed">
+              {nearestText(results)}
+            </ChangingText>
           </>
         )}
 
@@ -563,11 +570,11 @@ export function EveningFinder({
               prefetch={false}
               className="inline-flex min-h-11 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
             >
-              <span>
+              <ChangingText>
                 {asked > 0 && results.fitCount > 3
                   ? `See all ${results.fitCount} that fit, or answer more questions`
                   : "Answer more questions"}
-              </span>
+              </ChangingText>
               <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
             </Link>
             <p className="text-muted-foreground">
@@ -722,7 +729,7 @@ function Swaps({ swaps, onSwap }: SwapsProps) {
   return (
     <ul className="mt-3 grid gap-2 lg:grid-cols-2 lg:gap-4">
       {swaps.map((swap) => (
-        <li key={swap.question} className="flex">
+        <li key={`${swap.question} ${swap.to} ${swap.picks.join()}`} className="flex">
           <button
             type="button"
             onClick={() => onSwap(swap)}
@@ -801,7 +808,9 @@ function PickCard(props: PickCardProps) {
   const { game, reasons, tableNote, extras, evening, depth } = match;
   const why = tableNote && !tableNote.isWarning ? [...reasons, tableNote.text] : reasons;
   const extrasLine = extras.length > 0 && (
-    <p className="text-sm leading-relaxed text-muted-foreground">{extras.join(" · ")}</p>
+    <ChangingText as="p" className="text-sm leading-relaxed text-muted-foreground">
+      {extras.join(" · ")}
+    </ChangingText>
   );
   const asideButtons = (
     <div className="mt-3 grid grid-cols-2 gap-1.5">
@@ -822,7 +831,7 @@ function PickCard(props: PickCardProps) {
     <article className="flex w-full flex-col rounded-2xl border bg-card p-4 shadow-xs sm:p-5">
       {replaced && (
         <div className="-mt-1.5 mb-2 flex items-center justify-between gap-3 border-b border-border/70 pb-1 text-sm text-muted-foreground">
-          <p>
+          <p key={replaced.name}>
             Instead of <strong className="font-semibold">{replaced.name}</strong>
           </p>
           <button
@@ -839,9 +848,9 @@ function PickCard(props: PickCardProps) {
       <div className="flex items-center gap-3">
         <EveningTile evening={evening} className="size-12" />
         <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground">
+          <ChangingText as="p" className="text-xs font-medium text-muted-foreground">
             {`${EVENINGS[evening].label} · ${depth}`}
-          </p>
+          </ChangingText>
           <h3
             translate="no"
             tabIndex={-1}
@@ -855,7 +864,7 @@ function PickCard(props: PickCardProps) {
       <div className="mt-3 grow space-y-2">
         <FactLine game={game} />
         <p className="leading-relaxed">{game.line}</p>
-        <p className="leading-relaxed">
+        <p key={why.join(" ")} className="leading-relaxed">
           <strong className="font-semibold">Why this one: </strong>
           <span>{why.join(" ")}</span>
         </p>
@@ -928,7 +937,7 @@ function PutAsideGames({ games, suitable, onBringBack, onBringBackAll }: PutAsid
       className="mt-4 rounded-2xl border border-dashed border-foreground/25 p-4 sm:px-5"
     >
       {ready.length > 0 && (
-        <p className="mb-3 leading-relaxed">
+        <p key={ready.join()} className="mb-3 leading-relaxed">
           <strong className="font-semibold">Already yours, and right for this table: </strong>
           <span>{`${ready.join(", ")}.`}</span>
         </p>
@@ -1059,7 +1068,9 @@ function GameFacts({ match, hasOneLink = false, onSource }: GameFactsProps) {
         {facts.map(([name, value]) => (
           <div key={name} className="contents">
             <dt className="text-muted-foreground">{name}</dt>
-            <dd className="min-w-0">{value}</dd>
+            <dd key={typeof value === "string" ? value : undefined} className="min-w-0">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -1105,7 +1116,9 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
 
   return (
     <section className="mt-9">
-      <h3 className="font-display text-xl font-bold tracking-tight">{title}</h3>
+      <ChangingText as="h3" className="font-display text-xl font-bold tracking-tight">
+        {title}
+      </ChangingText>
       {note && <p className="mt-1 text-sm text-muted-foreground">{note}</p>}
       <ul ref={listRef} className="mt-3 divide-y divide-border/80 rounded-2xl border bg-card px-4 sm:px-5">
         {shown.map((match, index) => (
@@ -1145,7 +1158,7 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
           onClick={showMore}
           className="mt-3 min-h-11 w-full rounded-lg border border-foreground/20 bg-card px-4 text-sm font-semibold hover:border-primary hover:text-primary sm:w-auto"
         >
-          {`Show ${left <= LIST_STEP + 2 ? left : LIST_STEP} more`}
+          <ButtonText>{`Show ${left <= LIST_STEP + 2 ? left : LIST_STEP} more`}</ButtonText>
         </button>
       )}
     </section>

@@ -121,7 +121,7 @@ function SelectItem({
       </span>
       <SelectPrimitive.ItemText>
         {/* The select shows this too, and takes it out again at the next choice */}
-        <span>{children}</span>
+        <span key={typeof children === "string" ? children : undefined}>{children}</span>
       </SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   )

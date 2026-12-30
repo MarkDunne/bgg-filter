@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Bookmark, Check, Share2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics";
+import { ButtonText } from "./changing-text";
 
 interface ShortlistBarProps {
   games: Game[];
@@ -14,11 +15,6 @@ interface ShortlistBarProps {
   onToggleShortlistOnly: () => void;
   onRemove: (id: number) => void;
   onClear: () => void;
-}
-
-/** The first part of a button's text. A click goes through it, so that PostHog records the whole text. */
-function ButtonText({ children }: { children: string }) {
-  return <span className="pointer-events-none">{children}</span>;
 }
 
 export function ShortlistBar({
@@ -55,7 +51,7 @@ export function ShortlistBar({
     <div className="max-sm:order-last max-sm:sticky bottom-2 max-sm:z-20 max-sm:shadow-md rounded-xl border border-primary/25 bg-accent sm:bg-accent/45 px-3.5 py-2.5 max-sm:py-1.5 flex flex-wrap items-center gap-2.5">
       <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground shrink-0">
         <Bookmark className="h-3.5 w-3.5 text-primary fill-primary" />
-        <span>
+        <span key={`${isSharedView} ${games.length}`}>
           <span>{isSharedView ? "Shared list" : "Saved"}</span>
           {!isSharedView && <span className="max-sm:hidden"> for game night</span>}
           <span>{` (${games.length})`}</span>
@@ -123,7 +119,7 @@ export function ShortlistBar({
           onClick={onClear}
           className="h-7 max-sm:h-9 px-2 text-xs text-muted-foreground hover:text-foreground"
         >
-          {isSharedView ? "Close" : "Clear"}
+          <ButtonText>{isSharedView ? "Close" : "Clear"}</ButtonText>
         </Button>
       </div>
     </div>

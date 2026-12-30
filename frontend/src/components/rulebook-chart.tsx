@@ -2,6 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
+import { ChangingText } from "@/components/changing-text";
 import {
   DOT_SIZE,
   PLAY_TICKS,
@@ -41,13 +42,15 @@ function Tooltip({ dot }: { dot: Dot }) {
         top: dot.y + (dot.y < 110 ? 12 : -12),
       }}
     >
-      <p className="font-semibold text-foreground">{`${wholeMinutes(row.readMinutes)} min to read`}</p>
+      <ChangingText as="p" className="font-semibold text-foreground">
+        {`${wholeMinutes(row.readMinutes)} min to read`}
+      </ChangingText>
       <p translate="no" className="font-medium text-foreground">
         {row.name}
       </p>
-      <p className="text-xs text-muted-foreground">
+      <ChangingText as="p" className="text-xs text-muted-foreground">
         {`${row.words.toLocaleString("en-US")} words · ${playText(row)} min to play · ${percentText(row.share)}`}
-      </p>
+      </ChangingText>
     </div>
   );
 }
@@ -204,8 +207,11 @@ export function RulebookChart({ rows, summary }: { rows: RulebookRow[]; summary:
           </div>
           {active !== null && <Tooltip dot={dots[active]} />}
           <p aria-live="polite" className="sr-only">
-            {active !== null &&
-              `${dots[active].row.name}: ${wholeMinutes(dots[active].row.readMinutes)} minutes to read, ${playText(dots[active].row)} minutes to play.`}
+            {active !== null && (
+              <ChangingText>
+                {`${dots[active].row.name}: ${wholeMinutes(dots[active].row.readMinutes)} minutes to read, ${playText(dots[active].row)} minutes to play.`}
+              </ChangingText>
+            )}
           </p>
         </div>
       </div>

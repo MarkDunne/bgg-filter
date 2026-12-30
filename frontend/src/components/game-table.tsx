@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { Game } from "@/types/game";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { ChangingText } from "./changing-text";
 import { GameDescription } from "./game-description";
 import { GameMetadata, PlayerRecommendations } from "./game-metadata";
 import { ExternalLink, ChevronDown, ChevronUp, Pin, SlidersHorizontal } from "lucide-react";
@@ -58,22 +59,22 @@ interface GameTableProps {
 function GoldilocksBadge({ score }: { score: number }) {
   if (score === 1) {
     return (
-      <span className="inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-semibold px-2 py-0.5 tabular-nums">
+      <ChangingText className="inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-semibold px-2 py-0.5 tabular-nums">
         #1
-      </span>
+      </ChangingText>
     );
   }
   if (score <= 3) {
     return (
-      <span className="inline-flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[11px] font-semibold px-2 py-0.5 tabular-nums">
+      <ChangingText className="inline-flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[11px] font-semibold px-2 py-0.5 tabular-nums">
         {`#${score}`}
-      </span>
+      </ChangingText>
     );
   }
   return (
-    <span className="inline-flex items-center justify-center rounded-full bg-muted text-muted-foreground text-[11px] font-medium px-2 py-0.5 tabular-nums">
-      {score}
-    </span>
+    <ChangingText className="inline-flex items-center justify-center rounded-full bg-muted text-muted-foreground text-[11px] font-medium px-2 py-0.5 tabular-nums">
+      {`${score}`}
+    </ChangingText>
   );
 }
 
@@ -92,7 +93,7 @@ function ShowMore({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 py-3 text-sm text-muted-foreground tabular-nums">
-      <span>{`Showing ${shown} of ${total}`}</span>
+      <ChangingText>{`Showing ${shown} of ${total}`}</ChangingText>
       <Button type="button" variant="outline" onClick={onShowMore}>
         Show more games
       </Button>
@@ -191,7 +192,7 @@ function MobileGameCard({
         >
           {game.bestwith.length > 0 && (
             // Beside the button in two lines rather than above it
-            <p className="grow basis-20">{`Best: ${game.bestwith.join(", ")} ${game.bestwith.join() === "1" ? "player" : "players"}`}</p>
+            <p className="grow basis-20">{`Best with ${game.bestwith.join(", ")} ${game.bestwith.join() === "1" ? "player" : "players"}`}</p>
           )}
           <SaveButton
             gameName={game.name}

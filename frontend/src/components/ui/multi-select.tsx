@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ChangingText } from "@/components/changing-text";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -64,13 +65,13 @@ export function MultiSelect({
             className
           )}
         >
-          <span className="truncate">
+          <ChangingText className="truncate">
             {selected.length === 0
               ? placeholder
               : selected.length === 1
                 ? selected[0]
                 : `${selected.length} selected`}
-          </span>
+          </ChangingText>
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>

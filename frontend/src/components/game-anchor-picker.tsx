@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SlidersHorizontal, X } from "lucide-react";
+import { ChangingText } from "./changing-text";
 
 interface GameAnchorPickerProps {
   games: Game[];
@@ -42,9 +43,7 @@ export function GameAnchorPicker({
   if (anchorGame) {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs bg-primary/10 text-primary font-medium px-2.5 py-1 rounded-full shrink-0 max-w-[230px]">
-        <span className="truncate">
-          {`Like ${anchorGame.name}`}
-        </span>
+        <ChangingText className="truncate">{`Like ${anchorGame.name}`}</ChangingText>
         <button
           type="button"
           onClick={onClear}
