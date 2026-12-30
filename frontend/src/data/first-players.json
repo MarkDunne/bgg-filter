@@ -115,7 +115,7 @@
   {"name": "Mysterium", "way": "pick", "rulebook": "https://cdn.svc.asmodee.net/production-libelludv2/uploads/2026/07/MYST_REFRESH_RULES_EN-1_compressed.pdf", "page": 2},
   {"name": "Mystic Vale", "way": "chance", "rulebook": "https://www.alderac.com/wp-content/uploads/2025/02/MysticVale_EssentialEdition_Rulebook.pdf", "page": 5},
   {"name": "Navegador", "way": "chance", "rulebook": "https://www.pd-verlag.de/WebRoot/HostEurope/Shops/es719366/MediaGallery/Navegador/rules_eng_2_0.pdf", "page": 3},
-  {"name": "Neuroshima Hex! 3.0", "way": "pick", "rulebook": "https://portalgames.blob.core.windows.net/neuroshimahex/NSHEX40_rulebook_EN_v2-compressed.pdf", "page": 5},
+  {"name": "Neuroshima Hex! 3.0", "shownAs": "Neuroshima Hex! (2025)", "way": "pick", "rulebook": "https://portalgames.blob.core.windows.net/neuroshimahex/NSHEX40_rulebook_EN_v2-compressed.pdf", "page": 5},
   {"name": "New York Zoo", "way": "silent", "rulebook": "https://www.feuerland-spiele.de/fileadmin/game/new-york-zoo/NYZoo_Rules_2.3_EN_Web.pdf", "page": 1},
   {"name": "Nexus Ops", "way": "chance", "rulebook": "https://renegadegamestudios.com/content/File%20Storage%20for%20site/Rulebooks/Nexus%20Ops/Nexus-Rulebook_webV7.pdf", "page": 3},
   {"name": "Not Alone: Remastered Edition", "way": "nobody", "rulebook": "https://www.geekattitudegames.com/wp-content/uploads/2026/09/bgg460353.pdf", "page": 7},

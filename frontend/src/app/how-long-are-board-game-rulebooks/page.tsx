@@ -152,9 +152,13 @@ export default function RulebooksPage() {
         </section>
 
         <section>
-          <h2 className="mb-3 font-display text-2xl font-bold tracking-tight">
+          <h2 className="font-display text-2xl font-bold tracking-tight">
             All {ROWS.length} rulebooks
           </h2>
+          <p className="mb-3 mt-2 leading-relaxed text-foreground/90">
+            Each game&apos;s name opens the rulebook that was counted. Other editions can be longer or
+            shorter.
+          </p>
           <RulebookTable rows={ROWS} />
         </section>
 

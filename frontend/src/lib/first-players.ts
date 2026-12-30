@@ -16,6 +16,8 @@ export type Way = keyof typeof WAYS;
 /** One entry of src/data/first-players.json. The playful ones come first there, the best at the top. */
 export interface FirstPlayerRule {
   name: string;
+  /** The name on the page, if the rulebook is of another edition than the finder's game. */
+  shownAs?: string;
   way: Way;
   /** The publisher's own file. */
   rulebook: string;

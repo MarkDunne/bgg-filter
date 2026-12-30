@@ -85,7 +85,7 @@ function RulebookLink({ rule, className }: { rule: FirstPlayerRule; className?: 
         className
       )}
     >
-      {rule.name}
+      {rule.shownAs ?? rule.name}
     </a>
   );
 }
@@ -181,7 +181,8 @@ export default function FirstPlayersPage() {
           <p className="leading-relaxed text-foreground/90">
             About one rulebook in five has a rule like these, and {PLAYFUL.filter(asksWhoLast).length}{" "}
             of the {PLAYFUL.length} ask who did something last. The rules are shortened here.
-            Each game&apos;s name opens its rulebook.
+            Each game&apos;s name opens the rulebook that was read. Other editions can have another
+            rule: in a No Thanks! of 2018, the oldest player starts.
           </p>
           <div className="overflow-hidden rounded-xl border bg-card shadow-2xs">
             <h3 className="border-b px-3 py-2.5 font-display text-lg font-semibold sm:px-4">Whoever…</h3>

@@ -44,7 +44,7 @@ export function StartingRule({ rules }: StartingRuleProps) {
         </ChangingText>
         {rule && (
           <ChangingText as="p" className="mt-1.5 text-sm text-muted-foreground">
-            {`The rule in ${rule.game}`}
+            {`A rule from ${rule.game}`}
           </ChangingText>
         )}
       </div>
