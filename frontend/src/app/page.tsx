@@ -24,6 +24,7 @@ export default function HomePage() {
       pageName="home"
       canonicalPath="/"
       tableBelow={HOME_LIST}
+      voteListsBelow
     />
   );
 }

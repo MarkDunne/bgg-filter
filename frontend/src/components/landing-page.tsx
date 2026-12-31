@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { FilteredLinkScript } from "./filtered-link-script";
 import { GameExplorer } from "./game-explorer";
 import { JumpLink } from "./jump-link";
+import { VoteListSection } from "./links-to-vote-lists";
 import { GameTables, LINK_STYLE, ListSchemas, TextBlocks } from "./list-parts";
 import { NumberRules } from "./number-rules";
 import { PageHeader } from "./page-header";
@@ -40,6 +41,8 @@ interface ExplorerPageLayoutProps {
   guide?: ListGuide;
   /** Only a table below the finder. */
   tableBelow?: Pick<ListGuide, "howToRead" | "list">;
+  /** Names the lists for two or four players right below the finder, instead of at the foot. */
+  voteListsBelow?: boolean;
 }
 
 /** For pages without tables of their own: the first games that the finder lists. */
@@ -101,6 +104,7 @@ export function ExplorerPageLayout({
   canonicalPath = "/",
   guide,
   tableBelow,
+  voteListsBelow = false,
 }: ExplorerPageLayoutProps) {
   const list = (guide ?? tableBelow)?.list;
   const rulesHeading = numberRulesHeading(canonicalPath);
@@ -156,6 +160,9 @@ export function ExplorerPageLayout({
             </div>
           )}
 
+          {/* Outside the A/B test too */}
+          {voteListsBelow && <VoteListSection />}
+
           {tableBelow && (
             <div className="max-w-5xl">
               <GameTables list={tableBelow.list} note={tableBelow.howToRead} />
@@ -163,7 +170,11 @@ export function ExplorerPageLayout({
           )}
         </main>
 
-        <SeoFooter isListPage={Boolean(initialFilters)} path={canonicalPath} />
+        <SeoFooter
+          isListPage={Boolean(initialFilters)}
+          path={canonicalPath}
+          linksVoteLists={!voteListsBelow}
+        />
       </div>
     </div>
   );
