@@ -3,6 +3,7 @@
 import {
   ReactNode,
   Suspense,
+  memo,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -937,14 +938,15 @@ const PLACEHOLDERS = { line: "typical ".repeat(20), why: "typical ".repeat(16) }
  * A text about a game, or pale lines in its place until it's there. The served page has the texts,
  * and React leaves those alone until then. Only the text itself goes in here: React moves anything
  * over 500 bytes to the end of a long page, where readers without scripts wouldn't find it in place.
+ * With `memo`, a served text also stays when the list around it changes.
  */
-function GameText(props: { game: FinderGame; part: "line" | "why" }) {
+const GameText = memo(function GameText(props: { game: FinderGame; part: "line" | "why" }) {
   // The words come from the style, so that nobody reads, copies or translates them
   const placeholder = (
     <span
       aria-hidden="true"
       data-words={PLACEHOLDERS[props.part]}
-      className="rounded bg-muted text-transparent before:content-[attr(data-words)]"
+      className="rounded bg-muted text-transparent before:content-[attr(data-words)] forced-colors:invisible"
     />
   );
   return (
@@ -952,7 +954,7 @@ function GameText(props: { game: FinderGame; part: "line" | "why" }) {
       <LoadedText {...props} />
     </Suspense>
   );
-}
+});
 
 function LoadedText({ game, part }: { game: FinderGame; part: "line" | "why" }) {
   return <span>{useGameText(game, part)}</span>;
@@ -1232,7 +1234,7 @@ function GameList({ title, note, matches, firstPosition, onOpen, onSource }: Gam
               className="py-3"
               label={
                 <span className="flex gap-3">
-                  <EveningTile evening={match.evening} className="mt-0.5 size-9" />
+                  <EveningTile evening={match.evening} className="mt-0.5 size-9 max-[16rem]:hidden" />
                   <span className="min-w-0 grow space-y-0.5">
                     <span
                       translate="no"
