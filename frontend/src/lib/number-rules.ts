@@ -43,6 +43,7 @@ const NUMBER_RULES: Record<string, NumberRules> = {
           "Queendomino",
           "Stockpile",
           "T.I.M.E Stories",
+          "Zombicide: Black Plague",
         ],
       },
       { heading: "Part of the game falls away", games: ["Bohnanza", "Dead of Winter: A Crossroads Game"] },
@@ -83,10 +84,7 @@ const NUMBER_RULES: Record<string, NumberRules> = {
             name: "Just One",
             text: "With three, two of you write clues in each round, and each of them writes two.",
           },
-          {
-            name: "Mind MGMT: The Psychic Espionage “Game”",
-            text: "With three, one of you hides, and each of the other two moves two agents.",
-          },
+          "Mind MGMT: The Psychic Espionage “Game”",
           {
             name: "Mysterium",
             text: "With three, one of you is the ghost, and each of the other two plays two psychics.",
@@ -147,10 +145,7 @@ const NUMBER_RULES: Record<string, NumberRules> = {
       {
         heading: "A special rule applies",
         games: [
-          {
-            name: "Eclipse: Second Dawn for the Galaxy",
-            text: "From four players on, two of you whose territories connect can make a pact. Both then produce more and gain points. With two or three, there are no pacts.",
-          },
+          "Eclipse: Second Dawn for the Galaxy",
           {
             name: "Just One",
             text: "With four, everyone who writes clues writes two by the newest rules, and one by the rules of 2018.",
@@ -177,14 +172,8 @@ const NUMBER_RULES: Record<string, NumberRules> = {
         heading: "The sides work differently",
         games: [
           "Decrypto",
-          {
-            name: "Feed the Kraken",
-            text: "With five, there are one or two pirates, and at the start only the pirates know how many.",
-          },
-          {
-            name: "Mind MGMT: The Psychic Espionage “Game”",
-            text: "With five, one of you hides, and each of the others has one agent to move.",
-          },
+          "Feed the Kraken",
+          "Mind MGMT: The Psychic Espionage “Game”",
           "Secret Hitler",
         ],
       },
@@ -192,10 +181,7 @@ const NUMBER_RULES: Record<string, NumberRules> = {
         heading: "The game adds something",
         games: [
           "Challengers!",
-          {
-            name: "Eclipse: Second Dawn for the Galaxy",
-            text: "With five, two of you whose territories connect can make a pact. Both then produce more and gain points. With two or three, there are no pacts.",
-          },
+          "Eclipse: Second Dawn for the Galaxy",
           "Not Alone: Remastered Edition",
         ],
       },
@@ -207,7 +193,7 @@ const NUMBER_RULES: Record<string, NumberRules> = {
 const EDITIONS: Record<string, string> = {
   Bohnanza: "25th anniversary edition",
   "Descent: Journeys in the Dark": "second edition",
-  "Neuroshima Hex! 3.0": "rules of edition 4.0",
+  "Neuroshima Hex! 3.0": "rules of 2025",
 };
 
 export interface RuledGame {
