@@ -70,7 +70,7 @@ When no game fits, the page also offers to change one answer: the time, the dept
 
 An address can hold the answers, such as `?players=2&time=120&depth=deep`, and the page's text says which ones. Many readers, ChatGPT among them as far as we know, run no scripts, so the games have to be in the page that the server sends. The plain address is a static page. A rewrite in `next.config.ts` sends a full page load with an answer in its address to `answered/page.tsx`, the same page filled in by the server. That runs one Vercel function for each load. Moving to such an address from another of our pages runs none, because the browser fills in the answers. All of these addresses have the plain one as their canonical address.
 
-Whoever opens such an address starts on the three games. The questions are folded away behind "Change", next to the answers in words (`src/lib/start-on-games.ts`). A small script folds them before the page is drawn, so nothing jumps, and the served text stays the same for readers without scripts. They stay open for someone who answered them on the page and reloads or comes back, and after a click on another of our pages, because those links promise the questions. One of them is "answer more questions" in the A/B test, so the test's visitors see no difference. Where the games come first, `finder_results_shown` needs no scrolling any more, so it is sent for more of these visits than before.
+Whoever opens such an address starts on the three games. The questions are folded away behind "Change", next to the answers in words (`src/lib/start-on-games.ts`). A small script folds them before the page is drawn, so nothing jumps, and the served text stays the same for readers without scripts. They stay open for someone who answered them on the page and reloads or comes back, and after a click on another of our pages, because those links promise the questions. Where the games come first, `finder_results_shown` needs no scrolling any more, so it is sent for more of these visits than before.
 
 On a slow connection people answer before the scripts have arrived. The browser marks those answers by itself, and the finder takes them over once it runs (`takeEarlyAnswers`). A small script in the served page does the same for "Surprise me again" (`EARLY_TAP_SCRIPT`).
 
@@ -84,8 +84,8 @@ Under the three games, "Send to my group" hands a numbered message with their na
 
 - The address in the message leads to `/what-board-game-should-i-play/these-three`. It names the games (`games=azul.cascadia.splendor`) beside the answers, so the friends see the three that were sent, also after "Not this one" or after new games came in. **Changing a game's name breaks the messages that hold it.** The other games then keep their numbers.
 - The server fills in that page and its preview picture (`picture/route.tsx`), so both work without scripts. Each opening of either runs one Vercel function. The page asks search engines to leave it out.
-- The button is on the finder's own page only, not in the finder above a list, where the A/B test runs.
-- The page's links to games use `GamePageLink`, which sends `link_location` "own_list", so that the test's counting query leaves them out. Keep it that way.
+- The button is on the finder's own page only, not in the finder above a list.
+- The page's links to games use `GamePageLink`, which sends `link_location` "own_list", so that the query of the A/B test `three-questions` leaves them out. Keep it that way: it tells them from the links of the lists.
 - `finder_games_sent` minus `finder_send_cancelled` says who sent the games. Who came through a message has a `$pageview` of that page, and `utm_source` "friend".
 
 ## Lists on our own data
@@ -110,7 +110,7 @@ Below their lists, the pages from `/players/2-players` to `/players/5-players` s
 - Where the finder's `note` says that its facts or rules are for one edition, name that edition (`EDITIONS`). People may own another.
 - Look at the rulebook of an older edition too, if many people own it. Where it says something else, or we can't tell, the sentence says which rules it means (Just One, Innovation, Colt Express, El Grande, Acquire).
 - Keep it short, and in groups by what changes. It isn't a ranking, and the games aren't there because they are good with that number. So each group is in the order of the alphabet.
-- It stands outside the A/B test `three-questions`, so both versions show it. Its links have `link_location` "own_list", which the test's counting query leaves out, and those to a source have `is_game_page` false.
+- Its links have `link_location` "own_list", and those to a source have `is_game_page` false.
 
 ## Lists for two or four players
 
@@ -120,8 +120,8 @@ The pages under `/lists/` each join two or four players with one more limit: how
 - Add one only for words that people really search for. The tests ask for at least 8 games, and let a page share at most five of its first ten with the first ten of any other page.
 - BoardGameGeek's labels are generous. `NOT_ABOUT_DECK_BUILDING` and `NOT_ABOUT_AREA_CONTROL` leave out games that have the label, but are about something else. Look through the table after a data update, and add what doesn't belong there.
 - The texts name no game and give no number that isn't worked out, and nothing in them is written from BoardGameGeek's descriptions or ratings. Where a text says something about the whole list, a test holds the list to it.
-- **A few older pages lead to each list.** `linkedFrom` names those with the finder on them, which show the link under their opening (`SeeAlso`), at most two each. Those in `question-pages.ts` have it in their `related`. Choose pages whose readers would want the list, such as card games for the quick ones. The pages in `SHORT_FINDERS` can't have such links while the A/B test `three-questions` runs, because they would stand above the games. The pages for two and four players name all the lists for their number at their foot (`SeoFooter`).
-- The link behind a list about a mechanic goes to that mechanic's own page (`finder.path`), where a second mechanic narrows the list. The page of co-ops is in the A/B test, but a visit through a link with filters isn't.
+- **A few older pages lead to each list.** `linkedFrom` names those with the finder on them, which show the link under their opening (`SeeAlso`), at most two each. Those in `question-pages.ts` have it in their `related`. Choose pages whose readers would want the list, such as card games for the quick ones. The pages for two and four players name all the lists for their number at their foot (`SeoFooter`).
+- The link behind a list about a mechanic goes to that mechanic's own page (`finder.path`), where a second mechanic narrows the list.
 - They are under `/lists/` and not `/best/`, so that the queries that count arrivals can tell them from the older pages. `page_viewed` has `page` "lists_<slug>" and `page_type` "lists".
 
 ## Dates in the sitemap
@@ -133,48 +133,11 @@ Search engines use a page's date (`lastmod`) to decide whether to read it again,
 
 ## A/B tests
 
-A test shows each visitor one of two versions and records which one they saw. None is running unless its key is `true` in `src/lib/experiments.ts`.
+None is running, and the site has no code for one. The last was `three-questions`: the finder above the list against only the list, on the pages in `SHORT_FINDERS` (`src/lib/evening-finder.ts`). It ended with only the list, for everyone.
 
-1. Add the test's key there with the value `false`.
-2. Wrap everything that differs or moves, in a client component:
-
-   ```tsx
-   <Experiment
-     name="my-test"
-     control={<Today />}
-     loadTest={async () => {
-       const { New } = await import("./new");
-       return <New />;
-     }}
-   >
-     <WhatBothHaveBelowIt />
-   </Experiment>
-   ```
-
-   Where only behaviour differs, use `useVariant("my-test")`, which returns `"control"`, `"test"`, or `undefined` for the normal version, not seen as part of the test.
-3. To start, set the key to `true` and deploy. To stop, set it to `false`, or delete the key and the losing version.
-
-Good to know:
-
-- The version is drawn by lot on the first visit. The browser keeps that one word in localStorage, under `ab-test.<key>`, so it stays the same on every visit. It goes when the test ends. PostHog counts someone who returns on another day as a new person, but in the same version. No PostHog feature flag is involved. To see a version yourself, put `test` or `control` there.
-- A visitor with the test version sees a pale block in its place until it is there. If that takes over 3 seconds, on the first page or after a click inside the site, they get the normal version. Without localStorage everyone does, and isn't counted.
-- The served HTML always shows the normal version. Robots aren't singled out: Google asks sites not to treat its robot differently, and PostHog and our counting query leave robots out.
-- While a test is off, the page carries only its switch, about 1 KB. `loadTest` fetches the rest.
-- If PostHog can't be reached, visitors still get their version, but nothing about them is recorded.
-- **Count people from their first `$pageview` with `$feature/<key>` on a page with the test**, not from `experiment_viewed`. While a test runs, every event has that property. Visitors who leave before the test version appears never send `experiment_viewed`, so counting from there would hide them and favour the test version.
-- `experiment_viewed` says who really saw a version, with `experiment` and `variant`. PostHog's own Experiments page starts from an event like it, so its numbers aren't ours.
-- Clicks are only comparable if both versions ask the same number of them. `is_game_page` on `external_link_clicked` is false for the finder's links that only back up a fact, and those don't count as going on to a game.
-- Don't change a test while it runs. Give the changed test a new key. A repair that reaches both versions at the same moment, and helps both alike, leaves the test fair. If it changes how many people go on to a game, the count starts again on the day it goes live.
-
-### three-questions
-
-The finder above the list, against only the list, on the pages in `SHORT_FINDERS` (`src/lib/evening-finder.ts`): home, players, complexity, cooperative and solo. It asks three questions, and none that the page has already answered. Pages about a theme or another mechanic aren't in it, because the finder can't ask about those. A visit through a link with filters or a shared list isn't either.
-
-Each of its games leads to the game's own page, as many clicks away as in the list: on the name in a wide window, and on a phone with the button "See this game" on the card, or with the link inside the opened card. Keep it that way, or the count isn't fair. Both cards take the button from `see-game-link.tsx`. Its clicks are counted like those on the link inside, and have `is_card_button`.
-
-On `external_link_clicked`, a click on one of the three games has `finder_location` "home" or "list_page". On the finder's own page it is "finder_page", and in the list there is none. The pages under `/board-games/` send none either, with `link_location` "own_list", and the counting query leaves them out. The counting query holds these pages and the filters in `HAS_FILTERS` by name, so change it with them.
-
-Until the test ends, the links to our own lists at the foot of its pages come without the one to the finder (`linksFinder` in `seo-footer.tsx`), because the finder is what the test is about. Clicks on the links at the foot of any page send `own_list_link_clicked` and `finder_link_clicked` with `link_location` "list_foot", which no counting query takes for going on to a game. Those to the lists under `/lists/` send nothing of ours, as elsewhere.
+- **The finder can still stand above a list** (`short` in `evening-finder.tsx`, with `SHORT_FINDERS` and `shortQuestions`), but no page shows it so. Comments there that speak of an A/B test mean this one.
+- The pages in `SHORT_FINDERS` came out of the test as they were. So the links to our own lists at their foot still come without the one to the finder (`linksFinder` in `seo-footer.tsx`).
+- **To run another test,** take the general parts from commit `c6d2808`: `experiment.tsx`, `experiment-area.tsx`, `experiment-script.tsx`, `src/lib/experiments.ts` with its test, and the lines for them in `layout.tsx`, `instrumentation-client.ts`, `visit-records.ts` and the About page. The README of that commit says how to use them, and what to watch for when counting.
 
 ## The About page
 
@@ -203,10 +166,10 @@ Without a translator, nobody sees a difference. No test guards this. To try it, 
 - The browser sends no `$session_id`. PostHog's server adds one.
 - Where a visitor came from (`utm_*`, `$referrer`) is only sure on their first `$pageview`. A later page doesn't know it any more.
 - `$web_vitals` needs a session in the browser in this version of `posthog-js`, so none arrive.
-- "Don't record my visits" on `/about` sets `leave-my-visits-out` in localStorage. PostHog then doesn't start, and the visitor is in no A/B test. PostHog's own `opt_out_capturing` does nothing in this mode.
-- Safari deletes localStorage after seven days of use without a visit to the site (https://webkit.org/?p=10218). It then forgets that choice, the `?internal=1` mark and the version of an A/B test.
+- "Don't record my visits" on `/about` sets `leave-my-visits-out` in localStorage. PostHog then doesn't start. PostHog's own `opt_out_capturing` does nothing in this mode.
+- Safari deletes localStorage after seven days of use without a visit to the site (https://webkit.org/?p=10218). It then forgets that choice and the `?internal=1` mark.
 - `?internal=1` in an address marks a browser as our own, and `?internal=0` undoes it. The mark is `internal-visits` in localStorage, and every event from there has `is_internal`.
-- `clearOldRecords` removes the visitor number that PostHog kept in browsers before, and the versions of tests that have ended.
+- `clearOldRecords` removes the visitor number that PostHog kept in browsers before, and the versions of A/B tests, none of which runs any more.
 - The last lines on older records can go 30 days after this went live, once the replays are deleted. Then say what is left: PostHog keeps the profiles of visitors from before until somebody deletes them, and the first events go on 3 April 2027.
 
 ## The page on rulebook lengths

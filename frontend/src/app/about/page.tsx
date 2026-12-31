@@ -6,7 +6,6 @@ import { LeaveOutButton } from "@/components/leave-out-button";
 import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
 import { DATASET_META, formatUpdatedDate } from "@/lib/games";
-import { RUNNING } from "@/lib/experiments";
 import {
   ABOUT_PATH,
   FINDER_PATH,
@@ -159,10 +158,8 @@ export default function AboutPage() {
           </p>
           <LeaveOutButton />
           <p>
-            Your browser keeps your lists of saved and put-aside games, your choice with this button
-            {RUNNING.length > 0 &&
-              " and, while two versions of a page are compared, one word for the version that you see. That word is recorded too"}
-            . Vercel, which runs the site, and BoardGameGeek, which sends the pictures of its games, see
+            Your browser keeps your lists of saved and put-aside games, and your choice with this button.
+            Vercel, which runs the site, and BoardGameGeek, which sends the pictures of its games, see
             your internet address.
           </p>
           <p>
@@ -170,7 +167,8 @@ export default function AboutPage() {
             replay of the visit. The replays are deleted after 30 days, and the oldest of the other
             records, from 2025, in April 2027. PostHog also has a short profile of each earlier visitor,
             with that number, the approximate place, the browser and the first and last page opened.
-            These profiles have no end date yet.
+            These profiles have no end date yet. Records from the time when two versions of a page were
+            compared also say which one you saw.
           </p>
           <p>
             Under European law, the reason for these records is the site&apos;s legitimate interest in

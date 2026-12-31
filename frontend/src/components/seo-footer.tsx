@@ -40,7 +40,7 @@ const FOOT = "list_foot";
 const FOOT_LINK = "inline-block py-1 text-foreground/80 hover:text-primary transition-colors";
 
 interface OwnListLinksProps {
-  /** Not on the pages of the A/B test three-questions, which is about the finder. */
+  /** Not on the pages in SHORT_FINDERS, which came out of an A/B test about the finder as they were. */
   linksFinder: boolean;
   /** The lists for as many players as the page is about. */
   voteLists: VoteListPage[];
