@@ -182,6 +182,14 @@ Until the test ends, the links to our own lists at the foot of its pages come wi
 
 It names nobody. To show a name, set `SITE_OWNER` in `src/lib/site.ts`, and "for its owner" becomes "for its owner, <name>". To show an email address for questions about records, set `SITE_CONTACT` there.
 
+## The "not found" page
+
+`src/app/not-found.tsx` is what people see at an address that the site doesn't have. It leads on to the finder, the lists by number of players and the home page.
+
+- Next.js sends it along with every other page. So keep it short, and import no client component that the other pages don't load anyway.
+- PostHog gets a `$pageview` for it, with the address that was asked for and the title "Page not found". Before this page, the title was "404: This page could not be found." or the home page's, so find older ones by their address. Count them before you add a redirect.
+- `landingPageMetadata` calls `notFound()` for an address that it doesn't know. Without that, the page would name the home page as its own address and allow search engines to list it.
+
 ## When a browser translates the page
 
 Google's translator, which Chrome uses too, puts an element of its own in the place of each text. If React then takes such a text out, or puts something in front of it, the whole page is lost. It also reads each text only once, and puts its translation in later, when the text comes near the screen. If React has changed the text in its place by then, the translation of the old one goes in, and a game shows its old score. So:
