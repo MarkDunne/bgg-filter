@@ -160,11 +160,6 @@
     "file_path": "src/hooks/use-list-tracking.ts"
   },
   {
-    "event_name": "experiment_viewed",
-    "description": "Visitor was shown one of the two versions of a running A/B test (properties: experiment, variant)",
-    "file_path": "src/components/experiment-area.tsx"
-  },
-  {
     "event_name": "filter_panel_toggled",
     "description": "User opens or closes the filter panel on a phone",
     "file_path": "src/components/filter-controls.tsx"

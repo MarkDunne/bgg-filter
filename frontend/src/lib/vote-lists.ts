@@ -110,8 +110,7 @@ export interface VoteListPage {
   };
   /**
    * Older pages with the finder on them that name this list under their opening. Choose those whose
-   * readers would want it, and none that is in SHORT_FINDERS while its A/B test runs. The pages in
-   * question-pages.ts have their own `related`.
+   * readers would want it. The pages in question-pages.ts have their own `related`.
    */
   linkedFrom: string[];
   /** Slugs of other lists here. */

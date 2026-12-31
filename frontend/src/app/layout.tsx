@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { ExperimentScript } from "@/components/experiment-script";
 import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { GAME_COUNT } from "@/lib/game-count";
 import { SITE_URL, SITE_NAME, SITE_TITLE } from "@/lib/site";
@@ -122,12 +121,11 @@ export default function RootLayout({
   };
 
   return (
-    // A running A/B test marks <html> before React starts, which React would warn about.
+    // FilteredLinkScript marks <html> before React starts, which React would warn about.
     <html lang="en" suppressHydrationWarning>
       <body
         className={`${fraunces.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} font-sans antialiased`}
       >
-        <ExperimentScript />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema) }}

@@ -2,7 +2,6 @@ import posthog from "posthog-js";
 // Otherwise PostHog fetches this after the page has started, and misses the errors until then
 import "posthog-js/dist/exception-autocapture";
 import { dropWrongTitle, hideTypedSearch } from "@/lib/analytics";
-import { RUNNING } from "@/lib/experiments";
 import { clearOldRecords, isInternal, isLeftOut, markInternal } from "@/lib/visit-records";
 
 // ?internal=1 marks every later visit from this browser as our own, and ?internal=0 undoes it.
@@ -14,7 +13,7 @@ if (internal !== null) {
   window.history.replaceState(window.history.state, "", address);
 }
 
-clearOldRecords(RUNNING);
+clearOldRecords();
 if (internal === "1") markInternal(true);
 if (internal === "0") markInternal(false);
 
@@ -38,15 +37,6 @@ if (!isLeftOut()) {
     before_send: [
       // Also stops a page that was open when the visitor chose to be left out
       (event) => (isLeftOut() ? null : event),
-      // For A/B tests. Does nothing while none is running.
-      (event) => {
-        if (event && window.__variants) {
-          for (const [key, variant] of Object.entries(window.__variants)) {
-            event.properties[`$feature/${key}`] = variant;
-          }
-        }
-        return event;
-      },
       dropWrongTitle,
       hideTypedSearch,
     ],

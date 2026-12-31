@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Game } from "@/types/game";
 import { isCooperative } from "./cooperative.ts";
-import { SHORT_FINDERS, type FinderGame } from "./evening-finder.ts";
+import type { FinderGame } from "./evening-finder.ts";
 import { createDefaultFilters, filterGames, needsEveryName } from "./filter-games.ts";
 import {
   animalGames,
@@ -266,7 +266,7 @@ test("titles and descriptions fit a search result, and every page is linked from
   }
 });
 
-test("older pages lead to every list, at most two links each, and none of them is in the A/B test", () => {
+test("older pages lead to every list, at most two links each", () => {
   const source = (file: string) => readFileSync(new URL(file, import.meta.url), "utf8");
   const [, categories, mechanics] = source("./seo-pages.ts").split(/const PUBLISHED_\w+ = \[/);
   const paths = (group: string, names: string) =>
@@ -284,7 +284,6 @@ test("older pages lead to every list, at most two links each, and none of them i
     assert.ok(page.linkedFrom.length > 0 || inQuestionPages.includes(path), `nothing leads to ${path}`);
     for (const older of page.linkedFrom) {
       assert.ok(withFinder.includes(older), `${older} doesn't exist`);
-      assert.ok(!(older in SHORT_FINDERS), `${older} has to stay as it is while the test runs`);
       linksOn.set(older, (linksOn.get(older) ?? 0) + 1);
     }
   }

@@ -4,7 +4,6 @@ import { createDefaultFilters, filterGames } from "@/lib/filter-games";
 import { BEST_FOR_WEIGHT, type ListGuide } from "@/lib/question-pages";
 import type { OpeningPick } from "@/lib/openings";
 import { SITE_URL } from "@/lib/site";
-import { SHORT_FINDERS } from "@/lib/evening-finder";
 import { numberRulesHeading } from "@/lib/number-rules";
 import { cn } from "@/lib/utils";
 import { FilteredLinkScript } from "./filtered-link-script";
@@ -16,7 +15,6 @@ import { PageHeader } from "./page-header";
 import { PageIntro } from "./page-intro";
 import { SeeAlso } from "./see-also";
 import { SeoFooter } from "./seo-footer";
-import { ThreeQuestions } from "./three-questions";
 
 /** The parts below the finder that a page's opening links to. */
 const TABLES_ID = "tables";
@@ -104,10 +102,6 @@ export function ExplorerPageLayout({
 }: ExplorerPageLayoutProps) {
   const list = (guide ?? tableBelow)?.list;
   const rulesHeading = numberRulesHeading(canonicalPath);
-  const shortFinder = SHORT_FINDERS[canonicalPath];
-  const explorer = (
-    <GameExplorer initialFilters={initialFilters} pageName={pageName} pageTitle={h1} />
-  );
 
   return (
     <div className="min-h-screen">
@@ -128,13 +122,7 @@ export function ExplorerPageLayout({
 
         <main role="main" className="space-y-12">
           <FilteredLinkScript />
-          {shortFinder ? (
-            <ThreeQuestions location={pageName === "home" ? "home" : "list_page"} short={shortFinder}>
-              {explorer}
-            </ThreeQuestions>
-          ) : (
-            explorer
-          )}
+          <GameExplorer initialFilters={initialFilters} pageName={pageName} pageTitle={h1} />
 
           {guide && (
             <div id={TABLES_ID} tabIndex={-1} className={cn(JUMP_TARGET, "space-y-12")}>
@@ -150,7 +138,6 @@ export function ExplorerPageLayout({
           )}
 
           {rulesHeading && (
-            // Outside the A/B test, so that both versions have it
             <div id={RULES_ID} tabIndex={-1} className={JUMP_TARGET}>
               <NumberRules path={canonicalPath} />
             </div>
