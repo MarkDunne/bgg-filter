@@ -2,21 +2,28 @@ import { Filters } from "@/types/game";
 import { ALL_GAMES, RATING_BOUNDS, MAX_GOLDILOCKS_RANK } from "@/lib/games";
 import { createDefaultFilters, filterGames } from "@/lib/filter-games";
 import { BEST_FOR_WEIGHT, type ListGuide } from "@/lib/question-pages";
-import type { GameList } from "@/lib/game-lists";
 import type { OpeningPick } from "@/lib/openings";
 import { SITE_URL } from "@/lib/site";
 import { SHORT_FINDERS } from "@/lib/evening-finder";
+import { numberRulesHeading } from "@/lib/number-rules";
+import { cn } from "@/lib/utils";
 import { FilteredLinkScript } from "./filtered-link-script";
 import { GameExplorer } from "./game-explorer";
 import { JumpLink } from "./jump-link";
 import { GameTables, LINK_STYLE, ListSchemas, TextBlocks } from "./list-parts";
+import { NumberRules } from "./number-rules";
 import { PageHeader } from "./page-header";
 import { PageIntro } from "./page-intro";
 import { SeeAlso } from "./see-also";
 import { SeoFooter } from "./seo-footer";
 import { ThreeQuestions } from "./three-questions";
 
+/** The parts below the finder that a page's opening links to. */
 const TABLES_ID = "tables";
+const RULES_ID = "what-changes";
+
+/** On phones the search bar stays at the top of the screen, so a jump stops below it. */
+const JUMP_TARGET = "max-w-5xl scroll-mt-20 outline-none sm:scroll-mt-4";
 
 interface ExplorerPageLayoutProps {
   h1: string;
@@ -73,11 +80,11 @@ function FinderListSchema({
 }
 
 /** Says the same as the heading that it leads to. Phones cut the opening, so it stands apart. */
-function TablesLink({ list }: { list: GameList }) {
+function BelowLink({ to, heading }: { to: string; heading: string }) {
   return (
     <p className="text-sm">
-      <JumpLink to={TABLES_ID} className={LINK_STYLE}>
-        {list.sections[0].heading}
+      <JumpLink to={to} className={LINK_STYLE}>
+        {heading}
       </JumpLink>
     </p>
   );
@@ -96,6 +103,7 @@ export function ExplorerPageLayout({
   tableBelow,
 }: ExplorerPageLayoutProps) {
   const list = (guide ?? tableBelow)?.list;
+  const rulesHeading = numberRulesHeading(canonicalPath);
   const shortFinder = SHORT_FINDERS[canonicalPath];
   const explorer = (
     <GameExplorer initialFilters={initialFilters} pageName={pageName} pageTitle={h1} />
@@ -113,7 +121,8 @@ export function ExplorerPageLayout({
         <PageHeader h1={h1} breadcrumbLabel={breadcrumbLabel}>
           <PageIntro picks={picks} text={subtitle} />
           {introLink}
-          {guide && <TablesLink list={guide.list} />}
+          {guide && <BelowLink to={TABLES_ID} heading={guide.list.sections[0].heading} />}
+          {rulesHeading && <BelowLink to={RULES_ID} heading={rulesHeading} />}
           <SeeAlso path={canonicalPath} />
         </PageHeader>
 
@@ -128,12 +137,7 @@ export function ExplorerPageLayout({
           )}
 
           {guide && (
-            // On phones the search bar stays at the top of the screen, so a jump stops below it
-            <div
-              id={TABLES_ID}
-              tabIndex={-1}
-              className="max-w-5xl scroll-mt-20 space-y-12 outline-none sm:scroll-mt-4"
-            >
+            <div id={TABLES_ID} tabIndex={-1} className={cn(JUMP_TARGET, "space-y-12")}>
               <div className="space-y-6">
                 <GameTables list={guide.list} note={guide.howToRead} />
                 <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
@@ -142,6 +146,13 @@ export function ExplorerPageLayout({
               </div>
               <TextBlocks heading={guide.adviceHeading} blocks={guide.advice} />
               <TextBlocks heading="Questions people ask" blocks={guide.questions} />
+            </div>
+          )}
+
+          {rulesHeading && (
+            // Outside the A/B test, so that both versions have it
+            <div id={RULES_ID} tabIndex={-1} className={JUMP_TARGET}>
+              <NumberRules path={canonicalPath} />
             </div>
           )}
 
