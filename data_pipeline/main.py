@@ -19,6 +19,7 @@ from requests import RequestException, Session
 from requests_cache import CacheMixin
 from requests_ratelimiter import LimiterMixin
 from tenacity import (
+    RetryCallState,
     retry,
     retry_if_exception_type,
     stop_after_attempt,
@@ -36,6 +37,8 @@ FRONTEND_DATA_DIR = PIPELINE_DIR.parent / "frontend" / "src" / "data"
 BGG_API = "https://boardgamegeek.com/xmlapi2/thing"
 RANKINGS_RAW_BASE = "https://raw.githubusercontent.com/beefsack/bgg-ranking-historicals/master"
 USER_AGENT = "FindMeABoardgame/1.0 (https://www.findmeaboardgame.com)"
+SECONDS_BETWEEN_REQUESTS = 5  # At one a second, BGG answers 429 (too fast) after nearly 50
+MAX_RETRY_WAIT = 30
 MIN_COMPLETE = 0.95
 MUST_HAVE_TOP = 100
 
@@ -49,7 +52,7 @@ class BGGSession(CacheMixin, LimiterMixin, Session):
             if use_cache
             else {"backend": "memory", "expire_after": 0}
         )
-        super().__init__(per_second=1, **cache_kwargs)
+        super().__init__(per_second=1 / SECONDS_BETWEEN_REQUESTS, **cache_kwargs)
         self.headers["User-Agent"] = USER_AGENT
         if token := os.getenv("BGG_BEARER_TOKEN"):
             self.headers["Authorization"] = f"Bearer {token}"
@@ -135,8 +138,20 @@ def parse_game(item: ET.Element) -> dict:
     }
 
 
+def wait_before_retry(state: RetryCallState) -> float:
+    """Back off exponentially, or for as long as BGG asks in Retry-After, up to MAX_RETRY_WAIT."""
+    wait = wait_exponential(min=2, max=MAX_RETRY_WAIT)(state)
+    response = state.outcome.exception().response
+    if response is not None:
+        asked = response.headers.get("Retry-After", "")
+        log.info(f"BGG answered {response.status_code}, Retry-After: {asked or 'not given'}")
+        if asked.isdecimal():
+            wait = max(wait, min(int(asked), MAX_RETRY_WAIT))
+    return wait
+
+
 def fetch_games(game_ids: list[int], session: BGGSession, batch_size: int = 20) -> pd.DataFrame:
-    """Fetch game details from BGG XML API2 in batches with exponential backoff.
+    """Fetch game details from BGG XML API2 in batches, and try a failed batch again.
 
     BGG can answer with a success status but without some or all of the games, for
     example while a request is queued, so such an answer is retried like an error.
@@ -144,7 +159,7 @@ def fetch_games(game_ids: list[int], session: BGGSession, batch_size: int = 20) 
 
     @retry(
         stop=stop_after_attempt(5),
-        wait=wait_exponential(min=2, max=30),
+        wait=wait_before_retry,
         retry=retry_if_exception_type(RequestException),
         reraise=True,
     )
