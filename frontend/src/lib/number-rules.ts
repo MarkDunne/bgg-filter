@@ -194,7 +194,7 @@ const NUMBER_RULES: Record<string, NumberRules> = {
           "Challengers!",
           {
             name: "Eclipse: Second Dawn for the Galaxy",
-            text: "With five, neighbours can make a pact that gives both of them resources and points. With two or three, there are no pacts.",
+            text: "With five, two of you whose territories connect can make a pact. Both then produce more and gain points. With two or three, there are no pacts.",
           },
           "Not Alone: Remastered Edition",
         ],

@@ -4,6 +4,7 @@
  * of every page doesn't count.
  */
 const CHANGED: Record<string, string[]> = {
+  "2026-12-31T04:07Z": ["/players/5-players"],
   "2026-12-30T23:19Z": ["/who-goes-first-in-board-games"],
   "2026-12-30T22:52Z": ["/how-long-are-board-game-rulebooks"],
   "2026-12-30T22:31Z": [
@@ -11,7 +12,6 @@ const CHANGED: Record<string, string[]> = {
   ],
   "2026-12-30T21:32Z": ["/players/3-players", "/players/4-players"],
   "2026-12-30T20:28Z": ["/about"],
-  "2026-12-30T19:35Z": ["/players/5-players"],
   "2026-12-30T09:56Z": [
     "/best/solo-board-games-for-beginners", "/what-board-game-should-i-play",
   ],
