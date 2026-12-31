@@ -11,7 +11,7 @@ from xml.etree import ElementTree as ET
 
 import pandas as pd
 from click.testing import CliRunner
-from requests import ConnectionError, RequestException, Timeout
+from requests import ConnectionError, HTTPError, RequestException, Timeout
 
 from main import _normalize_rankings, add_goldilocks_scores, fetch_games, main, parse_game
 from utils import parse_player_counts
@@ -134,6 +134,21 @@ class TestFetchGames(unittest.TestCase):
                 session = Mock(**{"get.side_effect": [failure, self.answer(1, 2, 3)]})
                 self.assertEqual(list(fetch_games([1, 2, 3], session).index), [1, 2, 3])
                 self.assertEqual(session.get.call_count, 2)
+
+    def test_retry_waits_as_long_as_bgg_asks(self, sleep):
+        for headers, wait in [
+            ({}, 2),
+            ({"Retry-After": "1"}, 2),
+            ({"Retry-After": "20"}, 20),
+            ({"Retry-After": "600"}, 30),
+            ({"Retry-After": "Mon, 05 Jan 2026 06:01:00 GMT"}, 2),
+        ]:
+            with self.subTest(headers=headers), self.assertLogs("main", "INFO"):
+                sleep.reset_mock()
+                too_fast = HTTPError(response=SimpleNamespace(status_code=429, headers=headers))
+                session = Mock(**{"get.side_effect": [too_fast, self.answer(1, 2, 3)]})
+                self.assertEqual(list(fetch_games([1, 2, 3], session).index), [1, 2, 3])
+                sleep.assert_called_once_with(wait)
 
     def test_repeated_game_is_kept_once(self, _sleep):
         session = Mock(**{"get.return_value": self.answer(1, 2, 2, 3)})
