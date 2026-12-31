@@ -11,9 +11,10 @@ import { OWN_LIST_PAGES, OWN_LIST_TOPICS, ownListPath, type OwnListTopic } from 
 import { FIRST_PLAYERS_PATH } from "@/lib/first-players";
 import { RULEBOOKS_PATH } from "@/lib/rulebooks";
 import { SHORT_FINDERS } from "@/lib/evening-finder";
-import { VOTE_LIST_PAGES, voteListPath, type VoteListPage } from "@/lib/vote-lists";
+import { cn } from "@/lib/utils";
 import { AboutLink, PrivacyLink } from "./about-link";
 import { FinderLink } from "./finder-link";
+import { VoteListGroup } from "./links-to-vote-lists";
 import { OwnListLink } from "./own-list-link";
 
 const FAQ_ITEMS = [
@@ -42,12 +43,12 @@ const FOOT_LINK = "inline-block py-1 text-foreground/80 hover:text-primary trans
 interface OwnListLinksProps {
   /** Not on the pages of the A/B test three-questions, which is about the finder. */
   linksFinder: boolean;
-  /** The lists for as many players as the page is about. */
-  voteLists: VoteListPage[];
+  /** The lists for two and for four players too. */
+  linksVoteLists: boolean;
 }
 
-/** The finder and the lists on our own facts, by topic. */
-function OwnListLinks({ linksFinder, voteLists }: OwnListLinksProps) {
+/** The finder, the lists for two or four players, and those on our own facts, by topic. */
+function OwnListLinks({ linksFinder, linksVoteLists }: OwnListLinksProps) {
   return (
     <nav aria-labelledby="own-list-links" className="space-y-4 pt-6 border-t border-border/60">
       <div className="space-y-1">
@@ -71,21 +72,18 @@ function OwnListLinks({ linksFinder, voteLists }: OwnListLinksProps) {
           )}
         </p>
       </div>
-      {voteLists.length > 0 && (
-        <div className="space-y-1">
-          <h3 className="text-sm font-semibold text-foreground">For {voteLists[0].players} players</h3>
-          <ul className="grid gap-x-3 text-sm sm:grid-cols-3 sm:gap-x-6">
-            {voteLists.map((page) => (
-              <li key={page.slug}>
-                <Link href={voteListPath(page)} prefetch={false} className={FOOT_LINK}>
-                  {page.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-6">
+      <div
+        className={cn(
+          "grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-6",
+          linksVoteLists && "lg:grid-cols-5"
+        )}
+      >
+        {linksVoteLists && (
+          <>
+            <VoteListGroup players={2} linkClassName={FOOT_LINK} />
+            <VoteListGroup players={4} linkClassName={FOOT_LINK} />
+          </>
+        )}
         {(Object.keys(OWN_LIST_TOPICS) as OwnListTopic[]).map((topic) => (
           <div key={topic} className="space-y-1 last:col-span-2 sm:last:col-span-1">
             <h3 className="text-sm font-semibold text-foreground">{OWN_LIST_TOPICS[topic]}</h3>
@@ -110,9 +108,11 @@ interface SeoFooterProps {
   isListPage?: boolean;
   /** Given by the pages with a finder on them. */
   path?: string;
+  /** False where the page has them further up (`VoteListSection`). */
+  linksVoteLists?: boolean;
 }
 
-export function SeoFooter({ isListPage = false, path = "" }: SeoFooterProps) {
+export function SeoFooter({ isListPage = false, path = "", linksVoteLists = true }: SeoFooterProps) {
   return (
     <footer className="mt-14 pt-10 pb-12 border-t border-border/80 space-y-10">
       {/* FAQ / Guide Section */}
@@ -128,10 +128,7 @@ export function SeoFooter({ isListPage = false, path = "" }: SeoFooterProps) {
         ))}
       </section>
 
-      <OwnListLinks
-        linksFinder={!(path in SHORT_FINDERS)}
-        voteLists={VOTE_LIST_PAGES.filter(({ players }) => path === `/players/${players}-players`)}
-      />
+      <OwnListLinks linksFinder={!(path in SHORT_FINDERS)} linksVoteLists={linksVoteLists} />
 
       {/* Curated Browse Links for Users & Crawlers */}
       <nav aria-label="Browse board games by filter" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 pt-6 border-t border-border/60">

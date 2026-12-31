@@ -123,6 +123,7 @@ The pages under `/lists/` each join two or four players with one more limit: how
 - **A few older pages lead to each list.** `linkedFrom` names those with the finder on them, which show the link under their opening (`SeeAlso`), at most two each. Those in `question-pages.ts` have it in their `related`. Choose pages whose readers would want the list, such as card games for the quick ones. The pages in `SHORT_FINDERS` can't have such links while the A/B test `three-questions` runs, because they would stand above the games. The pages for two and four players name all the lists for their number at their foot (`SeoFooter`).
 - The link behind a list about a mechanic goes to that mechanic's own page (`finder.path`), where a second mechanic narrows the list. The page of co-ops is in the A/B test, but a visit through a link with filters isn't.
 - They are under `/lists/` and not `/best/`, so that the queries that count arrivals can tell them from the older pages. `page_viewed` has `page` "lists_<slug>" and `page_type` "lists".
+- **All other pages with BoardGameGeek's data lead to every list too** (`links-to-vote-lists.tsx`). The home page names them right below the finder, outside the A/B test, because few visitors get as far as its foot. The others have them at their foot. A new list appears in both places by itself.
 
 ## Dates in the sitemap
 
