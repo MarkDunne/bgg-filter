@@ -8,6 +8,7 @@ import { PlainFooter } from "@/components/plain-footer";
 import { PlainHeader } from "@/components/plain-header";
 import { PageViewed } from "@/components/question-page-tracking";
 import { StartingRule } from "@/components/starting-rule";
+import { TableFrame } from "@/components/table-frame";
 import {
   asksWhoLast,
   countWays,
@@ -85,7 +86,7 @@ function RulebookLink({ rule, className }: { rule: FirstPlayerRule; className?: 
         className
       )}
     >
-      {rule.name}
+      {rule.shownAs ?? rule.name}
     </a>
   );
 }
@@ -120,7 +121,7 @@ export default function FirstPlayersPage() {
 
         <section>
           <h2 className="font-display text-2xl font-bold tracking-tight">How rulebooks pick who starts</h2>
-          <div className="mt-3 overflow-x-auto rounded-xl border bg-card shadow-2xs">
+          <TableFrame label="How rulebooks pick who starts" className="mt-3">
             <table className="w-full text-sm">
               <caption className="sr-only">
                 How {RULES.length} rulebooks pick who starts, with the number of rulebooks and their share
@@ -171,7 +172,7 @@ export default function FirstPlayersPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableFrame>
         </section>
 
         <section className="space-y-3">
@@ -181,7 +182,9 @@ export default function FirstPlayersPage() {
           <p className="leading-relaxed text-foreground/90">
             About one rulebook in five has a rule like these, and {PLAYFUL.filter(asksWhoLast).length}{" "}
             of the {PLAYFUL.length} ask who did something last. The rules are shortened here.
-            Each game&apos;s name opens its rulebook.
+            Each game&apos;s name opens the rulebook that was read. Other editions can have another
+            rule: in the 2018 edition of <span translate="no">No Thanks!</span>, the oldest player
+            starts.
           </p>
           <div className="overflow-hidden rounded-xl border bg-card shadow-2xs">
             <h3 className="border-b px-3 py-2.5 font-display text-lg font-semibold sm:px-4">Whoever…</h3>

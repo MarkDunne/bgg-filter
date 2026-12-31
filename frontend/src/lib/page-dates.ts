@@ -4,7 +4,11 @@
  * of every page doesn't count.
  */
 const CHANGED: Record<string, string[]> = {
-  "2026-12-30T21:36Z": ["/players/2-players"],
+  "2026-12-30T23:19Z": ["/who-goes-first-in-board-games"],
+  "2026-12-30T22:52Z": ["/how-long-are-board-game-rulebooks"],
+  "2026-12-30T22:31Z": [
+    "/board-games/co-op-for-5-or-6-players", "/board-games/co-op-for-families", "/players/2-players",
+  ],
   "2026-12-30T21:32Z": ["/players/3-players", "/players/4-players"],
   "2026-12-30T20:28Z": ["/about"],
   "2026-12-30T19:35Z": ["/players/5-players"],
@@ -13,8 +17,7 @@ const CHANGED: Record<string, string[]> = {
   ],
   "2026-12-30T08:57Z": [
     "/", "/best/co-op-games-for-2-players",
-    "/best/worker-placement-games-for-2-players", "/board-games/co-op-for-5-or-6-players",
-    "/board-games/co-op-for-families", "/board-games/deep-games-under-2-hours",
+    "/best/worker-placement-games-for-2-players", "/board-games/deep-games-under-2-hours",
     "/category/adventure", "/category/ancient", "/category/animals", "/category/card-game",
     "/category/city-building", "/category/civilization", "/category/deduction", "/category/dice",
     "/category/economic", "/category/exploration", "/category/fantasy", "/category/fighting",
@@ -38,12 +41,10 @@ const CHANGED: Record<string, string[]> = {
     "/players/6-players", "/players/solo",
   ],
   "2026-12-30T08:03Z": ["/board-games/for-10-or-more-people", "/board-games/rules-in-5-minutes"],
-  "2026-12-29T23:55Z": ["/who-goes-first-in-board-games"],
   "2026-12-29T21:47Z": [
     "/board-games/for-6-players-under-an-hour", "/board-games/for-6-year-olds-and-adults",
     "/board-games/for-7-players", "/board-games/for-8-players",
     "/board-games/for-8-year-olds-and-adults", "/board-games/strategy-for-4-players-under-an-hour",
-    "/how-long-are-board-game-rulebooks",
   ],
 };
 

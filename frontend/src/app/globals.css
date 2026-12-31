@@ -103,6 +103,16 @@
   }
 }
 
+/* What scrolls sideways has a shadow at an edge that hides more of it. The first two layers move
+   with the text and cover the shadow at the start and at the end. */
+.side-shadows {
+  background:
+    linear-gradient(to right, var(--card) 1rem, transparent 2.5rem) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--card) 1rem, transparent 2.5rem) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, oklch(0.21 0.02 255 / 0.25), transparent) left / 1rem 100% no-repeat scroll,
+    linear-gradient(to left, oklch(0.21 0.02 255 / 0.25), transparent) right / 1rem 100% no-repeat scroll;
+}
+
 .font-display {
   font-family: var(--font-display-serif), Georgia, serif;
 }

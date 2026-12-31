@@ -4,6 +4,7 @@ import { slugify } from "@/lib/slugify";
 import type { GameGroup, GameList, ListedGame } from "@/lib/game-lists";
 import type { ListGuide, QuestionPage } from "@/lib/question-pages";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { FIGURE_GRID, FIGURE_LABEL } from "./figure-grid";
 import { NAME_LINE } from "./name-line";
 import { BggLink } from "./tracked-links";
 
@@ -46,7 +47,7 @@ function Figure({
   return (
     <td className={cn("block text-sm tabular-nums sm:table-cell sm:px-3 sm:py-2.5 sm:align-top", className)}>
       {/* A text and not made by CSS, or a browser that translates the page leaves it in English */}
-      <span className="block text-xs text-muted-foreground sm:hidden">{label}</span>{" "}
+      <span className={FIGURE_LABEL}>{label}</span>{" "}
       {children}
     </td>
   );
@@ -69,11 +70,11 @@ function GameRow({
   return (
     <tr
       id={slugify(game.name)}
-      className="grid grid-cols-3 gap-x-3 gap-y-2 p-3.5 scroll-mt-4 sm:table-row sm:p-0"
+      className={cn(FIGURE_GRID, "gap-x-3 gap-y-2 p-3.5 scroll-mt-4 sm:table-row sm:p-0")}
     >
       <th
         scope="row"
-        className="col-span-3 text-left font-normal sm:table-cell sm:px-3 sm:py-2.5 sm:align-top"
+        className="col-span-full text-left font-normal sm:table-cell sm:px-3 sm:py-2.5 sm:align-top"
       >
         <BggLink
           // Only what the link needs: all of it is sent to the browser once more
@@ -107,7 +108,7 @@ function GameRow({
           ? game.min_players
           : `${game.min_players}–${game.max_players}`}
       </Figure>
-      <Figure label={BEST_WITH} className={showsRecommended ? undefined : "col-span-2"}>
+      <Figure label={BEST_WITH} className={showsRecommended ? undefined : "col-span-2 @max-[7lh]:col-span-1"}>
         {formatCounts(game.bestwith) || "no clear winner"}
       </Figure>
       {showsRecommended && (
@@ -117,7 +118,7 @@ function GameRow({
         </Figure>
       )}
       {likeness && comparedWith && (
-        <Figure label={`Shares with ${comparedWith.name}`} className="col-span-3">
+        <Figure label={`Shares with ${comparedWith.name}`} className="col-span-full">
           {likeness.shared.slice(0, TRAITS_SHOWN).join(", ")}
           <span className="block text-xs text-muted-foreground">
             {likeness.sharedCount} of {comparedWith.name}’s {comparedWith.traitCount} labels
@@ -162,7 +163,7 @@ function GroupTable({
           </span>
         )}
       </h3>
-      <div className="overflow-hidden rounded-xl border bg-card shadow-2xs">
+      <div className="@container overflow-hidden rounded-xl border bg-card shadow-2xs">
         <table className="block w-full sm:table sm:table-fixed">
           <thead className="hidden border-b sm:table-header-group">
             <tr>

@@ -109,7 +109,7 @@ test("the texts name no game, and nothing comes from BoardGameGeek", () => {
       "@/data/finder-games.json",
       "@/components/(finder-link|own-list|plain-footer|plain-header|question-page-tracking)",
       "@/lib/(analytics|evening-finder|og-image|own-lists|site|slugify|utils)",
-      "\\./(about-link|evening-finder\\.ts|game-page-link|name-line)",
+      "\\./(about-link|evening-finder\\.ts|figure-grid|game-page-link|name-line)",
     ].join("|")})$`
   );
   const files = [
@@ -120,6 +120,7 @@ test("the texts name no game, and nothing comes from BoardGameGeek", () => {
     "../components/about-link.tsx",
     "../components/game-page-link.tsx",
     "../components/name-line.ts",
+    "../components/figure-grid.ts",
     "../components/finder-link.tsx",
     "../app/board-games/[slug]/page.tsx",
     "../app/board-games/[slug]/opengraph-image.tsx",
