@@ -19,6 +19,7 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 180 # With every retry and timeout in main.py used up, a good fetch can take 142
     outputs:
       checksums: ${{ steps.checksums.outputs.checksums }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
@@ -73,6 +74,7 @@ jobs:
   build:
     needs: fetch
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -105,6 +107,7 @@ jobs:
   save:
     needs: [fetch, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
