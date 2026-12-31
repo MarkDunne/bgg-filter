@@ -13,6 +13,7 @@ import { GameSearch } from "@/lib/search-games";
 import { PRESETS, togglePreset } from "@/lib/presets";
 import { ActiveFilter, activeFilters } from "@/lib/active-filters";
 import { track } from "@/lib/analytics";
+import { useRangeSlider } from "@/hooks/use-range-slider";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
@@ -137,12 +138,23 @@ export function FilterControls({
   gameCount,
   totalCount,
 }: FilterControlsProps) {
-  // Only tracks active slider drag; null means display committed filter value directly
-  const [dragComplexity, setDragComplexity] = useState<[number, number] | null>(null);
-  const [dragRating, setDragRating] = useState<[number, number] | null>(null);
+  const complexitySlider = useRangeSlider(filters.complexityRange, (complexityRange) => {
+    onChange({ ...filters, complexityRange });
+    onTrack("filter_applied", {
+      filter_type: "complexity",
+      min_value: complexityRange[0],
+      max_value: complexityRange[1],
+    });
+  });
+  const ratingSlider = useRangeSlider(filters.ratingRange, (ratingRange) => {
+    onChange({ ...filters, ratingRange });
+    onTrack("filter_applied", {
+      filter_type: "rating",
+      min_value: ratingRange[0],
+      max_value: ratingRange[1],
+    });
+  });
 
-  const displayedComplexity = dragComplexity ?? filters.complexityRange;
-  const displayedRating = dragRating ?? filters.ratingRange;
   const tier = effectiveTier(filters);
   const isSearching = filters.search.trim() !== "";
   const isNearTierOff = effectiveTier({ ...filters, paretoFilter: "pareto-and-near" }) === "all";
@@ -556,19 +568,7 @@ export function FilterControls({
                 Complexity
               </label>
               <Slider
-                value={displayedComplexity}
-                onValueChange={(v) => setDragComplexity(v as [number, number])}
-                onPointerCancel={() => setDragComplexity(null)} // The finger scrolls the page instead
-                onValueCommit={(v) => {
-                  const range = v as [number, number];
-                  setDragComplexity(null);
-                  onChange({ ...filters, complexityRange: range });
-                  onTrack("filter_applied", {
-                    filter_type: "complexity",
-                    min_value: range[0],
-                    max_value: range[1],
-                  });
-                }}
+                {...complexitySlider}
                 min={1}
                 max={5}
                 step={0.1}
@@ -576,7 +576,7 @@ export function FilterControls({
                 label="Complexity"
               />
               <ChangingText className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
-                {displayedComplexity.map((end) => end.toFixed(1)).join(" – ")}
+                {complexitySlider.value.map((end) => end.toFixed(1)).join(" – ")}
               </ChangingText>
               <GameAnchorPicker
                 games={games}
@@ -598,19 +598,7 @@ export function FilterControls({
                 BGG Rating
               </label>
               <Slider
-                value={displayedRating}
-                onValueChange={(v) => setDragRating(v as [number, number])}
-                onPointerCancel={() => setDragRating(null)}
-                onValueCommit={(v) => {
-                  const range = v as [number, number];
-                  setDragRating(null);
-                  onChange({ ...filters, ratingRange: range });
-                  onTrack("filter_applied", {
-                    filter_type: "rating",
-                    min_value: range[0],
-                    max_value: range[1],
-                  });
-                }}
+                {...ratingSlider}
                 min={ratingBounds[0]}
                 max={ratingBounds[1]}
                 step={0.1}
@@ -618,7 +606,7 @@ export function FilterControls({
                 label="BGG Rating"
               />
               <ChangingText className="text-xs font-mono tabular-nums text-foreground/80 w-18 text-right shrink-0">
-                {displayedRating.map((end) => end.toFixed(1)).join(" – ")}
+                {ratingSlider.value.map((end) => end.toFixed(1)).join(" – ")}
               </ChangingText>
             </div>
           </div>

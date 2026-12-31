@@ -41,6 +41,12 @@ export function MultiSelect({
   "aria-labelledby": labelledBy,
 }: MultiSelectProps) {
   const [open, setOpen] = React.useState(false);
+  const optionsRef = React.useRef<HTMLDivElement>(null);
+
+  // The best match comes first, but cmdk scrolls to the option that was marked before this letter
+  const showBestMatch = () => {
+    requestAnimationFrame(() => optionsRef.current?.scrollTo(0, 0));
+  };
 
   const handleSelect = (value: string) => {
     if (selected.includes(value)) {
@@ -77,10 +83,10 @@ export function MultiSelect({
       </PopoverTrigger>
       <PopoverContent className="w-[250px] p-0" align="start" aria-labelledby={labelledBy}>
         <Command label={searchPlaceholder}>
-          <CommandInput placeholder={searchPlaceholder} />
+          <CommandInput placeholder={searchPlaceholder} onValueChange={showBestMatch} />
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
-            <CommandGroup className="max-h-[200px] overflow-auto">
+            <CommandGroup ref={optionsRef} className="max-h-[200px] overflow-auto">
               {options.map((option) => (
                 <CommandItem
                   key={option}
