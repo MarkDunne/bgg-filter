@@ -16,9 +16,17 @@ function drawSlider(range: [number, number]) {
   return { slider, finished };
 }
 
+/** Presses a button of the mouse, 0 for the left one or a finger. Says whether the slider moves. */
+function press({ slider }: ReturnType<typeof drawSlider>, button = 0) {
+  let moves = true;
+  slider.onPointerDown({ button, preventDefault: () => (moves = false) });
+  return moves;
+}
+
 /** A handle is pressed, moved through `steps` and let go. */
-function drag({ slider }: ReturnType<typeof drawSlider>, ...steps: number[][]) {
-  slider.onPointerDown();
+function drag(drawn: ReturnType<typeof drawSlider>, ...steps: number[][]) {
+  const { slider } = drawn;
+  press(drawn);
   for (const step of steps) {
     slider.onPointerMove();
     slider.onValueChange(step);
@@ -47,13 +55,26 @@ test("nothing is reported when nothing has changed", () => {
   assert.deepEqual(drawn.finished, []);
 });
 
-test("a movement that becomes a scroll of the page is forgotten", () => {
+test("a handle is free again after each movement", () => {
   const drawn = drawSlider([2, 3]);
-  drawn.slider.onPointerDown();
-  drawn.slider.onValueChange([2, 2.5]);
-  drawn.slider.onPointerCancel();
-  drag(drawn);
-  assert.deepEqual(drawn.finished, []);
+  drag(drawn, [2, 2.6]);
+  drag(drawn); // Only pressed. The range that the slider was drawn with is still [2, 3]
+  assert.deepEqual(drawn.finished, [[2, 2.6]]);
+});
+
+test("a movement that the browser breaks off is forgotten", () => {
+  for (const end of ["onPointerCancel", "onLostPointerCapture"] as const) {
+    const drawn = drawSlider([2, 3]);
+    press(drawn);
+    drawn.slider.onValueChange([2, 2.5]);
+    drawn.slider[end]();
+    drag(drawn);
+    assert.deepEqual(drawn.finished, []);
+  }
+});
+
+test("only the left button and a finger move the slider", () => {
+  assert.deepEqual([0, 1, 2].map((button) => press(drawSlider([2, 3]), button)), [true, false, false]);
 });
 
 test("each press of an arrow key is reported at once", () => {
@@ -65,7 +86,7 @@ test("each press of an arrow key is reported at once", () => {
 
 test("a key pressed during a drag doesn't end it", () => {
   const drawn = drawSlider([2, 3]);
-  drawn.slider.onPointerDown();
+  press(drawn);
   drawn.slider.onKeyDown();
   for (const step of [[2, 2.8], [2, 2.6]]) {
     drawn.slider.onPointerMove();

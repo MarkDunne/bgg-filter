@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 
 type Range = [number, number];
 
@@ -26,7 +26,10 @@ export function useRangeSlider(range: Range, onFinish: (range: Range) => void) {
     onKeyDown: () => {
       isByKey.current = true;
     },
-    onPointerDown: setByPointer,
+    onPointerDown: (event: Pick<PointerEvent, "button" | "preventDefault">) => {
+      if (event.button !== 0) event.preventDefault(); // Radix would move a handle on a right-click
+      setByPointer();
+    },
     onPointerMove: setByPointer,
     onValueChange: (next: number[]) => {
       if (isByKey.current) onFinish(next as Range); // Each press is a movement of its own
@@ -38,5 +41,6 @@ export function useRangeSlider(range: Range, onFinish: (range: Range) => void) {
       if (end && end.join() !== range.join()) onFinish(end);
     },
     onPointerCancel: () => hold(null), // The finger scrolls the page instead
+    onLostPointerCapture: () => hold(null), // Another tab came to the front, with the button still down
   };
 }
