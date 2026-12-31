@@ -1,4 +1,5 @@
 import type { Metadata, ResolvingMetadata } from "next";
+import { notFound } from "next/navigation";
 import { findLandingPage, type LandingPageConfig } from "./seo-pages";
 import { SITE_URL } from "./site";
 
@@ -9,7 +10,8 @@ export async function landingPageMetadata(
   parent: ResolvingMetadata
 ): Promise<Metadata> {
   const page = findLandingPage(group, slug);
-  return page ? listPageMetadata(page, parent) : {};
+  if (!page) notFound(); // Otherwise the "not found" page would get the layout's metadata, the home page's
+  return listPageMetadata(page, parent);
 }
 
 /**
